@@ -1,0 +1,127 @@
+# Safyre OS
+
+Safyre is a Linux-based OS built on Fedora. Fedora provides the kernel and the
+base system. Safyre adds its own name, look, desktop session, login screen,
+boot splash and default apps, in black, white and grey with a water-drop motif.
+
+This is phase 1: a real, everyday system with a placeholder desktop (stock
+[niri](https://github.com/YaLTeR/niri) with Safyre's settings). Later phases
+replace the placeholder with Safyre's own drop desktop and apps.
+
+## Requirements
+
+- **Apple Silicon Mac:** Fedora Asahi Remix, KDE Plasma edition, installed with
+  the official Asahi installer. Tested on a 13-inch M2 MacBook Pro.
+- **PC:** Fedora (Workstation or Everything) on x86_64.
+- The Fedora release must be listed in [`scripts/supported-releases`](scripts/supported-releases)
+  (currently 45).
+- An internet connection, and your password (the script uses `sudo`).
+
+## Install
+
+Open a terminal (Konsole) and run:
+
+```sh
+git clone https://github.com/JBirkett831/safyre-os.git
+cd safyre-os
+./scripts/install.sh
+```
+
+Run it as yourself, **not** with `sudo`: it asks for your password when it needs
+it. When it finishes it prints what it changed. Then reboot.
+
+Running it a second time is safe.
+
+## What install changes
+
+1. **Adds package sources:** Safyre's own repo on COPR (`safyre/safyre`), Flathub,
+   Microsoft's VS Code repo and Vivaldi's repo.
+2. **Installs Safyre's packages** (`safyre-desktop` pulls in all of them) and the
+   default apps: Firefox, kitty, Blender, VS Code, Vivaldi, and the Flatpak apps
+   Element, Obsidian and MuseScore.
+3. **Switches the login screen** to Safyre's (greetd with a themed gtkgreet).
+   The old login screen (Plasma Login Manager on the Mac) is remembered in
+   `/var/lib/safyre/previous-dm`, so uninstall can bring it back.
+4. **Switches the boot splash** to Safyre's drop and rebuilds the boot image with
+   Fedora's own tool. The old splash is remembered in `/var/lib/safyre/previous-plymouth`.
+
+It does **not** touch: the kernel, the Asahi boot chain (m1n1, U-Boot), firmware,
+any `asahi-*` package, macOS, `/etc/os-release`, or anything in your home folder.
+Every step is written to `/var/log/safyre-install.log`. If a step fails, the
+script stops there, and the log says which step it was.
+
+## Using Safyre
+
+On the login screen, **Safyre** is already selected. There is no taskbar or bar.
+"Mod" is the Command (⌘) key on a Mac, the Windows key on a PC.
+
+| Keys | What it does |
+|---|---|
+| Mod+Space | open an app (launcher) |
+| Mod+Return | open a terminal (kitty) |
+| Mod+Q | close the window |
+| Mod+Shift+E | log out |
+| Mod+Shift+/ | show every shortcut |
+
+## Switching to Plasma
+
+Plasma stays installed. On the login screen, open the session list under the
+password field and pick the entry with `startplasma-wayland`. Plasma keeps its
+own look: Safyre's theme only applies inside the Safyre session.
+
+## Uninstall
+
+```sh
+./scripts/uninstall.sh
+```
+
+It turns the old login screen and boot splash back on, removes Safyre's packages
+and the Safyre repo, then lists the apps it kept (VS Code, Vivaldi, the Flatpaks,
+kitty, Blender, niri, greetd) with the command to remove each one. It never
+touches your files. Reboot afterwards.
+
+## Apps that can't run on Linux arm64
+
+| App | On Safyre |
+|---|---|
+| Roblox, Roblox Studio | none |
+| Voicemod | none |
+| Muse Sounds (Muse Hub) | none (MuseScore itself is installed) |
+| Safari, TestFlight | none |
+| Zoom | use the website, app.zoom.us |
+| ChatGPT, Claude | use the websites, chatgpt.com and claude.ai |
+
+## If something goes wrong
+
+- **The Safyre session won't start:** pick Plasma on the login screen (see above).
+- **The login screen itself fails** (black screen or a blinking cursor): switch
+  to a text console with **Ctrl+Alt+F3** (on a Mac keyboard: Control+Option+fn+F3),
+  log in with your user name and password, then run:
+
+  ```sh
+  cd ~/safyre-os
+  ./scripts/uninstall.sh
+  sudo reboot
+  ```
+
+- **install.sh stopped with an error:** read the last lines of
+  `/var/log/safyre-install.log`. Nothing after the failed step was changed, so
+  fixing the cause (often the network) and running `./scripts/install.sh` again
+  is safe.
+
+## For developers
+
+```sh
+make lint            # ShellCheck and rpmlint
+make test-scripts    # install/uninstall/session tests, no root needed
+make test-packages   # builds every RPM in a Fedora container and tests it
+make availability    # which apps exist for aarch64 and x86_64
+```
+
+Design and plan: [`docs/superpowers/`](docs/superpowers/).
+Availability report and decisions: [`docs/availability.md`](docs/availability.md).
+
+## License
+
+Code and configuration: MIT ([LICENSE](LICENSE)).
+Art (logo, wallpaper, splash images): CC BY-SA 4.0 ([LICENSE-art](LICENSE-art)).

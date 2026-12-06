@@ -100,7 +100,7 @@ Claude cannot do these steps: they need the owner's accounts, passwords and phys
 - [x] **Step 3: install Fedora Asahi Remix KDE Plasma** with the official installer (`curl https://alx.sh | sh`, run in macOS Terminal). Give Linux 50–60 GB and keep macOS. Verify after first boot: `uname -r` contains `asahi`, and `grep VERSION_ID /etc/os-release` prints the release.
 - [x] **Step 4: tools.** `sudo dnf install -y git make podman bats ShellCheck rpmlint rpm-build rpmdevtools copr-cli`, then `git clone` the repo, and save `rpm -qa 'asahi*' 'kernel*' | sort > ~/safyre-before.txt` for the Task 11 check. Verify: `podman run --rm registry.fedoraproject.org/fedora:$(rpm -E %fedora) true` exits 0.
 - [ ] **Step 5: accounts.** Create a Fedora account (FAS) and a COPR project named `safyre` with chroots `fedora-<VERSION_ID>-aarch64` and `fedora-<VERSION_ID>-x86_64`. The owner pastes their COPR API token into `~/.config/copr` themselves. Claude never types or reads it. Verify: `copr-cli whoami` prints the FAS username.
-- [ ] **Step 6:** run Claude Code on the Mac (Linux) from the repo for Tasks 2–11.
+- [x] **Step 6:** run Claude Code on the Mac (Linux) from the repo for Tasks 2–11.
 
 ### Task 2: Repo scaffold, test harness, availability report
 
@@ -111,20 +111,20 @@ Claude cannot do these steps: they need the owner's accounts, passwords and phys
 - Produces: `make lint` (ShellCheck on `scripts/**/*.sh`, `scripts/session/*`, `tests/*.sh`, plus rpmlint on `packages/*/*.spec`); `make test-scripts` (bats `tests/scripts`); `make test-packages` (podman: `tests/in-container.sh` in `fedora:$(rpm -E %fedora)` with the repo mounted at `/src`); `make availability`; `make srpms OUT=<dir>` (one SRPM per `packages/*`, sources tarred from `art/ config/ scripts/session/` plus the license files).
 - Produces: `stubs.bash` exports `stub <cmd> [exit-code] [stdout]`, which creates an executable in `$BATS_TEST_TMPDIR/bin` (prepended to `PATH`) that appends `<cmd> <args>` to `$STUB_LOG`. Also `assert_called '<cmd> <args>'` and `refute_called '<cmd> <args-prefix>'`.
 
-- [ ] **Step 1:** write `tests/scripts/harness.bats` with `@test "stub logs calls"`: `stub dnf 0; dnf install x; assert_called 'dnf install x'`, and `@test "refute_called fails when called"`.
-- [ ] **Step 2:** `make test-scripts` → FAIL (no stubs.bash).
-- [ ] **Step 3:** implement `stubs.bash` and `Makefile`.
-- [ ] **Step 4:** `make test-scripts` → PASS. `make lint` → no findings.
-- [ ] **Step 5:** write `scripts/availability.list`. It has three kinds of entries: RPM names (`niri greetd regreet cage fuzzel mako swaybg kitty blender plymouth-plugin-script plymouth-scripts librsvg2-tools fastfetch dconf qt6-qtbase-gtk ibm-plex-serif-fonts ibm-plex-mono-fonts adwaita-icon-theme adwaita-cursor-theme ghostty vivaldi-stable`), Flathub IDs (`im.riot.Riot md.obsidian.Obsidian org.musescore.MuseScore`), and the probe lines below. Implement `check-availability.sh` to print a markdown table: name | aarch64 RPM (`dnf repoquery --available --arch aarch64,noarch`) | x86_64 RPM | Flathub aarch64 (`flatpak remote-info --arch=aarch64 flathub <id>`).
-- [ ] **Step 6: probes.** Answer each one by running the real tool inside the container, and record the answers in `docs/availability.md` under "Decisions":
+- [x] **Step 1:** write `tests/scripts/harness.bats` with `@test "stub logs calls"`: `stub dnf 0; dnf install x; assert_called 'dnf install x'`, and `@test "refute_called fails when called"`.
+- [x] **Step 2:** `make test-scripts` → FAIL (no stubs.bash).
+- [x] **Step 3:** implement `stubs.bash` and `Makefile`.
+- [x] **Step 4:** `make test-scripts` → PASS. `make lint` → no findings.
+- [x] **Step 5:** write `scripts/availability.list`. It has three kinds of entries: RPM names (`niri greetd regreet cage fuzzel mako swaybg kitty blender plymouth-plugin-script plymouth-scripts librsvg2-tools fastfetch dconf qt6-qtbase-gtk ibm-plex-serif-fonts ibm-plex-mono-fonts adwaita-icon-theme adwaita-cursor-theme ghostty vivaldi-stable`), Flathub IDs (`im.riot.Riot md.obsidian.Obsidian org.musescore.MuseScore`), and the probe lines below. Implement `check-availability.sh` to print a markdown table: name | aarch64 RPM (`dnf repoquery --available --arch aarch64,noarch`) | x86_64 RPM | Flathub aarch64 (`flatpak remote-info --arch=aarch64 flathub <id>`).
+- [x] **Step 6: probes.** Answer each one by running the real tool inside the container, and record the answers in `docs/availability.md` under "Decisions":
   - (a) Exact `regreet` flags for a config path and a CSS path (`regreet --help`).
   - (b) The greeter system user Fedora's greetd package creates (`getent passwd` after install).
   - (c) Whether `niri validate -c <file>` exists, and whether niri reads `NIRI_CONFIG`.
   - (d) How ReGreet chooses the preselected session on first boot, and the mechanism that makes "Safyre" the default.
   - (e) Whether `niri-session` imports the environment into the systemd user manager.
   - (f) Which display manager the KDE edition enables (`readlink /etc/systemd/system/display-manager.service`). Already answered on the host: `/usr/lib/systemd/system/plasmalogin.service` from `plasma-login-manager`. Record it; no container run needed.
-- [ ] **Step 7:** `make availability > docs/availability.md`, then add the Decisions. Any RPM missing for aarch64 is either dropped from later tasks (apps) or blocks this plan (session/greeter parts). Stop and tell the owner if a session or greeter part is missing.
-- [ ] **Step 8:** commit `chore: scaffold, test harness, aarch64 availability report`.
+- [x] **Step 7:** `make availability > docs/availability.md`, then add the Decisions. Any RPM missing for aarch64 is either dropped from later tasks (apps) or blocks this plan (session/greeter parts). Stop and tell the owner if a session or greeter part is missing.
+- [x] **Step 8:** commit `chore: scaffold, test harness, aarch64 availability report`.
 
 ### Task 3: `safyre-branding`
 
@@ -135,11 +135,11 @@ Claude cannot do these steps: they need the owner's accounts, passwords and phys
 - Produces: `/usr/share/safyre/wallpaper.png` (3840×2400, rendered from `wallpaper.svg` at build time with `rsvg-convert`), `/usr/share/safyre/logo.svg`, `/usr/share/safyre/fastfetch/config.jsonc`, and `/usr/share/safyre/fastfetch/logo.txt`. `noarch`, MIT + CC-BY-SA-4.0.
 - Art: the wallpaper is a flat `#fbfbfa` page with at most a very faint paper grain. The logo is a single water drop with highlight, rim and soft shadow, in greyscale.
 
-- [ ] **Step 1:** write `branding.bats` with these tests: "wallpaper is a 3840x2400 PNG" (`file /usr/share/safyre/wallpaper.png` contains `3840 x 2400`); "fastfetch shows Safyre" (`fastfetch -c /usr/share/safyre/fastfetch/config.jsonc --pipe` output contains `Safyre`); "no file owned by another package" (each `rpm -ql safyre-branding` path: `rpm -qf` lists only `safyre-branding`, directories excepted).
-- [ ] **Step 2:** `make test-packages` → FAIL.
-- [ ] **Step 3:** write the art, the configs and the spec (`BuildRequires: librsvg2-tools`, `Requires: fastfetch`).
-- [ ] **Step 4:** `make test-packages` → PASS. `make lint` → clean.
-- [ ] **Step 5:** commit `feat: safyre-branding package`.
+- [x] **Step 1:** write `branding.bats` with these tests: "wallpaper is a 3840x2400 PNG" (`file /usr/share/safyre/wallpaper.png` contains `3840 x 2400`); "fastfetch shows Safyre" (`fastfetch -c /usr/share/safyre/fastfetch/config.jsonc --pipe` output contains `Safyre`); "no file owned by another package" (each `rpm -ql safyre-branding` path: `rpm -qf` lists only `safyre-branding`, directories excepted).
+- [x] **Step 2:** `make test-packages` → FAIL.
+- [x] **Step 3:** write the art, the configs and the spec (`BuildRequires: librsvg2-tools`, `Requires: fastfetch`).
+- [x] **Step 4:** `make test-packages` → PASS. `make lint` → clean.
+- [x] **Step 5:** commit `feat: safyre-branding package`.
 
 ### Task 4: `safyre-plymouth-theme`
 
@@ -150,11 +150,11 @@ Claude cannot do these steps: they need the owner's accounts, passwords and phys
 - Produces: theme name `safyre` in `/usr/share/plymouth/themes/safyre/` (`ModuleName=script`). `Requires: plymouth-plugin-script`. It does not set itself as the default: that is Task 9's job.
 - Behavior: a `#fbfbfa` background with the drop centered at 18% of screen height. One ripple ring expands and fades every 1.6 s via `Plymouth.SetRefreshFunction`. The password prompt (`Plymouth.SetDisplayPasswordFunction`) shows one bead per typed character under the drop, with the prompt text in grey monospace. Messages show in grey below.
 
-- [ ] **Step 1:** write `plymouth.bats` with these tests: "theme is listed" (`plymouth-set-default-theme --list` contains `safyre`); "images are PNGs" (`drop.png ring.png bead.png` exist and `file` says PNG); "script defines refresh and password callbacks" (grep `SetRefreshFunction` and `SetDisplayPasswordFunction` in `safyre.script`).
-- [ ] **Step 2:** `make test-packages` → FAIL.
-- [ ] **Step 3:** write the SVGs, the theme files and the spec (PNGs rendered at build).
-- [ ] **Step 4:** `make test-packages` → PASS.
-- [ ] **Step 5:** commit `feat: safyre plymouth boot theme`.
+- [x] **Step 1:** write `plymouth.bats` with these tests: "theme is listed" (`plymouth-set-default-theme --list` contains `safyre`); "images are PNGs" (`drop.png ring.png bead.png` exist and `file` says PNG); "script defines refresh and password callbacks" (grep `SetRefreshFunction` and `SetDisplayPasswordFunction` in `safyre.script`).
+- [x] **Step 2:** `make test-packages` → FAIL.
+- [x] **Step 3:** write the SVGs, the theme files and the spec (PNGs rendered at build).
+- [x] **Step 4:** `make test-packages` → PASS.
+- [x] **Step 5:** commit `feat: safyre plymouth boot theme`.
 
 ### Task 5: `safyre-theme`
 
@@ -173,11 +173,11 @@ Claude cannot do these steps: they need the owner's accounts, passwords and phys
 - Produces: `/etc/dconf/profile/safyre` (`user-db:user` then `system-db:safyre`) and `/etc/dconf/db/safyre.d/00-safyre`, which sets `org/gnome/desktop/interface` `color-scheme='prefer-light'`, `accent-color='slate'`, `icon-theme='Adwaita'`, `cursor-theme='Adwaita'`, `font-name='IBM Plex Serif 11'`, `monospace-font-name='IBM Plex Mono 11'`. `%post` and `%postun` run `dconf update`.
 - GTK `settings.ini` (3 and 4): theme Adwaita, light, same icon, cursor and fonts. Qt follows GTK via `qt6-qtbase-gtk`. Use the fonts and icon packages Task 2 confirmed. If IBM Plex is missing, use the fallback recorded in `docs/availability.md`.
 
-- [ ] **Step 1:** write `theme.bats` with these tests: "env file has exactly the five keys" (sorted key list equals the five names above); "safyre dconf db compiled" (`/etc/dconf/db/safyre` exists after install); "dconf profile reads accent" (`DCONF_PROFILE=safyre dconf read /org/gnome/desktop/interface/accent-color` prints `'slate'`); "nothing under /home or /root" (`rpm -ql safyre-theme | grep -E '^/(home|root)'` is empty).
-- [ ] **Step 2:** `make test-packages` → FAIL.
-- [ ] **Step 3:** write the files and the spec (`Requires: dconf qt6-qtbase-gtk adwaita-icon-theme adwaita-cursor-theme` plus the font packages).
-- [ ] **Step 4:** `make test-packages` → PASS.
-- [ ] **Step 5:** commit `feat: session-scoped monochrome theme`.
+- [x] **Step 1:** write `theme.bats` with these tests: "env file has exactly the five keys" (sorted key list equals the five names above); "safyre dconf db compiled" (`/etc/dconf/db/safyre` exists after install); "dconf profile reads accent" (`DCONF_PROFILE=safyre dconf read /org/gnome/desktop/interface/accent-color` prints `'slate'`); "nothing under /home or /root" (`rpm -ql safyre-theme | grep -E '^/(home|root)'` is empty).
+- [x] **Step 2:** `make test-packages` → FAIL.
+- [x] **Step 3:** write the files and the spec (`Requires: dconf qt6-qtbase-gtk adwaita-icon-theme adwaita-cursor-theme` plus the font packages).
+- [x] **Step 4:** `make test-packages` → PASS.
+- [x] **Step 5:** commit `feat: session-scoped monochrome theme`.
 
 ### Task 6: `safyre-session`
 
@@ -190,15 +190,15 @@ Claude cannot do these steps: they need the owner's accounts, passwords and phys
 - Produces: `/usr/bin/safyre-session`. It exports every line of `session.env` plus `NIRI_CONFIG=/usr/share/safyre/niri/config.kdl`. It then runs `systemctl --user import-environment` and `dbus-update-activation-environment --systemd` for exactly those names, runs `niri-session` (not `exec`), and when that returns runs `systemctl --user unset-environment` for the same names, so a later Plasma login in the same user manager is clean.
 - Niri config: `spawn-at-startup` `swaybg -i /usr/share/safyre/wallpaper.png -m fill` and `mako -c /usr/share/safyre/mako/config`. Bindings: Mod+Space runs `fuzzel --config /usr/share/safyre/fuzzel/fuzzel.ini`, Mod+Return runs kitty, Mod+Q closes the window, Mod+Shift+E quits. `prefer-no-csd`, a monochrome focus ring, and a large `geometry-corner-radius` window rule (a hint of drops). No bar is spawned.
 
-- [ ] **Step 1:** write `tests/scripts/session.bats`. Run the wrapper with `SAFYRE_SESSION_ENV` pointing at a fixture and stubs for `niri-session`, `systemctl` and `dbus-update-activation-environment`. Assertions:
+- [x] **Step 1:** write `tests/scripts/session.bats`. Run the wrapper with `SAFYRE_SESSION_ENV` pointing at a fixture and stubs for `niri-session`, `systemctl` and `dbus-update-activation-environment`. Assertions:
   - `assert_called 'systemctl --user import-environment'` with all six names;
   - `niri-session` is called after import;
   - `assert_called 'systemctl --user unset-environment'` with the same six names after `niri-session` returns, even when it exits 1.
-- [ ] **Step 2:** write `tests/package/session.bats` with these tests: "niri config validates" (`niri validate -c /usr/share/safyre/niri/config.kdl` exits 0, or the alternative check recorded in Task 2 probe c); "desktop file valid" (`desktop-file-validate`); "no bar spawned" (`grep -Ei 'waybar|bar' config.kdl` finds no spawn line).
-- [ ] **Step 3:** `make test-scripts test-packages` → FAIL.
-- [ ] **Step 4:** implement the wrapper (`SAFYRE_SESSION_ENV` defaults to `/usr/share/safyre/session.env`), the configs and the spec (`Requires: niri fuzzel mako swaybg kitty safyre-theme safyre-branding`).
-- [ ] **Step 5:** both test targets → PASS. `make lint` → clean.
-- [ ] **Step 6:** commit `feat: Safyre wayland session (placeholder niri desktop)`.
+- [x] **Step 2:** write `tests/package/session.bats` with these tests: "niri config validates" (`niri validate -c /usr/share/safyre/niri/config.kdl` exits 0, or the alternative check recorded in Task 2 probe c); "desktop file valid" (`desktop-file-validate`); "no bar spawned" (`grep -Ei 'waybar|bar' config.kdl` finds no spawn line).
+- [x] **Step 3:** `make test-scripts test-packages` → FAIL.
+- [x] **Step 4:** implement the wrapper (`SAFYRE_SESSION_ENV` defaults to `/usr/share/safyre/session.env`), the configs and the spec (`Requires: niri fuzzel mako swaybg kitty safyre-theme safyre-branding`).
+- [x] **Step 5:** both test targets → PASS. `make lint` → clean.
+- [x] **Step 6:** commit `feat: Safyre wayland session (placeholder niri desktop)`.
 
 ### Task 7: `safyre-greeter`
 
@@ -214,15 +214,15 @@ Claude cannot do these steps: they need the owner's accounts, passwords and phys
 - Default session = Safyre, using the mechanism recorded in Task 2 probe (d).
 - This package does **not** enable greetd. Task 9 does that.
 
-- [ ] **Step 1:** write `greeter.bats` with these tests:
+- [x] **Step 1:** write `greeter.bats` with these tests:
   - "drop-in overrides ExecStart": `systemd-analyze verify greetd.service` exits 0, and the drop-in contains an empty `ExecStart=` line followed by the Safyre one.
   - "Fedora greetd config untouched": `rpm -V greetd` reports nothing for `/etc/greetd/config.toml`.
   - "greetd config parses": `python3 -c 'import tomllib,sys;tomllib.load(open(sys.argv[1],"rb"))'` on it exits 0.
   - "Plasma session still listed": `/usr/share/wayland-sessions/plasma.desktop` exists when the container has `plasma-workspace` installed. Install it in `in-container.sh` for this test only.
-- [ ] **Step 2:** `make test-packages` → FAIL.
-- [ ] **Step 3:** write the files and the spec (`Requires: greetd regreet cage safyre-branding`).
-- [ ] **Step 4:** `make test-packages` → PASS.
-- [ ] **Step 5:** commit `feat: themed ReGreet login screen via greetd drop-in`.
+- [x] **Step 2:** `make test-packages` → FAIL.
+- [x] **Step 3:** write the files and the spec (`Requires: greetd regreet cage safyre-branding`).
+- [x] **Step 4:** `make test-packages` → PASS.
+- [x] **Step 5:** commit `feat: themed ReGreet login screen via greetd drop-in`.
 
 ### Task 8: `safyre-desktop` meta-package and COPR builds
 
@@ -234,12 +234,12 @@ Claude cannot do these steps: they need the owner's accounts, passwords and phys
 - Produces: `.copr/Makefile` target `srpm`, which calls `make srpms OUT=$(outdir)` (COPR's `make_srpm` contract).
 - Produces: `SAFYRE_COPR=<fas-user>/safyre`, written into `scripts/lib/safyre.sh` defaults in Task 9.
 
-- [ ] **Step 1:** write `meta.bats` with these tests: "meta pulls all safyre packages" (`rpm -qR safyre-desktop` contains each of the five names); "dnf can install it" (`dnf install -y safyre-desktop` from the locally built RPMs exits 0 in the container).
-- [ ] **Step 2:** `make test-packages` → FAIL.
-- [ ] **Step 3:** write the spec and `.copr/Makefile`.
-- [ ] **Step 4:** `make test-packages` → PASS.
+- [x] **Step 1:** write `meta.bats` with these tests: "meta pulls all safyre packages" (`rpm -qR safyre-desktop` contains each of the five names); "dnf can install it" (`dnf install -y safyre-desktop` from the locally built RPMs exits 0 in the container).
+- [x] **Step 2:** `make test-packages` → FAIL.
+- [x] **Step 3:** write the spec and `.copr/Makefile`.
+- [x] **Step 4:** `make test-packages` → PASS.
 - [ ] **Step 5:** in COPR, configure the package source as SCM, method `make_srpm`, pointing at the GitHub repo (one COPR package entry per spec, each with the `spec` path set). Trigger builds: `copr-cli buildscm ...` per package. Verify: every build is `succeeded` for both `fedora-<VERSION_ID>-aarch64` and `-x86_64`.
-- [ ] **Step 6:** commit `feat: safyre-desktop meta-package and COPR build entry`.
+- [x] **Step 6:** commit `feat: safyre-desktop meta-package and COPR build entry`.
 
 ### Task 9: `scripts/lib/safyre.sh` and `install.sh`
 
@@ -259,7 +259,7 @@ Claude cannot do these steps: they need the owner's accounts, passwords and phys
   - `safyre_set_plymouth`: if `$SAFYRE_STATE_DIR/previous-plymouth` is absent, writes `plymouth-set-default-theme` output to it. Then runs `plymouth-set-default-theme -R safyre`.
 - `install.sh` calls, in order: `require_not_root`, `detect_platform`, `require_supported_release`, `enable_repos`, `install_packages`, `install_flatpaks`, `switch_dm`, `set_plymouth`. It runs with `set -euo pipefail`, so any failing step stops the script. A trap logs `FAILED at step <name>` and prints the log path. On success it prints a plain-words summary and "Reboot to start Safyre".
 
-- [ ] **Step 1:** write `install.bats`, using stubs and temp `SAFYRE_STATE_DIR`, `SAFYRE_LOG`, `SAFYRE_OS_RELEASE` and `SAFYRE_SUDO=`:
+- [x] **Step 1:** write `install.bats`, using stubs and temp `SAFYRE_STATE_DIR`, `SAFYRE_LOG`, `SAFYRE_OS_RELEASE` and `SAFYRE_SUDO=`:
   - "happy path on asahi": the os-release fixture is the real Asahi one (`ID=fedora-asahi-remix`, `ID_LIKE=fedora`), the `uname -r` stub returns `7.x-402.asahi.fc<v>.aarch64+16k`, and the `readlink` stub returns `/usr/lib/systemd/system/plasmalogin.service`. Asserts dnf copr enable, `dnf install -y safyre-desktop code`, a flatpak install per list line, `systemctl disable plasmalogin.service`, `systemctl enable greetd.service` and `plymouth-set-default-theme -R safyre` are all called, and `previous-dm` contains `plasmalogin.service`.
   - **(Review Focus 1)** "second run keeps original previous-dm and previous-plymouth": run twice, where the second run's `readlink` stub returns `greetd.service`. `previous-dm` is still `plasmalogin.service` and `previous-plymouth` is still the first value.
   - **(Review Focus 2)** "no display manager recorded as none": the readlink stub exits 1. `previous-dm` is `none`, and `refute_called 'systemctl disable'`.
@@ -267,10 +267,10 @@ Claude cannot do these steps: they need the owner's accounts, passwords and phys
   - **(Review Focus 4)** "refuses root": `id` stub prints `0`. Exit 2, the message matches, and `refute_called 'dnf'`.
   - **(Review Focus 5)** "refuses unsupported": three cases, (a) `ID=debian` with `ID_LIKE=debian`, (b) a `VERSION_ID` not in the list, (c) `uname -m` returns `riscv64`. Each exits 3 with `refute_called 'dnf'`.
   - "x86_64 path": the os-release fixture has `ID=fedora` and no `ID_LIKE`, `uname -m` returns `x86_64`, and the `readlink` stub returns `/usr/lib/systemd/system/sddm.service`. The same calls as the happy path are made, with `systemctl disable sddm.service`. (This also proves the DM is never hard-coded.)
-- [ ] **Step 2:** `make test-scripts` → FAIL.
-- [ ] **Step 3:** implement `safyre.sh` and `install.sh` to the interface above.
-- [ ] **Step 4:** `make test-scripts` → PASS. `make lint` → clean.
-- [ ] **Step 5:** commit `feat: install.sh with idempotent, logged, reversible steps`.
+- [x] **Step 2:** `make test-scripts` → FAIL.
+- [x] **Step 3:** implement `safyre.sh` and `install.sh` to the interface above.
+- [x] **Step 4:** `make test-scripts` → PASS. `make lint` → clean.
+- [x] **Step 5:** commit `feat: install.sh with idempotent, logged, reversible steps`.
 
 ### Task 10: `uninstall.sh`
 
@@ -288,17 +288,17 @@ Claude cannot do these steps: they need the owner's accounts, passwords and phys
   - Removes `$SAFYRE_STATE_DIR` last.
 - `uninstall.sh` order: `require_not_root`, `restore_dm`, `restore_plymouth`, `remove_packages`, `print_kept_apps`. It uses the same trap and log as install.
 
-- [ ] **Step 1:** write `uninstall.bats`:
+- [x] **Step 1:** write `uninstall.bats`:
   - "restores plasmalogin and theme": the state files contain `plasmalogin.service` and `bgrt`. Asserts `systemctl disable greetd.service`, `systemctl enable plasmalogin.service`, `plymouth-set-default-theme -R bgrt`, the dnf remove list, and the copr remove.
   - **(Review Focus 2)** "previous none": `refute_called 'systemctl enable'`, and the output contains the `plasma-login-manager` hint.
   - "missing previous-plymouth resets default": asserts `plymouth-set-default-theme -R -r`.
   - "never touches home": after the run, a fixture `$HOME/.config/marker` still exists, and no stubbed command received a path under `$HOME`.
   - "keeps apps": `refute_called 'dnf remove -y code'` and `refute_called 'flatpak uninstall'`, and the output lists `code`.
   - "install then uninstall then install works": the full cycle with stubs passes, and the second install records the restored DM again.
-- [ ] **Step 2:** `make test-scripts` → FAIL.
-- [ ] **Step 3:** implement.
-- [ ] **Step 4:** `make test-scripts` → PASS. `make lint` → clean.
-- [ ] **Step 5:** commit `feat: uninstall.sh restores login and boot screen, keeps apps`.
+- [x] **Step 2:** `make test-scripts` → FAIL.
+- [x] **Step 3:** implement.
+- [x] **Step 4:** `make test-scripts` → PASS. `make lint` → clean.
+- [x] **Step 5:** commit `feat: uninstall.sh restores login and boot screen, keeps apps`.
 
 ### Task 11: README and on-Mac acceptance
 
@@ -306,7 +306,7 @@ Claude cannot do these steps: they need the owner's accounts, passwords and phys
 - Create: `README.md`
 - Modify: `docs/superpowers/specs/2026-12-05-safyre-os-base-design.md` (append "Phase 1 result" with date and outcome only)
 
-- [ ] **Step 1:** write `README.md` in plain words. Cover:
+- [x] **Step 1:** write `README.md` in plain words. Cover:
   - what Safyre is ("a Linux-based OS built on Fedora");
   - the requirements;
   - how to install (`git clone`, `./scripts/install.sh`);
