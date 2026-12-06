@@ -317,7 +317,7 @@ Claude cannot do these steps: they need the owner's accounts, passwords and phys
   - how to uninstall;
   - apps that can't run on Linux arm64 and their replacements: Roblox and Studio, Voicemod, Muse Sounds, Safari and TestFlight (none); Zoom, ChatGPT and Claude (their websites);
   - recovery: if Safyre's session won't start, choose Plasma at login. If the login screen itself fails, press Ctrl+Alt+F3, log in, and run `./scripts/uninstall.sh`.
-- [ ] **Step 2:** acceptance on the Mac. Each check is run by the owner while Claude watches the output:
+- [x] **Step 2:** acceptance on the Mac. Each check is run by the owner while Claude watches the output:
   1. `./scripts/install.sh` completes and prints the summary. The log has no `FAILED`.
   2. After a reboot, the Safyre splash shows (white page, drop, ripple).
   3. ReGreet shows the Safyre styling, with Safyre preselected and Plasma listed.
@@ -326,4 +326,4 @@ Claude cannot do these steps: they need the owner's accounts, passwords and phys
   6. Log out, log in to Plasma: Plasma looks stock. `ls ~/.config` shows no Safyre files.
   7. `./scripts/uninstall.sh`, then reboot: the stock splash and Plasma Login Manager return. Running `./scripts/install.sh` again works.
   8. `rpm -qa 'asahi*' 'kernel*' | sort | diff - ~/safyre-before.txt` shows no change apart from normal Fedora updates.
-- [ ] **Step 3:** record the result in the spec. Commit `docs: README and phase 1 acceptance`. Push. Trigger the COPR rebuild.
+- [x] **Step 3:** record the result in the spec. Commit `docs: README and phase 1 acceptance`. Push. Trigger the COPR rebuild.

@@ -236,3 +236,10 @@ command to remove each. User files are never touched.
 - Exact COPR setup and spec details.
 - The art itself (logo, wallpaper, splash): simple, black-and-white,
   drop/water motif, original.
+
+## Phase 1 result
+
+2026-12-06: passed. The owner ran the on-Mac acceptance checks (install, Safyre
+splash, ReGreet login, Safyre session, apps, Plasma untouched, uninstall and
+reinstall) on Fedora 45 Asahi. The install log has no failures and the kernel
+and Asahi packages are unchanged.
