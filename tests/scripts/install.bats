@@ -1,0 +1,199 @@
+#!/usr/bin/env bats
+# install.sh: every system command is a stub, so nothing real is changed.
+
+ASAHI_OS_RELEASE='NAME="Fedora Linux Asahi Remix"
+ID=fedora-asahi-remix
+ID_LIKE=fedora
+VERSION_ID=45
+PRETTY_NAME="Fedora Linux Asahi Remix 45"'
+
+FEDORA_OS_RELEASE='NAME="Fedora Linux"
+ID=fedora
+VERSION_ID=45
+PRETTY_NAME="Fedora Linux 45 (Workstation Edition)"'
+
+setup() {
+  load ../helpers/stubs
+  stubs_init
+  INSTALL="$BATS_TEST_DIRNAME/../../scripts/install.sh"
+
+  export SAFYRE_SUDO=
+  export SAFYRE_STATE_DIR="$BATS_TEST_TMPDIR/state"
+  export SAFYRE_LOG="$BATS_TEST_TMPDIR/install.log"
+  export SAFYRE_OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
+  export SAFYRE_REPO_DIR="$BATS_TEST_TMPDIR/yum.repos.d"
+  export SAFYRE_DATA_DIR="$BATS_TEST_TMPDIR/data"
+  mkdir -p "$SAFYRE_REPO_DIR" "$SAFYRE_DATA_DIR"
+  echo 45 >"$SAFYRE_DATA_DIR/supported-releases"
+  printf '%s\n' im.riot.Riot md.obsidian.Obsidian >"$SAFYRE_DATA_DIR/flatpaks.list"
+  printf '%s\n' "$ASAHI_OS_RELEASE" >"$SAFYRE_OS_RELEASE"
+
+  stub id 0 1000
+  set_machine aarch64 7.2.12-402.asahi.fc45.aarch64+16k
+  stub readlink 0 /usr/lib/systemd/system/plasmalogin.service
+  stub plymouth-set-default-theme 0 bgrt
+  stub dnf 0
+  stub flatpak 0
+  stub systemctl 0
+  stub rpm 0
+}
+
+set_machine() { # <uname -m> <uname -r>
+  stub_script uname "case \"\$1\" in -m) echo $1 ;; -r) echo $2 ;; *) echo Linux ;; esac"
+}
+
+@test "happy path on asahi" {
+  run "$INSTALL"
+  echo "$output"
+  [ "$status" -eq 0 ]
+  assert_called 'dnf copr enable -y safyre/safyre'
+  assert_called 'flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo'
+  assert_called 'dnf install -y safyre-desktop code'
+  assert_called 'flatpak install -y --noninteractive flathub im.riot.Riot'
+  assert_called 'flatpak install -y --noninteractive flathub md.obsidian.Obsidian'
+  assert_called 'systemctl disable plasmalogin.service'
+  assert_called 'systemctl enable greetd.service'
+  assert_called 'plymouth-set-default-theme -R safyre'
+  [ "$(cat "$SAFYRE_STATE_DIR/previous-dm")" = plasmalogin.service ]
+  [ "$(cat "$SAFYRE_STATE_DIR/previous-plymouth")" = bgrt ]
+  [[ "$output" == *"Reboot to start Safyre"* ]]
+}
+
+@test "writes the VS Code and Vivaldi repos and imports their keys" {
+  run "$INSTALL"
+  [ "$status" -eq 0 ]
+  grep -qx 'baseurl=https://packages.microsoft.com/yumrepos/vscode' "$SAFYRE_REPO_DIR/vscode.repo"
+  grep -qx 'baseurl=https://repo.vivaldi.com/archive/rpm/$basearch' "$SAFYRE_REPO_DIR/vivaldi.repo"
+  assert_called 'rpm --import https://packages.microsoft.com/keys/microsoft.asc'
+  assert_called 'rpm --import https://repo.vivaldi.com/archive/linux_signing_key.pub'
+  assert_called 'dnf install -y safyre-desktop code vivaldi-stable'
+}
+
+@test "steps run in order: packages before login screen before boot splash" {
+  run "$INSTALL"
+  assert_call_order 'dnf copr enable' 'dnf install'
+  assert_call_order 'dnf install' 'flatpak install'
+  assert_call_order 'flatpak install' 'systemctl enable greetd.service'
+  assert_call_order 'systemctl disable plasmalogin.service' 'systemctl enable greetd.service'
+  assert_call_order 'systemctl enable greetd.service' 'plymouth-set-default-theme -R safyre'
+}
+
+@test "log records each step" {
+  run "$INSTALL"
+  for s in enable_repos install_packages install_flatpaks switch_dm set_plymouth; do
+    grep -q "step: $s" "$SAFYRE_LOG"
+  done
+  ! grep -q FAILED "$SAFYRE_LOG"
+}
+
+# Review Focus 1
+@test "second run keeps original previous-dm and previous-plymouth" {
+  run "$INSTALL"
+  [ "$status" -eq 0 ]
+  stub readlink 0 /usr/lib/systemd/system/greetd.service
+  stub plymouth-set-default-theme 0 safyre
+  : >"$STUB_LOG"
+  run "$INSTALL"
+  [ "$status" -eq 0 ]
+  [ "$(cat "$SAFYRE_STATE_DIR/previous-dm")" = plasmalogin.service ]
+  [ "$(cat "$SAFYRE_STATE_DIR/previous-plymouth")" = bgrt ]
+  refute_called 'systemctl disable'
+  assert_called 'systemctl enable greetd.service'
+}
+
+# Review Focus 2
+@test "no display manager recorded as none" {
+  stub readlink 1
+  run "$INSTALL"
+  [ "$status" -eq 0 ]
+  [ "$(cat "$SAFYRE_STATE_DIR/previous-dm")" = none ]
+  refute_called 'systemctl disable'
+  assert_called 'systemctl enable greetd.service'
+}
+
+# Review Focus 3
+@test "dnf failure stops before dm and plymouth" {
+  stub_script dnf 'if [ "$1" = install ]; then exit 1; fi'
+  run "$INSTALL"
+  [ "$status" -ne 0 ]
+  refute_called 'systemctl enable greetd.service'
+  refute_called 'plymouth-set-default-theme'
+  refute_called 'flatpak install'
+  grep -q 'FAILED at step install_packages' "$SAFYRE_LOG"
+  [[ "$output" == *"$SAFYRE_LOG"* ]]
+  [ ! -e "$SAFYRE_STATE_DIR/previous-dm" ]
+}
+
+# Review Focus 4
+@test "refuses root" {
+  stub id 0 0
+  run "$INSTALL"
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"Run install.sh as your normal user. It will ask for your password when it needs to."* ]]
+  refute_called 'dnf'
+  refute_called 'systemctl'
+  [ ! -e "$SAFYRE_LOG" ]
+  [ ! -e "$SAFYRE_STATE_DIR" ]
+}
+
+# Review Focus 5
+@test "refuses unsupported: not Fedora" {
+  printf 'ID=debian\nID_LIKE=debian\nVERSION_ID=45\n' >"$SAFYRE_OS_RELEASE"
+  run "$INSTALL"
+  [ "$status" -eq 3 ]
+  refute_called 'dnf'
+  [ ! -e "$SAFYRE_LOG" ]
+}
+
+@test "refuses unsupported: release not listed" {
+  sed -i 's/^VERSION_ID=.*/VERSION_ID=99/' "$SAFYRE_OS_RELEASE"
+  run "$INSTALL"
+  [ "$status" -eq 3 ]
+  refute_called 'dnf'
+}
+
+@test "refuses unsupported: other architecture" {
+  set_machine riscv64 6.12.0
+  run "$INSTALL"
+  [ "$status" -eq 3 ]
+  [[ "$output" == *"Safyre supports Fedora Asahi Remix on Apple Silicon and Fedora on x86_64 PCs."* ]]
+  refute_called 'dnf'
+}
+
+@test "refuses aarch64 that is not Asahi" {
+  set_machine aarch64 6.12.0-200.fc45.aarch64
+  run "$INSTALL"
+  [ "$status" -eq 3 ]
+  refute_called 'dnf'
+}
+
+@test "accepts quoted os-release values" {
+  printf 'ID="fedora-asahi-remix"\nID_LIKE="rhel fedora"\nVERSION_ID="45"\n' >"$SAFYRE_OS_RELEASE"
+  run "$INSTALL"
+  [ "$status" -eq 0 ]
+}
+
+@test "x86_64 path" {
+  printf '%s\n' "$FEDORA_OS_RELEASE" >"$SAFYRE_OS_RELEASE"
+  set_machine x86_64 6.17.1-300.fc45.x86_64
+  stub readlink 0 /usr/lib/systemd/system/sddm.service
+  run "$INSTALL"
+  echo "$output"
+  [ "$status" -eq 0 ]
+  assert_called 'dnf copr enable -y safyre/safyre'
+  assert_called 'dnf install -y safyre-desktop code'
+  assert_called 'flatpak install -y --noninteractive flathub im.riot.Riot'
+  assert_called 'systemctl disable sddm.service'
+  assert_called 'systemctl enable greetd.service'
+  assert_called 'plymouth-set-default-theme -R safyre'
+  [ "$(cat "$SAFYRE_STATE_DIR/previous-dm")" = sddm.service ]
+}
+
+@test "uses sudo for system changes when not in test mode" {
+  stub_script sudo '[ "$1" = -v ] || "$@"'
+  export SAFYRE_SUDO=sudo
+  run "$INSTALL"
+  assert_called 'sudo dnf copr enable -y safyre/safyre'
+  assert_called 'sudo systemctl enable greetd.service'
+  assert_called 'sudo plymouth-set-default-theme -R safyre'
+}
