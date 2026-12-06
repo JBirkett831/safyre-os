@@ -17,7 +17,8 @@
 - Never modify, replace or reconfigure: the kernel, m1n1, U-Boot, firmware, any `asahi-*` package, or macOS.
 - Never write to a file owned by another RPM (`rpm -qf <path>` must report only `safyre-*` or "not owned" for every file we create).
 - Never write to the user's `~/.config`. Theme settings apply only inside the Safyre session.
-- `/etc/os-release` stays Fedora's (`ID=fedora`). Do not ship a replacement release package.
+- `/etc/os-release` stays as the distribution ships it. Do not ship a replacement release package. Fedora Asahi Remix reports `ID=fedora-asahi-remix` with `ID_LIKE=fedora` (confirmed on the owner's Mac, 2026-12-06), so "is Fedora" means `ID=fedora` **or** `fedora` listed in `ID_LIKE`.
+- The KDE edition's display manager is **Plasma Login Manager** (`plasmalogin.service`, package `plasma-login-manager`), not SDDM (confirmed on the owner's Mac, 2026-12-06). Scripts never hard-code it: they record whatever `display-manager.service` points to.
 - No Fedora logos in Safyre packages. All art is original: drop or water motif, black, white and grey only.
 - Licenses: MIT for code and config, CC BY-SA 4.0 for art. Each spec carries `License:` and ships the license file.
 - No bar or taskbar along any screen edge in the Safyre session.
@@ -33,7 +34,7 @@
 2. **No display manager before install** (`/etc/systemd/system/display-manager.service` missing): install records `none`, and uninstall disables greetd, enables nothing, and prints a note on how to log in. Tested in Tasks 9 and 10.
 3. **Package install fails mid-way** (no network, dnf exits non-zero): the script stops before touching the display manager or Plymouth, exits non-zero, and the log names the failed step. Tested in Task 9.
 4. **Run with `sudo ./install.sh` or as root:** refuse with a plain message and change nothing. Tested in Task 9.
-5. **Unsupported system** (not Fedora, `VERSION_ID` not in `scripts/supported-releases`, or an arch other than aarch64/x86_64): refuse before any change. Tested in Task 9.
+5. **Unsupported system** (neither `ID` nor `ID_LIKE` is Fedora, `VERSION_ID` not in `scripts/supported-releases`, or an arch other than aarch64/x86_64): refuse before any change. Tested in Task 9.
 
 ---
 
@@ -94,10 +95,10 @@ safyre-os/
 
 Claude cannot do these steps: they need the owner's accounts, passwords and physical presence. Claude explains each one and checks the results.
 
-- [ ] **Step 1 (macOS, now): seed the repo.** Create a public GitHub repo `safyre-os` under the owner's account. Push the spec and this plan to `docs/superpowers/`. Verify: the repo page shows both files.
+- [x] **Step 1 (macOS, now): seed the repo.** Create a public GitHub repo `safyre-os` under the owner's account. Push the spec and this plan to `docs/superpowers/`. Verify: the repo page shows both files.
 - [ ] **Step 2: full Time Machine backup.** Verify: Time Machine shows a completed backup dated today.
-- [ ] **Step 3: install Fedora Asahi Remix KDE Plasma** with the official installer (`curl https://alx.sh | sh`, run in macOS Terminal). Give Linux 50–60 GB and keep macOS. Verify after first boot: `uname -r` contains `asahi`, and `grep VERSION_ID /etc/os-release` prints the release.
-- [ ] **Step 4: tools.** `sudo dnf install -y git make podman bats ShellCheck rpmlint rpm-build rpmdevtools copr-cli`, then `git clone` the repo, and save `rpm -qa 'asahi*' 'kernel*' | sort > ~/safyre-before.txt` for the Task 11 check. Verify: `podman run --rm registry.fedoraproject.org/fedora:$(rpm -E %fedora) true` exits 0.
+- [x] **Step 3: install Fedora Asahi Remix KDE Plasma** with the official installer (`curl https://alx.sh | sh`, run in macOS Terminal). Give Linux 50–60 GB and keep macOS. Verify after first boot: `uname -r` contains `asahi`, and `grep VERSION_ID /etc/os-release` prints the release.
+- [x] **Step 4: tools.** `sudo dnf install -y git make podman bats ShellCheck rpmlint rpm-build rpmdevtools copr-cli`, then `git clone` the repo, and save `rpm -qa 'asahi*' 'kernel*' | sort > ~/safyre-before.txt` for the Task 11 check. Verify: `podman run --rm registry.fedoraproject.org/fedora:$(rpm -E %fedora) true` exits 0.
 - [ ] **Step 5: accounts.** Create a Fedora account (FAS) and a COPR project named `safyre` with chroots `fedora-<VERSION_ID>-aarch64` and `fedora-<VERSION_ID>-x86_64`. The owner pastes their COPR API token into `~/.config/copr` themselves. Claude never types or reads it. Verify: `copr-cli whoami` prints the FAS username.
 - [ ] **Step 6:** run Claude Code on the Mac (Linux) from the repo for Tasks 2–11.
 
@@ -121,7 +122,7 @@ Claude cannot do these steps: they need the owner's accounts, passwords and phys
   - (c) Whether `niri validate -c <file>` exists, and whether niri reads `NIRI_CONFIG`.
   - (d) How ReGreet chooses the preselected session on first boot, and the mechanism that makes "Safyre" the default.
   - (e) Whether `niri-session` imports the environment into the systemd user manager.
-  - (f) Which display manager the KDE edition enables (`readlink /etc/systemd/system/display-manager.service`).
+  - (f) Which display manager the KDE edition enables (`readlink /etc/systemd/system/display-manager.service`). Already answered on the host: `/usr/lib/systemd/system/plasmalogin.service` from `plasma-login-manager`. Record it; no container run needed.
 - [ ] **Step 7:** `make availability > docs/availability.md`, then add the Decisions. Any RPM missing for aarch64 is either dropped from later tasks (apps) or blocks this plan (session/greeter parts). Stop and tell the owner if a session or greeter part is missing.
 - [ ] **Step 8:** commit `chore: scaffold, test harness, aarch64 availability report`.
 
@@ -248,7 +249,7 @@ Claude cannot do these steps: they need the owner's accounts, passwords and phys
   - `safyre_log <msg>`: appends a timestamped line to `$SAFYRE_LOG` (through `$SAFYRE_SUDO tee -a`) and echoes it.
   - `safyre_require_not_root`: exits 2 with "Run install.sh as your normal user. It will ask for your password when it needs to." if `id -u` is 0.
   - `safyre_detect_platform`: prints `asahi` (`uname -m` is aarch64 and `uname -r` contains `asahi`) or `x86_64`. Otherwise exits 3 with "Safyre supports Fedora Asahi Remix on Apple Silicon and Fedora on x86_64 PCs."
-  - `safyre_require_supported_release`: requires `ID=fedora` in `$SAFYRE_OS_RELEASE` and `VERSION_ID` listed in `$SAFYRE_DATA_DIR/supported-releases`, else exits 3.
+  - `safyre_require_supported_release`: requires `ID=fedora`, or `fedora` as a word in `ID_LIKE` (values may be quoted), in `$SAFYRE_OS_RELEASE`, and `VERSION_ID` listed in `$SAFYRE_DATA_DIR/supported-releases`, else exits 3.
   - `safyre_enable_repos`: runs `dnf copr enable -y $SAFYRE_COPR`, `flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo`, writes `/etc/yum.repos.d/vscode.repo` (Microsoft's published repo definition) and imports Microsoft's key.
   - `safyre_install_packages`: runs `dnf install -y safyre-desktop code`, plus `ghostty` / `vivaldi-stable` only if `docs/availability.md` confirmed an aarch64 package and its repo (add the repo the same way as VS Code's).
   - `safyre_install_flatpaks`: runs `flatpak install -y --noninteractive flathub <id>` for each line of `flatpaks.list` (the Task 2-confirmed IDs).
@@ -257,13 +258,13 @@ Claude cannot do these steps: they need the owner's accounts, passwords and phys
 - `install.sh` calls, in order: `require_not_root`, `detect_platform`, `require_supported_release`, `enable_repos`, `install_packages`, `install_flatpaks`, `switch_dm`, `set_plymouth`. It runs with `set -euo pipefail`, so any failing step stops the script. A trap logs `FAILED at step <name>` and prints the log path. On success it prints a plain-words summary and "Reboot to start Safyre".
 
 - [ ] **Step 1:** write `install.bats`, using stubs and temp `SAFYRE_STATE_DIR`, `SAFYRE_LOG`, `SAFYRE_OS_RELEASE` and `SAFYRE_SUDO=`:
-  - "happy path on asahi": `uname -r` stub returns `6.x-400.asahi.fc<v>.aarch64+16k`. Asserts dnf copr enable, `dnf install -y safyre-desktop code`, a flatpak install per list line, `systemctl disable sddm.service`, `systemctl enable greetd.service` and `plymouth-set-default-theme -R safyre` are all called, and `previous-dm` contains `sddm.service`.
-  - **(Review Focus 1)** "second run keeps original previous-dm and previous-plymouth": run twice, where the second run's `readlink` stub returns `greetd.service`. `previous-dm` is still `sddm.service` and `previous-plymouth` is still the first value.
+  - "happy path on asahi": the os-release fixture is the real Asahi one (`ID=fedora-asahi-remix`, `ID_LIKE=fedora`), the `uname -r` stub returns `7.x-402.asahi.fc<v>.aarch64+16k`, and the `readlink` stub returns `/usr/lib/systemd/system/plasmalogin.service`. Asserts dnf copr enable, `dnf install -y safyre-desktop code`, a flatpak install per list line, `systemctl disable plasmalogin.service`, `systemctl enable greetd.service` and `plymouth-set-default-theme -R safyre` are all called, and `previous-dm` contains `plasmalogin.service`.
+  - **(Review Focus 1)** "second run keeps original previous-dm and previous-plymouth": run twice, where the second run's `readlink` stub returns `greetd.service`. `previous-dm` is still `plasmalogin.service` and `previous-plymouth` is still the first value.
   - **(Review Focus 2)** "no display manager recorded as none": the readlink stub exits 1. `previous-dm` is `none`, and `refute_called 'systemctl disable'`.
   - **(Review Focus 3)** "dnf failure stops before dm and plymouth": the dnf stub exits 1 on `install`. The script exits non-zero, there is `refute_called 'systemctl enable greetd.service'` and `refute_called 'plymouth-set-default-theme'`, and the log contains `FAILED at step install_packages`.
   - **(Review Focus 4)** "refuses root": `id` stub prints `0`. Exit 2, the message matches, and `refute_called 'dnf'`.
-  - **(Review Focus 5)** "refuses unsupported": three cases, (a) `ID=debian`, (b) a `VERSION_ID` not in the list, (c) `uname -m` returns `riscv64`. Each exits 3 with `refute_called 'dnf'`.
-  - "x86_64 path": `uname -m` returns `x86_64`, and the same calls as the happy path are made.
+  - **(Review Focus 5)** "refuses unsupported": three cases, (a) `ID=debian` with `ID_LIKE=debian`, (b) a `VERSION_ID` not in the list, (c) `uname -m` returns `riscv64`. Each exits 3 with `refute_called 'dnf'`.
+  - "x86_64 path": the os-release fixture has `ID=fedora` and no `ID_LIKE`, `uname -m` returns `x86_64`, and the `readlink` stub returns `/usr/lib/systemd/system/sddm.service`. The same calls as the happy path are made, with `systemctl disable sddm.service`. (This also proves the DM is never hard-coded.)
 - [ ] **Step 2:** `make test-scripts` → FAIL.
 - [ ] **Step 3:** implement `safyre.sh` and `install.sh` to the interface above.
 - [ ] **Step 4:** `make test-scripts` → PASS. `make lint` → clean.
@@ -278,7 +279,7 @@ Claude cannot do these steps: they need the owner's accounts, passwords and phys
 **Interfaces:**
 - Consumes: the state files and variables from Task 9.
 - Produces:
-  - `safyre_restore_dm`: disables `greetd.service`, then enables the unit in `previous-dm`. If it is `none` or missing, it enables nothing and prints "No previous login screen was recorded. Install one with: sudo dnf install sddm && sudo systemctl enable sddm".
+  - `safyre_restore_dm`: disables `greetd.service`, then enables the unit in `previous-dm`. If it is `none` or missing, it enables nothing and prints "No previous login screen was recorded. Install one with: sudo dnf install plasma-login-manager && sudo systemctl enable plasmalogin".
   - `safyre_restore_plymouth`: runs `plymouth-set-default-theme -R <previous>`, or `-R -r` (reset to default) if the file is missing.
   - `safyre_remove_packages`: runs `dnf remove -y safyre-desktop safyre-greeter safyre-session safyre-theme safyre-plymouth-theme safyre-branding` and `dnf copr remove -y $SAFYRE_COPR`.
   - `safyre_print_kept_apps`: prints each kept app with its removal command (VS Code + `/etc/yum.repos.d/vscode.repo`, each Flatpak, kitty, Blender, niri, greetd).
@@ -286,8 +287,8 @@ Claude cannot do these steps: they need the owner's accounts, passwords and phys
 - `uninstall.sh` order: `require_not_root`, `restore_dm`, `restore_plymouth`, `remove_packages`, `print_kept_apps`. It uses the same trap and log as install.
 
 - [ ] **Step 1:** write `uninstall.bats`:
-  - "restores sddm and theme": the state files contain `sddm.service` and `bgrt`. Asserts `systemctl disable greetd.service`, `systemctl enable sddm.service`, `plymouth-set-default-theme -R bgrt`, the dnf remove list, and the copr remove.
-  - **(Review Focus 2)** "previous none": `refute_called 'systemctl enable'`, and the output contains the sddm hint.
+  - "restores plasmalogin and theme": the state files contain `plasmalogin.service` and `bgrt`. Asserts `systemctl disable greetd.service`, `systemctl enable plasmalogin.service`, `plymouth-set-default-theme -R bgrt`, the dnf remove list, and the copr remove.
+  - **(Review Focus 2)** "previous none": `refute_called 'systemctl enable'`, and the output contains the `plasma-login-manager` hint.
   - "missing previous-plymouth resets default": asserts `plymouth-set-default-theme -R -r`.
   - "never touches home": after the run, a fixture `$HOME/.config/marker` still exists, and no stubbed command received a path under `$HOME`.
   - "keeps apps": `refute_called 'dnf remove -y code'` and `refute_called 'flatpak uninstall'`, and the output lists `code`.
@@ -319,6 +320,6 @@ Claude cannot do these steps: they need the owner's accounts, passwords and phys
   4. Logging in to Safyre shows the wallpaper. Mod+Space opens fuzzel, Mod+Return opens kitty, and a notification (`notify-send test`) shows via mako. There is no bar.
   5. Firefox, VS Code, Element and the other installed apps open.
   6. Log out, log in to Plasma: Plasma looks stock. `ls ~/.config` shows no Safyre files.
-  7. `./scripts/uninstall.sh`, then reboot: the stock splash and SDDM return. Running `./scripts/install.sh` again works.
+  7. `./scripts/uninstall.sh`, then reboot: the stock splash and Plasma Login Manager return. Running `./scripts/install.sh` again works.
   8. `rpm -qa 'asahi*' 'kernel*' | sort | diff - ~/safyre-before.txt` shows no change apart from normal Fedora updates.
 - [ ] **Step 3:** record the result in the spec. Commit `docs: README and phase 1 acceptance`. Push. Trigger the COPR rebuild.

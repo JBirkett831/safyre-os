@@ -53,7 +53,7 @@ These decisions came out of brainstorming. This phase must not block them.
 ## 3. Goals for this phase
 
 1. **One-command conversion:** on a fresh **Fedora Asahi Remix KDE Plasma edition**
-   (the default edition, with SDDM) on aarch64,
+   (the default edition, with Plasma Login Manager) on aarch64,
    one script turns the machine into Safyre OS. The same script works on
    regular **Fedora Workstation/Everything x86_64**.
 2. **Safyre branding everywhere the user looks:** boot splash, login screen,
@@ -129,8 +129,10 @@ x86_64. COPR chroots: `fedora-<current>-aarch64` and `fedora-<current>-x86_64`.
 | `safyre-greeter` | Login via **greetd + ReGreet** themed with Safyre CSS, defaulting to the Safyre session. |
 | `safyre-desktop` | Meta-package: requires all of the above plus default apps available as RPMs. |
 
-**os-release:** phase 1 keeps Fedora's `/etc/os-release` (`ID=fedora`)
-unchanged, so `dnf`, `$releasever`, Asahi tooling and Fedora upgrades keep working.
+**os-release:** phase 1 keeps the distribution's `/etc/os-release` unchanged
+(on Fedora Asahi Remix that is `ID=fedora-asahi-remix`, `ID_LIKE=fedora`;
+on Fedora x86_64 it is `ID=fedora`). Safyre's scripts treat a system as Fedora
+when `ID=fedora` or `ID_LIKE` contains `fedora`. Leaving it unchanged means `dnf`, `$releasever`, Asahi tooling and Fedora upgrades keep working.
 The Safyre name appears in the session, greeter, splash and fastfetch. Changing
 system identity (`VARIANT`, or a replacement release package) is deferred to a
 later phase.
@@ -177,7 +179,7 @@ desktop apps are replaced by their websites.
 1. Check: Fedora (Asahi Remix or x86_64), supported release, network.
 2. Enable the `safyre` COPR, Flathub, and Microsoft's VS Code repo.
 3. `dnf install safyre-desktop`, then Flatpak apps.
-4. Switch the display manager to greetd (disable the previous one, e.g. GDM/SDDM, and record which one it was).
+4. Switch the display manager to greetd (disable the previous one, e.g. Plasma Login Manager on the Asahi KDE edition, SDDM or GDM elsewhere, and record which one it was).
 5. Set the Plymouth theme and rebuild the initramfs using the
    distribution's standard tool. No changes to kernel or boot packages.
 6. Print a summary; reboot prompt.
@@ -189,7 +191,7 @@ It must be **idempotent** (safe to run twice) and log to `/var/log/safyre-instal
 icon and cursor theme, `QT_QPA_PLATFORMTHEME`) **only inside the Safyre session**. Nothing
 is written to the owner's `~/.config`, and Plasma keeps its own look.
 
-`uninstall.sh` reverses steps 2–5: re-enables the recorded display manager (SDDM),
+`uninstall.sh` reverses steps 2–5: re-enables the recorded display manager (Plasma Login Manager on the Mac),
 restores the default Plymouth theme, rebuilds the initramfs, and removes `safyre-*`
 packages and the `safyre` COPR. **Apps installed in step 3** (VS Code + its repo,
 Flatpaks, kitty, Blender, niri, greetd) **are kept**, and the script lists them with the
@@ -208,7 +210,7 @@ command to remove each. User files are never touched.
 - **Phase 1 is done when**, on the Mac: `install.sh` completes, and after a reboot the
   Safyre splash shows, ReGreet offers Safyre (default) and Plasma, and the Safyre session
   starts Niri with the Safyre wallpaper, launcher and notifications, and the default apps
-  open. Then `uninstall.sh` returns the machine to the SDDM + Plasma login and default
+  open. Then `uninstall.sh` returns the machine to the Plasma Login Manager + Plasma login and default
   splash, and running `install.sh` again works (idempotent).
 - x86_64: the script must run on Fedora x86_64 and is tested in an x86 VM. Real desktop
   hardware (including NVIDIA's proprietary driver) is out of scope for this phase.
