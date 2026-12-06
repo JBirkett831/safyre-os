@@ -1,0 +1,120 @@
+// Safyre placeholder desktop: stock niri with a black, white and grey setup.
+// A later Safyre project replaces niri with the drop desktop.
+//
+// "Mod" is the Command (⌘) key on a Mac keyboard, the Windows/Super key on a PC.
+//   Mod+Space        open the app launcher (fuzzel)
+//   Mod+Return       open a terminal (kitty)
+//   Mod+Q            close the focused window
+//   Mod+Shift+E      log out
+//   Mod+Shift+/      show every shortcut
+//
+// There is deliberately no bar or taskbar along any screen edge.
+//
+// Copyright 2026 The Safyre OS contributors. MIT (see LICENSE).
+
+input {
+    keyboard {
+        xkb {
+        }
+    }
+    touchpad {
+        tap
+        natural-scroll
+    }
+}
+
+prefer-no-csd
+
+layout {
+    gaps 24
+    center-focused-column "never"
+    preset-column-widths {
+        proportion 0.33333
+        proportion 0.5
+        proportion 0.66667
+    }
+    default-column-width { proportion 0.5; }
+
+    // Monochrome focus ring: black around the focused window, light grey otherwise.
+    focus-ring {
+        width 2
+        active-color "#1a1a1a"
+        inactive-color "#c8c8c6"
+    }
+    border {
+        off
+    }
+    // Windows sit on the page like drops: a soft shadow beneath each one.
+    shadow {
+        on
+        softness 36
+        spread 2
+        offset x=0 y=8
+        color "#00000030"
+    }
+}
+
+// Wallpaper and notifications. No bar is started.
+spawn-at-startup "swaybg" "-i" "/usr/share/safyre/wallpaper.png" "-m" "fill"
+spawn-at-startup "mako" "-c" "/usr/share/safyre/mako/config"
+
+hotkey-overlay {
+    skip-at-startup
+}
+
+screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
+
+// Large rounded corners on every window: a hint of the drops to come.
+window-rule {
+    geometry-corner-radius 28
+    clip-to-geometry true
+}
+
+binds {
+    Mod+Shift+Slash { show-hotkey-overlay; }
+
+    Mod+Space hotkey-overlay-title="Open an app: fuzzel" { spawn "fuzzel" "--config" "/usr/share/safyre/fuzzel/fuzzel.ini"; }
+    Mod+Return hotkey-overlay-title="Open a terminal: kitty" { spawn "kitty"; }
+    Mod+Q repeat=false { close-window; }
+    Mod+Shift+E { quit; }
+
+    XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.05+ -l 1.0"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.05-"; }
+    XF86AudioMute        allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"; }
+    XF86MonBrightnessUp   allow-when-locked=true { spawn "brightnessctl" "--class=backlight" "set" "+5%"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "--class=backlight" "set" "5%-"; }
+
+    Mod+O repeat=false { toggle-overview; }
+
+    Mod+Left  { focus-column-left; }
+    Mod+Down  { focus-window-down; }
+    Mod+Up    { focus-window-up; }
+    Mod+Right { focus-column-right; }
+    Mod+Ctrl+Left  { move-column-left; }
+    Mod+Ctrl+Down  { move-window-down; }
+    Mod+Ctrl+Up    { move-window-up; }
+    Mod+Ctrl+Right { move-column-right; }
+
+    Mod+Page_Down      { focus-workspace-down; }
+    Mod+Page_Up        { focus-workspace-up; }
+    Mod+Ctrl+Page_Down { move-column-to-workspace-down; }
+    Mod+Ctrl+Page_Up   { move-column-to-workspace-up; }
+
+    Mod+1 { focus-workspace 1; }
+    Mod+2 { focus-workspace 2; }
+    Mod+3 { focus-workspace 3; }
+    Mod+4 { focus-workspace 4; }
+    Mod+Ctrl+1 { move-column-to-workspace 1; }
+    Mod+Ctrl+2 { move-column-to-workspace 2; }
+    Mod+Ctrl+3 { move-column-to-workspace 3; }
+    Mod+Ctrl+4 { move-column-to-workspace 4; }
+
+    Mod+R { switch-preset-column-width; }
+    Mod+F { maximize-column; }
+    Mod+Shift+F { fullscreen-window; }
+    Mod+V { toggle-window-floating; }
+
+    Print { screenshot; }
+    Ctrl+Print { screenshot-screen; }
+    Alt+Print { screenshot-window; }
+}

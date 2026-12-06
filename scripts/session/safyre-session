@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# safyre-session: starts the Safyre desktop. The login screen runs this when you
+# pick "Safyre".
+#
+# What it does, in order:
+#   1. Reads the Safyre theme settings (session.env) and sets them for this
+#      session only. Plasma and other sessions never see them.
+#   2. Points niri at Safyre's config file (NIRI_CONFIG).
+#   3. Tells the systemd user manager and D-Bus about exactly those settings, so
+#      apps started by them (not only by niri) get the Safyre look too.
+#   4. Runs niri (through niri-session) and waits until you log out.
+#   5. Removes those settings from systemd and D-Bus again, so a later Plasma
+#      login in the same user session starts clean.
+#
+# SAFYRE_SESSION_ENV can point at another env file (used by the tests).
+set -uo pipefail
+
+env_file=${SAFYRE_SESSION_ENV:-/usr/share/safyre/session.env}
+niri_config=/usr/share/safyre/niri/config.kdl
+
+names=()
+line_no=0
+while IFS= read -r line || [ -n "$line" ]; do
+  line_no=$((line_no + 1))
+  case "$line" in
+    '' | '#'*) continue ;;
+  esac
+  if [[ ! "$line" =~ ^([A-Z_][A-Z0-9_]*)=(.*)$ ]]; then
+    echo "safyre-session: $env_file line $line_no is not NAME=value: $line" >&2
+    exit 1
+  fi
+  export "${BASH_REMATCH[1]}=${BASH_REMATCH[2]}"
+  names+=("${BASH_REMATCH[1]}")
+done <"$env_file" || {
+  echo "safyre-session: cannot read $env_file" >&2
+  exit 1
+}
+
+export NIRI_CONFIG="$niri_config"
+names+=(NIRI_CONFIG)
+
+systemctl --user import-environment "${names[@]}"
+dbus-update-activation-environment --systemd "${names[@]}"
+
+# Not "exec": this script must get control back to clean up afterwards.
+niri-session
+status=$?
+
+systemctl --user unset-environment "${names[@]}"
+exit "$status"

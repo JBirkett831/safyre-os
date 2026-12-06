@@ -1,0 +1,46 @@
+#!/usr/bin/env bats
+# safyre-session: the Safyre wayland session (stock niri, Safyre config).
+
+setup() {
+  load ../helpers/package
+}
+
+@test "niri config validates" {
+  run niri validate -c /usr/share/safyre/niri/config.kdl
+  echo "$output"
+  [ "$status" -eq 0 ]
+}
+
+@test "fuzzel config is accepted" {
+  run fuzzel --check-config --config /usr/share/safyre/fuzzel/fuzzel.ini
+  echo "$output"
+  [ "$status" -eq 0 ]
+}
+
+@test "desktop file valid" {
+  # desktop-file-validate does not know DesktopNames (a key login managers use);
+  # any other message is a failure.
+  run bash -c "desktop-file-validate /usr/share/wayland-sessions/safyre.desktop 2>&1 | grep -v 'key \"DesktopNames\"'"
+  [ -z "$output" ]
+  grep -qx 'Name=Safyre' /usr/share/wayland-sessions/safyre.desktop
+  grep -qx 'Exec=/usr/bin/safyre-session' /usr/share/wayland-sessions/safyre.desktop
+  grep -qx 'DesktopNames=niri' /usr/share/wayland-sessions/safyre.desktop
+}
+
+@test "no bar spawned" {
+  run bash -c "grep -E '^[[:space:]]*spawn-at-startup' /usr/share/safyre/niri/config.kdl | grep -Ei 'waybar|bar'"
+  [ -z "$output" ]
+}
+
+@test "wallpaper and notifications start with the session" {
+  grep -q 'spawn-at-startup "swaybg" "-i" "/usr/share/safyre/wallpaper.png"' /usr/share/safyre/niri/config.kdl
+  grep -q 'spawn-at-startup "mako" "-c" "/usr/share/safyre/mako/config"' /usr/share/safyre/niri/config.kdl
+}
+
+@test "wrapper is installed and executable" {
+  [ -x /usr/bin/safyre-session ]
+}
+
+@test "no file owned by another package" {
+  assert_only_owned_by safyre-session
+}
