@@ -1,0 +1,46 @@
+Name:           safyre-desktop
+Version:        0.1.0
+Release:        1%{?dist}
+Summary:        Safyre OS: everything for the Safyre desktop in one package
+
+License:        MIT
+URL:            https://github.com/JBirkett831/safyre-os
+Source0:        %{name}-%{version}.tar.gz
+
+BuildArch:      noarch
+
+# Safyre's own packages.
+Requires:       safyre-branding = %{version}-%{release}
+Requires:       safyre-plymouth-theme = %{version}-%{release}
+Requires:       safyre-theme = %{version}-%{release}
+Requires:       safyre-session = %{version}-%{release}
+Requires:       safyre-greeter = %{version}-%{release}
+
+# Default apps from Fedora's own repos (aarch64 and x86_64).
+Requires:       kitty
+Requires:       blender
+Requires:       firefox
+
+%description
+Installs all of Safyre OS on top of Fedora: the branding, the boot splash, the
+theme, the Safyre session and the login screen, plus the default apps that
+Fedora packages (kitty, Blender, Firefox).
+
+Apps from other sources (VS Code, Vivaldi, Flatpaks) are installed by Safyre's
+install.sh, which also switches the login screen and boot splash.
+
+%prep
+%autosetup
+
+%build
+# Nothing to build: this package only pulls in other packages.
+
+%install
+# Nothing to install apart from the license.
+
+%files
+%license LICENSE
+
+%changelog
+* Sun Dec 06 2026 Safyre OS contributors - 0.1.0-1
+- First release.
