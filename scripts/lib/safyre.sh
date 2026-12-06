@@ -85,7 +85,7 @@ safyre_on_exit() {
 
 safyre_require_not_root() {
   if [ "$(id -u)" -eq 0 ]; then
-    echo "Run install.sh as your normal user. It will ask for your password when it needs to." >&2
+    echo "Run ${0##*/} as your normal user. It will ask for your password when it needs to." >&2
     exit 2
   fi
 }
@@ -240,4 +240,97 @@ Log: $SAFYRE_LOG
 
 Reboot to start Safyre.
 EOF
+}
+
+# ---- Uninstall steps --------------------------------------------------------
+
+SAFYRE_PACKAGES=(safyre-desktop safyre-greeter safyre-session safyre-theme
+  safyre-plymouth-theme safyre-branding)
+# Apps install.sh brought in that uninstall keeps (see safyre_print_kept_apps).
+SAFYRE_KEPT_RPMS=(kitty blender niri greetd)
+
+# Turns greetd off and turns the recorded login screen back on.
+safyre_restore_dm() {
+  local previous=none
+  safyre_step restore_dm
+  if [ -f "$SAFYRE_STATE_DIR/previous-dm" ]; then
+    previous=$(cat "$SAFYRE_STATE_DIR/previous-dm")
+  fi
+  safyre_root systemctl disable greetd.service
+  if [ -z "$previous" ] || [ "$previous" = none ] || [ "$previous" = greetd.service ]; then
+    safyre_log "no previous login screen recorded; none enabled"
+    echo
+    echo "No previous login screen was recorded. Install one with: sudo dnf install plasma-login-manager && sudo systemctl enable plasmalogin"
+    echo "Until then, the computer starts to a text login: type your user name and password there."
+    echo
+  else
+    safyre_root systemctl enable "$previous"
+    safyre_log "login screen restored: $previous (takes effect after reboot)"
+  fi
+}
+
+# Brings back the recorded boot splash, or Fedora's default if none was recorded.
+safyre_restore_plymouth() {
+  local previous
+  safyre_step restore_plymouth
+  safyre_log "rebuilding the boot image; this can take a few minutes"
+  if [ -f "$SAFYRE_STATE_DIR/previous-plymouth" ] &&
+    previous=$(cat "$SAFYRE_STATE_DIR/previous-plymouth") && [ -n "$previous" ]; then
+    safyre_root plymouth-set-default-theme -R "$previous"
+    safyre_log "boot splash restored: $previous"
+  else
+    safyre_root plymouth-set-default-theme -R -r
+    safyre_log "boot splash reset to Fedora's default"
+  fi
+}
+
+# Removes Safyre's packages and its COPR. The kept apps are first marked as
+# installed by the user, because dnf otherwise removes packages that were only
+# pulled in as dependencies of the removed ones.
+safyre_remove_packages() {
+  local keep=() pkg
+  safyre_step remove_packages
+  for pkg in "${SAFYRE_KEPT_RPMS[@]}"; do
+    if rpm -q --quiet "$pkg"; then keep+=("$pkg"); fi
+  done
+  if [ ${#keep[@]} -gt 0 ]; then
+    safyre_root dnf mark user "${keep[@]}"
+  fi
+  safyre_root dnf remove -y "${SAFYRE_PACKAGES[@]}"
+  safyre_root dnf copr remove -y "$SAFYRE_COPR"
+  safyre_log "removed: ${SAFYRE_PACKAGES[*]} and the $SAFYRE_COPR repo"
+}
+
+# Lists the apps install.sh added that are still installed, with the command
+# that removes each one.
+safyre_print_kept_apps() {
+  local app
+  SAFYRE_STEP=
+  cat <<'EOF2'
+
+These apps were installed with Safyre and are still here. Remove any you
+don't want with the command next to it:
+  VS Code (code)              sudo dnf remove code && sudo rm /etc/yum.repos.d/vscode.repo
+  Vivaldi (vivaldi-stable)    sudo dnf remove vivaldi-stable && sudo rm /etc/yum.repos.d/vivaldi.repo
+  kitty (terminal)            sudo dnf remove kitty
+  Blender (blender)           sudo dnf remove blender
+  niri (Safyre's compositor)  sudo dnf remove niri
+  greetd (login daemon)       sudo dnf remove greetd gtkgreet cage
+EOF2
+  while read -r app; do
+    case "$app" in '' | '#'*) continue ;; esac
+    printf '  %-27s %s\n' "$app (Flatpak)" "sudo flatpak uninstall $app"
+  done <"$SAFYRE_DATA_DIR/flatpaks.list"
+  echo
+  echo "Your own files and settings were not touched."
+}
+
+# Deletes Safyre's state folder (the records of the old login screen and boot
+# splash). Done last, so a failed uninstall can be run again.
+safyre_remove_state() {
+  safyre_root rm -f "$SAFYRE_STATE_DIR/previous-dm" "$SAFYRE_STATE_DIR/previous-plymouth"
+  if [ -d "$SAFYRE_STATE_DIR" ]; then
+    safyre_root rmdir "$SAFYRE_STATE_DIR"
+  fi
+  safyre_log "uninstall finished"
 }

@@ -1,0 +1,166 @@
+#!/usr/bin/env bats
+# uninstall.sh: every system command is a stub, so nothing real is changed.
+
+REMOVE='dnf remove -y safyre-desktop safyre-greeter safyre-session safyre-theme safyre-plymouth-theme safyre-branding'
+
+setup() {
+  load ../helpers/stubs
+  stubs_init
+  SCRIPTS="$BATS_TEST_DIRNAME/../../scripts"
+  UNINSTALL="$SCRIPTS/uninstall.sh"
+  INSTALL="$SCRIPTS/install.sh"
+
+  export SAFYRE_SUDO=
+  export SAFYRE_STATE_DIR="$BATS_TEST_TMPDIR/state"
+  export SAFYRE_LOG="$BATS_TEST_TMPDIR/install.log"
+  export SAFYRE_OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
+  export SAFYRE_REPO_DIR="$BATS_TEST_TMPDIR/yum.repos.d"
+  export SAFYRE_DATA_DIR="$BATS_TEST_TMPDIR/data"
+  export HOME="$BATS_TEST_TMPDIR/home"
+  mkdir -p "$SAFYRE_STATE_DIR" "$SAFYRE_REPO_DIR" "$SAFYRE_DATA_DIR" "$HOME/.config"
+  echo marker >"$HOME/.config/marker"
+  echo 45 >"$SAFYRE_DATA_DIR/supported-releases"
+  printf '%s\n' im.riot.Riot md.obsidian.Obsidian >"$SAFYRE_DATA_DIR/flatpaks.list"
+  printf 'ID=fedora-asahi-remix\nID_LIKE=fedora\nVERSION_ID=45\n' >"$SAFYRE_OS_RELEASE"
+
+  echo plasmalogin.service >"$SAFYRE_STATE_DIR/previous-dm"
+  echo bgrt >"$SAFYRE_STATE_DIR/previous-plymouth"
+
+  stub id 0 1000
+  stub_script uname 'case "$1" in -m) echo aarch64 ;; -r) echo 7.2.12-402.asahi.fc45.aarch64+16k ;; esac'
+  stub dnf 0
+  stub flatpak 0
+  stub systemctl 0
+  stub rpm 0
+  stub readlink 0 /usr/lib/systemd/system/greetd.service
+  stub plymouth-set-default-theme 0 safyre
+}
+
+@test "restores plasmalogin and theme" {
+  run "$UNINSTALL"
+  echo "$output"
+  [ "$status" -eq 0 ]
+  assert_called 'systemctl disable greetd.service'
+  assert_called 'systemctl enable plasmalogin.service'
+  assert_call_order 'systemctl disable greetd.service' 'systemctl enable plasmalogin.service'
+  assert_called 'plymouth-set-default-theme -R bgrt'
+  assert_called "$REMOVE"
+  assert_called 'dnf copr remove -y safyre/safyre'
+}
+
+@test "restores login screen and splash before removing packages" {
+  run "$UNINSTALL"
+  assert_call_order 'systemctl enable plasmalogin.service' "$REMOVE"
+  assert_call_order 'plymouth-set-default-theme -R bgrt' "$REMOVE"
+}
+
+@test "removes the state folder last" {
+  run "$UNINSTALL"
+  [ "$status" -eq 0 ]
+  [ ! -e "$SAFYRE_STATE_DIR" ]
+}
+
+# Review Focus 2
+@test "previous none" {
+  echo none >"$SAFYRE_STATE_DIR/previous-dm"
+  run "$UNINSTALL"
+  [ "$status" -eq 0 ]
+  assert_called 'systemctl disable greetd.service'
+  refute_called 'systemctl enable'
+  [[ "$output" == *"sudo dnf install plasma-login-manager && sudo systemctl enable plasmalogin"* ]]
+}
+
+@test "missing previous-dm is treated like none" {
+  rm "$SAFYRE_STATE_DIR/previous-dm"
+  run "$UNINSTALL"
+  [ "$status" -eq 0 ]
+  refute_called 'systemctl enable'
+  [[ "$output" == *"No previous login screen was recorded."* ]]
+}
+
+@test "missing previous-plymouth resets default" {
+  rm "$SAFYRE_STATE_DIR/previous-plymouth"
+  run "$UNINSTALL"
+  [ "$status" -eq 0 ]
+  assert_called 'plymouth-set-default-theme -R -r'
+}
+
+@test "never touches home" {
+  run "$UNINSTALL"
+  [ "$status" -eq 0 ]
+  [ "$(cat "$HOME/.config/marker")" = marker ]
+  ! grep -qF "$HOME" "$STUB_LOG"
+}
+
+@test "keeps apps" {
+  run "$UNINSTALL"
+  [ "$status" -eq 0 ]
+  refute_called 'dnf remove -y code'
+  refute_called 'flatpak uninstall'
+  ! grep -E '^dnf remove' "$STUB_LOG" | grep -wE 'code|vivaldi-stable|kitty|blender|niri|greetd'
+  for app in code vivaldi-stable im.riot.Riot md.obsidian.Obsidian kitty blender niri greetd; do
+    [[ "$output" == *"$app"* ]] || { echo "not listed: $app"; false; }
+  done
+}
+
+@test "marks kept apps as user-installed so dnf does not auto-remove them" {
+  run "$UNINSTALL"
+  assert_called 'dnf mark user kitty blender niri greetd'
+  assert_call_order 'dnf mark user' "$REMOVE"
+}
+
+@test "refuses root" {
+  stub id 0 0
+  run "$UNINSTALL"
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"Run uninstall.sh as your normal user."* ]]
+  refute_called 'dnf'
+  refute_called 'systemctl'
+}
+
+@test "failure is logged with the step name" {
+  stub_script dnf 'if [ "$1" = remove ]; then exit 1; fi'
+  run "$UNINSTALL"
+  [ "$status" -ne 0 ]
+  grep -q 'FAILED at step remove_packages' "$SAFYRE_LOG"
+  [ -e "$SAFYRE_STATE_DIR/previous-dm" ]
+}
+
+@test "install then uninstall then install works" {
+  rm -r "$SAFYRE_STATE_DIR"
+  # A tiny fake system: systemctl and readlink share the display-manager link,
+  # plymouth-set-default-theme remembers the selected theme.
+  sys="$BATS_TEST_TMPDIR/sys"
+  mkdir -p "$sys"
+  echo /usr/lib/systemd/system/plasmalogin.service >"$sys/dm"
+  echo bgrt >"$sys/theme"
+  export FAKE_SYS="$sys"
+  stub_script readlink 'cat "$FAKE_SYS/dm" 2>/dev/null || exit 1'
+  stub_script systemctl '
+    case "$1" in
+      enable) echo "/usr/lib/systemd/system/$2" >"$FAKE_SYS/dm" ;;
+      disable) [ "$(cat "$FAKE_SYS/dm")" = "/usr/lib/systemd/system/$2" ] && rm -f "$FAKE_SYS/dm" ;;
+    esac
+    exit 0'
+  stub_script plymouth-set-default-theme '
+    if [ "$1" = -R ] && [ "$2" = -r ]; then echo bgrt >"$FAKE_SYS/theme"
+    elif [ "$1" = -R ]; then echo "$2" >"$FAKE_SYS/theme"
+    else cat "$FAKE_SYS/theme"; fi'
+
+  run "$INSTALL"
+  [ "$status" -eq 0 ]
+  [ "$(cat "$sys/dm")" = /usr/lib/systemd/system/greetd.service ]
+  [ "$(cat "$sys/theme")" = safyre ]
+
+  run "$UNINSTALL"
+  [ "$status" -eq 0 ]
+  [ "$(cat "$sys/dm")" = /usr/lib/systemd/system/plasmalogin.service ]
+  [ "$(cat "$sys/theme")" = bgrt ]
+  [ ! -e "$SAFYRE_STATE_DIR" ]
+
+  run "$INSTALL"
+  [ "$status" -eq 0 ]
+  [ "$(cat "$SAFYRE_STATE_DIR/previous-dm")" = plasmalogin.service ]
+  [ "$(cat "$SAFYRE_STATE_DIR/previous-plymouth")" = bgrt ]
+  [ "$(cat "$sys/dm")" = /usr/lib/systemd/system/greetd.service ]
+}
