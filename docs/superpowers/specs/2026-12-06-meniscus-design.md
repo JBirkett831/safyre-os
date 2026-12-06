@@ -40,9 +40,12 @@ surface of water). At login the session is still called "Safyre".
 ### 4.1 Shape
 
 - A drop is an **oval or circle**, never a square.
-- The app's window is given the **largest rectangle that fits inside the drop**.
-  Nothing is cropped, so the app is fully usable inside the drop.
-- The band between that rectangle and the rim is **water**, drawn with lens
+- The app **fills the drop**: its window is clipped to the drop's shape, so its
+  rectangular corners are never seen. The owner chose this over keeping the
+  whole app visible (2026-12-06): corner content is cut off on ovals, and less
+  and less as the drop spreads, until a puddle shows nearly all of it.
+- Around the app is a thin ring of **water** (the part you scroll on to resize),
+  drawn with lens
   shading: a bright specular highlight, a darker rim, a bright caustic on the far
   side and a soft cast shadow on the page. There is no tilt or perspective.
 - Strictly black, white and grey.
