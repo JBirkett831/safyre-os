@@ -1,0 +1,42 @@
+Name:           safyre-branding
+Version:        0.1.0
+Release:        1%{?dist}
+Summary:        Safyre OS wallpaper, logo and fastfetch branding
+
+# Config files are MIT; the logo and wallpaper are CC BY-SA 4.0.
+License:        MIT AND CC-BY-SA-4.0
+URL:            https://github.com/JBirkett831/safyre-os
+Source0:        %{name}-%{version}.tar.gz
+
+BuildArch:      noarch
+BuildRequires:  librsvg2-tools
+Requires:       fastfetch
+
+%description
+Safyre's own art and branding: the near-white wallpaper, the water-drop logo,
+and a fastfetch configuration that introduces the system as Safyre.
+Everything is installed under /usr/share/safyre and nothing else is changed.
+
+%prep
+%autosetup
+
+%build
+# Render the wallpaper at 3840x2400 so it stays sharp on large screens.
+rsvg-convert -w 3840 -h 2400 -o wallpaper.png art/wallpaper.svg
+
+%install
+install -Dpm 0644 wallpaper.png %{buildroot}%{_datadir}/safyre/wallpaper.png
+install -Dpm 0644 art/logo.svg %{buildroot}%{_datadir}/safyre/logo.svg
+install -Dpm 0644 config/fastfetch/config.jsonc %{buildroot}%{_datadir}/safyre/fastfetch/config.jsonc
+install -Dpm 0644 config/fastfetch/logo.txt %{buildroot}%{_datadir}/safyre/fastfetch/logo.txt
+
+%files
+%license LICENSE LICENSE-art
+%dir %{_datadir}/safyre
+%{_datadir}/safyre/wallpaper.png
+%{_datadir}/safyre/logo.svg
+%{_datadir}/safyre/fastfetch/
+
+%changelog
+* Sun Dec 06 2026 Safyre OS contributors - 0.1.0-1
+- First release: wallpaper, logo, fastfetch config.

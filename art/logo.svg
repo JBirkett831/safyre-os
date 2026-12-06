@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Safyre logo: a single water drop. Greyscale only.
+     Copyright 2026 The Safyre OS contributors. CC BY-SA 4.0 (see LICENSE-art). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>Safyre</title>
+  <defs>
+    <!-- Body: light in the upper left, darkening toward the rim. -->
+    <radialGradient id="body" cx="0.42" cy="0.55" r="0.62" fx="0.36" fy="0.46">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#e4e4e2"/>
+      <stop offset="0.85" stop-color="#9a9a98"/>
+      <stop offset="1" stop-color="#3a3a39"/>
+    </radialGradient>
+    <!-- Caustic: light focused through the drop onto its far (lower right) side. -->
+    <radialGradient id="caustic" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+    <filter id="glint" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="1.2"/>
+    </filter>
+  </defs>
+
+  <!-- Soft cast shadow on the page. -->
+  <ellipse cx="136" cy="236" rx="62" ry="10" fill="#000000" opacity="0.22" filter="url(#soft)"/>
+
+  <!-- The drop. -->
+  <path id="drop" d="M128 18 C 128 18 52 112 52 160 A 76 76 0 0 0 204 160 C 204 112 128 18 128 18 Z"
+        fill="url(#body)"/>
+
+  <!-- Darker rim. -->
+  <path d="M128 18 C 128 18 52 112 52 160 A 76 76 0 0 0 204 160 C 204 112 128 18 128 18 Z"
+        fill="none" stroke="#2a2a29" stroke-width="3" stroke-opacity="0.85"/>
+
+  <!-- Caustic on the far side. -->
+  <ellipse cx="158" cy="196" rx="30" ry="16" fill="url(#caustic)" transform="rotate(-30 158 196)"/>
+
+  <!-- Specular highlight. -->
+  <ellipse cx="98" cy="128" rx="14" ry="24" fill="#ffffff" transform="rotate(25 98 128)" filter="url(#glint)"/>
+  <circle cx="112" cy="102" r="5" fill="#ffffff"/>
+</svg>

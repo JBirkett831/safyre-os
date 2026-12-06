@@ -18,7 +18,7 @@ help:
 lint:
 	shellcheck -x $(SHELL_FILES)
 ifneq ($(SPECS),)
-	rpmlint -r rpmlint.toml $(SPECS)
+	rpmlint -c rpmlint.toml $(SPECS)
 endif
 
 test-scripts:
