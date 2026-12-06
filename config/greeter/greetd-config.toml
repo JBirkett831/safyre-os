@@ -1,0 +1,17 @@
+# Safyre login screen settings for greetd.
+#
+# Fedora's own /etc/greetd/config.toml is left untouched. Safyre's systemd
+# drop-in (greetd.service.d/safyre.conf) starts greetd with this file instead.
+#
+# The greeter is gtkgreet, shown full screen by cage:
+#   -s  Safyre's style sheet (the water-drop password field)
+#   -b  the Safyre wallpaper as the background
+#   -c  the session picked by default: Safyre. Every other installed session
+#       (Plasma included) is listed after it.
+
+[terminal]
+vt = 1
+
+[default_session]
+command = "cage -s -d -- gtkgreet -s /usr/share/safyre/greeter/gtkgreet.css -b /usr/share/safyre/wallpaper.png -c /usr/bin/safyre-session"
+user = "greetd"

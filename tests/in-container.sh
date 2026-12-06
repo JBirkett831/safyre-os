@@ -19,6 +19,13 @@ step "Installing build and test tools"
 dnf_install rpm-build rpmdevtools make tar gzip bats file findutils \
   desktop-file-utils python3 'dnf5-command(builddep)'
 
+# The greeter test checks that Plasma stays selectable. On the Mac, Plasma is
+# installed before Safyre, so it is installed first here too.
+if [ -f /src/tests/package/greeter.bats ]; then
+  step "Installing plasma-workspace (already present on the Mac)"
+  dnf_install plasma-workspace
+fi
+
 step "Copying the repo to /work"
 mkdir -p /work
 cp -a /src/. /work/
@@ -44,13 +51,6 @@ else
   step "Installing ${#rpms[@]} Safyre RPMs (plus their Fedora dependencies)"
   dnf_install "${rpms[@]}"
   rpm -qa 'safyre-*' | sort
-fi
-
-# The greeter test checks that Plasma stays selectable, so it needs Plasma's
-# session file. Installed here only for that test.
-if [ -f tests/package/greeter.bats ]; then
-  step "Installing plasma-workspace for the greeter test"
-  dnf_install plasma-workspace
 fi
 
 step "Running package tests"

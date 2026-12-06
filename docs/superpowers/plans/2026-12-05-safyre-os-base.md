@@ -202,6 +202,8 @@ Claude cannot do these steps: they need the owner's accounts, passwords and phys
 
 ### Task 7: `safyre-greeter`
 
+> **Provisional change, 2026-12-06 (pending owner approval):** ReGreet is not packaged in Fedora 45 (see `docs/availability.md`). On branch `phase1` this task uses **gtkgreet** instead: `config/greeter/gtkgreet.css` replaces `regreet.toml`/`regreet.css`; the greeter command is `cage -s -d -- gtkgreet -s <css> -b <wallpaper> -c /usr/bin/safyre-session` (`-c` puts Safyre first and selects it). greetd's binary is `/usr/bin/greetd`, not `/usr/sbin`. The "drop-in" check uses `systemd-delta`, because the test container has no running systemd.
+
 **Files:**
 - Create: `config/greeter/greetd-config.toml`, `config/greeter/regreet.toml`, `config/greeter/regreet.css`, `config/greeter/greetd-safyre.conf`, `packages/safyre-greeter/safyre-greeter.spec`, `tests/package/greeter.bats`
 
