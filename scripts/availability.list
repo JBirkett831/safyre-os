@@ -1,0 +1,37 @@
+# What Task 2 checks. One entry per line: "<kind> <name>".
+#   rpm      a package name, looked up in the enabled Fedora repos
+#   flatpak  a Flathub app ID
+#   probe    a question answered by hand in docs/availability.md ("Decisions")
+rpm niri
+rpm greetd
+rpm regreet
+rpm gtkgreet
+rpm cage
+rpm fuzzel
+rpm mako
+rpm swaybg
+rpm kitty
+rpm blender
+rpm firefox
+rpm plymouth-plugin-script
+rpm plymouth-scripts
+rpm librsvg2-tools
+rpm fastfetch
+rpm dconf
+rpm qt6-qtbase-gtk
+rpm qt6-qtbase-gui
+rpm ibm-plex-serif-fonts
+rpm ibm-plex-mono-fonts
+rpm adwaita-icon-theme
+rpm adwaita-cursor-theme
+rpm ghostty
+rpm vivaldi-stable
+flatpak im.riot.Riot
+flatpak md.obsidian.Obsidian
+flatpak org.musescore.MuseScore
+probe a: regreet flags for a config path and a CSS path
+probe b: the greeter system user Fedora's greetd package creates
+probe c: does "niri validate -c <file>" exist, and does niri read NIRI_CONFIG
+probe d: how the greeter preselects a session, and how to make "Safyre" the default
+probe e: does niri-session import the environment into the systemd user manager
+probe f: which display manager the KDE edition enables

@@ -1,0 +1,5 @@
+# rpmlint settings for Safyre specs.
+# Specs build from one shared source tarball, so no per-file URL is expected.
+Filters = [
+    "invalid-url Source0",
+]
