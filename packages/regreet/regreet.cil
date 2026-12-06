@@ -1,0 +1,6 @@
+; SELinux labels for ReGreet's folders. greetd runs the greeter in the login
+; screen domain (xdm_t), which may only read plain var_lib_t/var_log_t files.
+; Labeling these folders like other login screens' state and logs lets ReGreet
+; save its last-used session and write its log.
+(filecon "/var/lib/regreet(/.*)?" any (system_u object_r xdm_var_lib_t ((s0) (s0))))
+(filecon "/var/log/regreet(/.*)?" any (system_u object_r xdm_log_t ((s0) (s0))))

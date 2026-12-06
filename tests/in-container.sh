@@ -17,7 +17,8 @@ dnf_install() {
 
 step "Installing build and test tools"
 dnf_install rpm-build rpmdevtools make tar gzip xz curl cargo bats file findutils \
-  desktop-file-utils python3 'dnf5-command(builddep)'
+  desktop-file-utils python3 'dnf5-command(builddep)' \
+  selinux-policy-targeted policycoreutils libselinux-utils
 
 # The greeter test checks that Plasma stays selectable. On the Mac, Plasma is
 # installed before Safyre, so it is installed first here too.

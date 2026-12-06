@@ -21,6 +21,12 @@ setup() {
   rpm -q accountsservice
 }
 
+@test "folders get the login screen's SELinux labels" {
+  semodule -l | grep -qx regreet
+  [[ "$(matchpathcon -n /var/lib/regreet/state.toml)" == *:xdm_var_lib_t:* ]]
+  [[ "$(matchpathcon -n /var/log/regreet/log)" == *:xdm_log_t:* ]]
+}
+
 @test "bundled library licenses are shipped" {
   [ -s /usr/share/licenses/regreet/LICENSE.dependencies ]
   [ -s /usr/share/licenses/regreet/cargo-vendor.txt ]
