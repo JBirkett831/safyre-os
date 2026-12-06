@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Safyre
+Description=A single water drop on a white page that ripples while the system starts.
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/safyre
+ScriptFile=/usr/share/plymouth/themes/safyre/safyre.script

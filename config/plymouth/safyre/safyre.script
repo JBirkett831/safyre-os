@@ -1,0 +1,119 @@
+# Safyre boot splash (Plymouth "script" plugin).
+#
+# What it shows:
+#   - a near-white page (#fbfbfa);
+#   - the Safyre drop in the middle, 18% of the screen height tall;
+#   - one ripple ring that spreads out from the drop's base and fades, every 1.6 s;
+#   - when the disk password is asked for: the prompt in grey monospace, and one
+#     bead per typed character under the drop;
+#   - boot messages in grey near the bottom.
+#
+# Copyright 2026 The Safyre OS contributors. MIT (see LICENSE).
+
+# ---- Page -------------------------------------------------------------------
+Window.SetBackgroundTopColor(0.984, 0.984, 0.980);
+Window.SetBackgroundBottomColor(0.984, 0.984, 0.980);
+
+screen_x = Window.GetX();
+screen_y = Window.GetY();
+screen_w = Window.GetWidth();
+screen_h = Window.GetHeight();
+center_x = screen_x + screen_w / 2;
+center_y = screen_y + screen_h / 2;
+
+grey = 0.45;   # text color (r = g = b)
+
+# ---- Drop -------------------------------------------------------------------
+drop_src = Image("drop.png");
+drop_h = Math.Int(screen_h * 0.18);
+drop_w = Math.Int(drop_src.GetWidth() * drop_h / drop_src.GetHeight());
+drop = Sprite(drop_src.Scale(drop_w, drop_h));
+drop.SetPosition(center_x - drop_w / 2, center_y - drop_h / 2, 10);
+drop_base_y = center_y + drop_h * 0.42;   # where the drop meets the page
+
+# ---- Ripple -----------------------------------------------------------------
+# Plymouth calls the refresh function 50 times a second, so 80 calls = 1.6 s.
+ring_src = Image("ring.png");
+ring = Sprite();
+ring.SetZ(5);
+period = 80;
+frame = 0;
+
+fun refresh_callback()
+{
+    t = (frame % period) / period;              # 0 -> 1 over one ripple
+    d = Math.Int(drop_w * (0.5 + 1.5 * t));     # ring grows...
+    h = Math.Int(d * 0.3);                      # ...as a flat ellipse on the page
+    if (d > 0 && h > 0)
+    {
+        ring.SetImage(ring_src.Scale(d, h));
+        ring.SetPosition(center_x - d / 2, drop_base_y - h / 2, 5);
+    }
+    ring.SetOpacity(1 - t);                     # ...and fades out
+    frame++;
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+# ---- Password prompt --------------------------------------------------------
+bead_size = Math.Int(drop_w / 7);
+if (bead_size < 8) bead_size = 8;
+bead_img = Image("bead.png").Scale(bead_size, bead_size);
+bead_gap = Math.Int(bead_size * 0.5);
+max_beads = 24;
+beads_y = center_y + drop_h / 2 + bead_size * 2;
+prompt_sprite = Sprite();
+prompt_sprite.SetZ(10);
+
+fun hide_beads(from)
+{
+    i = from;
+    while (beads[i])
+    {
+        beads[i].SetOpacity(0);
+        i++;
+    }
+}
+
+fun display_password_callback(prompt, bullets)
+{
+    prompt_img = Image.Text(prompt, grey, grey, grey, 1, "Monospace 12");
+    prompt_sprite.SetImage(prompt_img);
+    prompt_sprite.SetPosition(center_x - prompt_img.GetWidth() / 2,
+                              beads_y - bead_size - prompt_img.GetHeight(), 10);
+    prompt_sprite.SetOpacity(1);
+
+    count = bullets;
+    if (count > max_beads) count = max_beads;
+    row_w = count * bead_size + (count - 1) * bead_gap;
+    start_x = center_x - row_w / 2;
+    i = 0;
+    while (i < count)
+    {
+        if (!beads[i]) beads[i] = Sprite(bead_img);
+        beads[i].SetPosition(start_x + i * (bead_size + bead_gap), beads_y, 10);
+        beads[i].SetOpacity(1);
+        i++;
+    }
+    hide_beads(count);
+}
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+
+fun display_normal_callback()
+{
+    prompt_sprite.SetOpacity(0);
+    hide_beads(0);
+}
+Plymouth.SetDisplayNormalFunction(display_normal_callback);
+
+# ---- Messages ---------------------------------------------------------------
+message_sprite = Sprite();
+message_sprite.SetZ(10);
+
+fun message_callback(text)
+{
+    msg_img = Image.Text(text, grey, grey, grey, 1, "Sans 11");
+    message_sprite.SetImage(msg_img);
+    message_sprite.SetPosition(center_x - msg_img.GetWidth() / 2,
+                               screen_y + screen_h * 0.85, 10);
+}
+Plymouth.SetMessageFunction(message_callback);

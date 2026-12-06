@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Safyre boot splash ripple: one thin grey ring. The splash script scales it
+     into a flat ellipse and fades it out.
+     Copyright 2026 The Safyre OS contributors. CC BY-SA 4.0 (see LICENSE-art). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <circle cx="256" cy="256" r="240" fill="none" stroke="#6e6e6c" stroke-width="10"/>
+  <circle cx="256" cy="256" r="226" fill="none" stroke="#b8b8b6" stroke-width="6" stroke-opacity="0.6"/>
+</svg>
