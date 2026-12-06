@@ -1,0 +1,11 @@
+# Safyre defaults for GTK 4 / libadwaita apps (Safyre session only, through
+# DCONF_PROFILE=safyre). The user can still change any of these.
+[org/gnome/desktop/interface]
+color-scheme='prefer-light'
+accent-color='slate'
+icon-theme='Adwaita'
+cursor-theme='Adwaita'
+cursor-size=24
+font-name='IBM Plex Serif 11'
+document-font-name='IBM Plex Serif 11'
+monospace-font-name='IBM Plex Mono 11'
