@@ -1,0 +1,62 @@
+# meniscus: Safyre's own Wayland compositor (the drop desktop), built from a
+# pinned commit. Rust libraries are bundled (see fetch-sources.sh).
+%global commit 43cbe0e9d63b5cd58d3fd955d22899e4bb054bf6
+%global shortcommit %(c=%{commit}; echo ${c:0:7})
+
+Name:           meniscus
+Version:        0.1.0
+Release:        0.1.20261206git%{shortcommit}%{?dist}
+Summary:        The drop desktop: Safyre's Wayland compositor
+
+# meniscus itself is MIT. The rest comes from the bundled Rust libraries
+# (from %%cargo_license_summary; per-library list in LICENSE.dependencies).
+SourceLicense:  MIT
+License:        MIT AND Apache-2.0 AND ISC AND Zlib AND Unicode-3.0 AND (0BSD OR MIT OR Apache-2.0) AND (Apache-2.0 OR MIT) AND (Apache-2.0 OR MIT OR Unlicense) AND (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT) AND (BSD-2-Clause OR Apache-2.0 OR MIT) AND (MIT OR Apache-2.0 OR Zlib)
+URL:            https://github.com/JBirkett831/meniscus
+Source0:        %{name}-%{commit}.tar.gz
+Source1:        %{name}-%{commit}-vendor.tar.xz
+
+BuildRequires:  cargo-rpm-macros >= 26
+BuildRequires:  pkgconfig(libseat)
+BuildRequires:  pkgconfig(libinput)
+BuildRequires:  pkgconfig(libudev)
+BuildRequires:  pkgconfig(gbm)
+BuildRequires:  pkgconfig(egl)
+BuildRequires:  pkgconfig(xkbcommon)
+
+# Fonts and cursors meniscus draws with.
+Requires:       rsms-inter-fonts
+Requires:       adwaita-cursor-theme
+Provides:       bundled(crate(meniscus)) = %{version}
+
+%description
+meniscus is the Safyre desktop's Wayland compositor. Every app sits in a water
+drop on a white page; drops are resized by scrolling on their water ring, from
+tiny droplets to near-full-screen puddles. Related drops are joined by wires,
+apps put away become beads, and a half-ring in the corner launches apps.
+
+%prep
+%autosetup -n %{name}-%{commit} -a1
+%cargo_prep -v vendor
+
+%build
+%cargo_build
+%{cargo_license_summary}
+%{cargo_license} > LICENSE.dependencies
+%{cargo_vendor_manifest}
+
+%install
+install -Dpm 0755 target/rpm/meniscus %{buildroot}%{_bindir}/meniscus
+
+%check
+# The model and shell unit tests; the GPU and Wayland tests need a screen.
+%cargo_test -- --lib
+
+%files
+%license LICENSE LICENSE.dependencies cargo-vendor.txt
+%doc README.md
+%{_bindir}/meniscus
+
+%changelog
+* Sun Dec 06 2026 Safyre OS contributors - 0.1.0-0.1.20261206git43cbe0e
+- First package: the drop desktop through milestone 5's hardware backend.

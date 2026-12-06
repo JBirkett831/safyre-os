@@ -1,7 +1,7 @@
 Name:           safyre-session
 Version:        0.1.0
-Release:        1%{?dist}
-Summary:        The Safyre desktop session (placeholder: stock niri)
+Release:        2%{?dist}
+Summary:        The Safyre desktop sessions (niri, and the meniscus preview)
 
 License:        MIT
 URL:            https://github.com/JBirkett831/safyre-os
@@ -18,6 +18,12 @@ Requires:       brightnessctl
 Requires:       wireplumber
 # dbus-update-activation-environment, used by safyre-session.
 Requires:       dbus-tools
+# The meniscus preview session: the compositor and what it starts.
+Requires:       meniscus
+Requires:       xwayland-satellite
+Requires:       swaylock
+Requires:       swayidle
+Requires:       xdg-desktop-portal-wlr
 Requires:       safyre-theme = %{version}-%{release}
 Requires:       safyre-branding = %{version}-%{release}
 
@@ -27,7 +33,10 @@ compositor with Safyre's own configuration: the Safyre wallpaper, a
 black-and-white launcher (fuzzel) and notifications (mako), rounded windows,
 and no bar along any screen edge.
 
-The Safyre theme applies only inside this session. Other sessions such as
+It also adds "Safyre (meniscus preview)", which runs Safyre's own compositor,
+meniscus (the drop desktop), while it is being tested on real hardware.
+
+The Safyre theme applies only inside these sessions. Other sessions such as
 Plasma are not changed.
 
 %prep
@@ -39,6 +48,7 @@ Plasma are not changed.
 %install
 install -Dpm 0755 scripts/session/safyre-session %{buildroot}%{_bindir}/safyre-session
 install -Dpm 0644 config/session/safyre.desktop %{buildroot}%{_datadir}/wayland-sessions/safyre.desktop
+install -Dpm 0644 config/session/safyre-meniscus.desktop %{buildroot}%{_datadir}/wayland-sessions/safyre-meniscus.desktop
 install -Dpm 0644 config/niri/config.kdl %{buildroot}%{_datadir}/safyre/niri/config.kdl
 install -Dpm 0644 config/fuzzel/fuzzel.ini %{buildroot}%{_datadir}/safyre/fuzzel/fuzzel.ini
 install -Dpm 0644 config/mako/config %{buildroot}%{_datadir}/safyre/mako/config
@@ -46,21 +56,28 @@ install -Dpm 0644 config/mako/config %{buildroot}%{_datadir}/safyre/mako/config
 %check
 # desktop-file-validate does not know DesktopNames, the key login managers use
 # for session files (niri's own session file has it too). Any other message fails.
-out=$(desktop-file-validate %{buildroot}%{_datadir}/wayland-sessions/safyre.desktop 2>&1 || :)
-if [ -n "$(printf '%s\n' "$out" | grep -v 'key "DesktopNames"' | grep .)" ]; then
-  printf '%s\n' "$out"
-  exit 1
-fi
+for f in safyre.desktop safyre-meniscus.desktop; do
+  out=$(desktop-file-validate %{buildroot}%{_datadir}/wayland-sessions/$f 2>&1 || :)
+  if [ -n "$(printf '%s\n' "$out" | grep -v 'key "DesktopNames"' | grep .)" ]; then
+    printf '%s\n' "$out"
+    exit 1
+  fi
+done
 
 %files
 %license LICENSE
 %{_bindir}/safyre-session
 %{_datadir}/wayland-sessions/safyre.desktop
+%{_datadir}/wayland-sessions/safyre-meniscus.desktop
 %dir %{_datadir}/safyre
 %{_datadir}/safyre/niri/
 %{_datadir}/safyre/fuzzel/
 %{_datadir}/safyre/mako/
 
 %changelog
+* Sun Dec 06 2026 Safyre OS contributors - 0.1.0-2
+- Add the "Safyre (meniscus preview)" session (safyre-session --meniscus).
+  "Safyre" itself still runs niri until meniscus passes on the Mac.
+
 * Sun Dec 06 2026 Safyre OS contributors - 0.1.0-1
 - First release: niri session with Safyre config, launcher, notifications.

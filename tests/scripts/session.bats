@@ -57,3 +57,29 @@ ENV
   [ "$status" -ne 0 ]
   refute_called "niri-session"
 }
+
+@test "--meniscus runs meniscus on the screen as the session, with the theme" {
+  stub_script meniscus 'printf "%s\n" "$@" >"$STUB_BIN/../meniscus-args"; env >"$STUB_BIN/../meniscus-env"'
+  run "$WRAPPER" --meniscus
+  [ "$status" -eq 0 ]
+  refute_called "niri-session"
+  [ "$(cat "$BATS_TEST_TMPDIR/meniscus-args")" = "$(printf '%s\n' --backend tty --session)" ]
+  grep -qx 'DCONF_PROFILE=safyre' "$BATS_TEST_TMPDIR/meniscus-env"
+  ! grep -q '^NIRI_CONFIG=' "$BATS_TEST_TMPDIR/meniscus-env"
+  five='XDG_CONFIG_DIRS DCONF_PROFILE QT_QPA_PLATFORMTHEME XCURSOR_THEME XCURSOR_SIZE'
+  assert_called "systemctl --user import-environment $five"
+  assert_call_order "meniscus" "systemctl --user unset-environment $five"
+}
+
+@test "--meniscus passes meniscus's exit code on" {
+  stub_script meniscus 'exit 3'
+  run "$WRAPPER" --meniscus
+  [ "$status" -eq 3 ]
+}
+
+@test "an unknown option starts nothing" {
+  run "$WRAPPER" --bogus
+  [ "$status" -eq 2 ]
+  refute_called "niri-session"
+  refute_called "systemctl"
+}

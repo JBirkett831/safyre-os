@@ -44,3 +44,11 @@ setup() {
 @test "no file owned by another package" {
   assert_only_owned_by safyre-session
 }
+
+@test "the meniscus preview session is offered, and Safyre is still niri" {
+  run bash -c "desktop-file-validate /usr/share/wayland-sessions/safyre-meniscus.desktop 2>&1 | grep -v 'key \"DesktopNames\"'"
+  [ -z "$output" ]
+  grep -qx 'Name=Safyre (meniscus preview)' /usr/share/wayland-sessions/safyre-meniscus.desktop
+  grep -qx 'Exec=/usr/bin/safyre-session --meniscus' /usr/share/wayland-sessions/safyre-meniscus.desktop
+  grep -qx 'Exec=/usr/bin/safyre-session' /usr/share/wayland-sessions/safyre.desktop
+}

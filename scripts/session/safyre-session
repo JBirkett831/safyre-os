@@ -12,8 +12,23 @@
 #   5. Removes those settings from systemd and D-Bus again, so a later Plasma
 #      login in the same user session starts clean.
 #
+# With --meniscus it runs Safyre's own compositor, meniscus, on the screen
+# instead of niri (the "Safyre (meniscus preview)" session). meniscus starts
+# its own helpers (notifications, idle lock, X11 apps), so niri's config is
+# not exported then.
+#
 # SAFYRE_SESSION_ENV can point at another env file (used by the tests).
 set -uo pipefail
+
+compositor=niri
+case "${1-}" in
+  '') ;;
+  --meniscus) compositor=meniscus ;;
+  *)
+    echo "safyre-session: unknown option $1 (only --meniscus)" >&2
+    exit 2
+    ;;
+esac
 
 env_file=${SAFYRE_SESSION_ENV:-/usr/share/safyre/session.env}
 niri_config=/usr/share/safyre/niri/config.kdl
@@ -36,14 +51,20 @@ done <"$env_file" || {
   exit 1
 }
 
-export NIRI_CONFIG="$niri_config"
-names+=(NIRI_CONFIG)
+if [ "$compositor" = niri ]; then
+  export NIRI_CONFIG="$niri_config"
+  names+=(NIRI_CONFIG)
+fi
 
 systemctl --user import-environment "${names[@]}"
 dbus-update-activation-environment --systemd "${names[@]}"
 
 # Not "exec": this script must get control back to clean up afterwards.
-niri-session
+if [ "$compositor" = meniscus ]; then
+  meniscus --backend tty --session
+else
+  niri-session
+fi
 status=$?
 
 systemctl --user unset-environment "${names[@]}"

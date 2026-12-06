@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Safyre (meniscus preview)
+Comment=The Safyre desktop on its own compositor, meniscus (being tested)
+Exec=/usr/bin/safyre-session --meniscus
+Type=Application
+DesktopNames=meniscus
