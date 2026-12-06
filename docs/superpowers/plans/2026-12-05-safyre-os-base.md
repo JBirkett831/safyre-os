@@ -96,10 +96,10 @@ safyre-os/
 Claude cannot do these steps: they need the owner's accounts, passwords and physical presence. Claude explains each one and checks the results.
 
 - [x] **Step 1 (macOS, now): seed the repo.** Create a public GitHub repo `safyre-os` under the owner's account. Push the spec and this plan to `docs/superpowers/`. Verify: the repo page shows both files.
-- [ ] **Step 2: full Time Machine backup.** Verify: Time Machine shows a completed backup dated today.
+- [x] **Step 2: full Time Machine backup.** Verify: Time Machine shows a completed backup dated today.
 - [x] **Step 3: install Fedora Asahi Remix KDE Plasma** with the official installer (`curl https://alx.sh | sh`, run in macOS Terminal). Give Linux 50–60 GB and keep macOS. Verify after first boot: `uname -r` contains `asahi`, and `grep VERSION_ID /etc/os-release` prints the release.
 - [x] **Step 4: tools.** `sudo dnf install -y git make podman bats ShellCheck rpmlint rpm-build rpmdevtools copr-cli`, then `git clone` the repo, and save `rpm -qa 'asahi*' 'kernel*' | sort > ~/safyre-before.txt` for the Task 11 check. Verify: `podman run --rm registry.fedoraproject.org/fedora:$(rpm -E %fedora) true` exits 0.
-- [ ] **Step 5: accounts.** Create a Fedora account (FAS) and a COPR project named `safyre` with chroots `fedora-<VERSION_ID>-aarch64` and `fedora-<VERSION_ID>-x86_64`. The owner pastes their COPR API token into `~/.config/copr` themselves. Claude never types or reads it. Verify: `copr-cli whoami` prints the FAS username.
+- [x] **Step 5: accounts.** Create a Fedora account (FAS) and a COPR project named `safyre` with chroots `fedora-<VERSION_ID>-aarch64` and `fedora-<VERSION_ID>-x86_64`. The owner pastes their COPR API token into `~/.config/copr` themselves. Claude never types or reads it. Verify: `copr-cli whoami` prints the FAS username.
 - [x] **Step 6:** run Claude Code on the Mac (Linux) from the repo for Tasks 2–11.
 
 ### Task 2: Repo scaffold, test harness, availability report
@@ -238,8 +238,10 @@ Claude cannot do these steps: they need the owner's accounts, passwords and phys
 - [x] **Step 2:** `make test-packages` → FAIL.
 - [x] **Step 3:** write the spec and `.copr/Makefile`.
 - [x] **Step 4:** `make test-packages` → PASS.
-- [ ] **Step 5:** in COPR, configure the package source as SCM, method `make_srpm`, pointing at the GitHub repo (one COPR package entry per spec, each with the `spec` path set). Trigger builds: `copr-cli buildscm ...` per package. Verify: every build is `succeeded` for both `fedora-<VERSION_ID>-aarch64` and `-x86_64`.
+- [x] **Step 5:** in COPR, configure the package source as SCM, method `make_srpm`, pointing at the GitHub repo (one COPR package entry per spec, each with the `spec` path set). Trigger builds: `copr-cli buildscm ...` per package. Verify: every build is `succeeded` for both `fedora-<VERSION_ID>-aarch64` and `-x86_64`.
 - [x] **Step 6:** commit `feat: safyre-desktop meta-package and COPR build entry`.
+
+> **Result, 2026-12-06:** COPR project `safyre/safyre` has seven package entries (the six above plus `regreet`), SCM + `make_srpm`, building from branch `phase1` until it is merged. Builds 11442459–11442465 succeeded for `fedora-45-aarch64` and `fedora-45-x86_64`.
 
 ### Task 9: `scripts/lib/safyre.sh` and `install.sh`
 
