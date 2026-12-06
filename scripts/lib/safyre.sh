@@ -12,6 +12,7 @@
 #   SAFYRE_COPR        Safyre's package repo on COPR   (safyre/safyre)
 #   SAFYRE_DATA_DIR    folder with supported-releases and flatpaks.list
 #   SAFYRE_REPO_DIR    where dnf repo files go         (/etc/yum.repos.d)
+#   SAFYRE_REGREET_STATE  the login screen's memory    (/var/lib/regreet/state.toml)
 
 SAFYRE_LIB_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
@@ -22,6 +23,7 @@ SAFYRE_SUDO=${SAFYRE_SUDO-sudo}
 : "${SAFYRE_COPR:=safyre/safyre}"
 : "${SAFYRE_DATA_DIR:=$(cd "$SAFYRE_LIB_DIR/.." && pwd)}"
 : "${SAFYRE_REPO_DIR:=/etc/yum.repos.d}"
+: "${SAFYRE_REGREET_STATE:=/var/lib/regreet/state.toml}"
 
 SAFYRE_DM_LINK=/etc/systemd/system/display-manager.service
 SAFYRE_FLATHUB_URL=https://dl.flathub.org/repo/flathub.flatpakrepo
@@ -175,6 +177,27 @@ safyre_install_flatpaks() {
   safyre_log "flatpaks installed"
 }
 
+# Makes "Safyre" the session picked on the login screen. ReGreet has no
+# "default session" setting; it remembers each user's last session in its
+# state file. So, once, this writes that file saying you last used Safyre.
+# If the file already exists (you have logged in through ReGreet before), it
+# is left alone, so your own last choice wins.
+safyre_preselect_session() {
+  local user
+  safyre_step preselect_session
+  if [ -e "$SAFYRE_REGREET_STATE" ]; then
+    safyre_log "login screen already remembers a session; left as is"
+    return 0
+  fi
+  user=$(id -un)
+  safyre_write_root "$SAFYRE_REGREET_STATE" "last_user = \"$user\"
+
+[user_to_last_sess]
+\"$user\" = \"Safyre\""
+  safyre_root chown greetd:greetd "$SAFYRE_REGREET_STATE"
+  safyre_log "login screen will preselect Safyre for $user"
+}
+
 # Prints the unit name the display-manager link points to, or "none".
 safyre_current_dm() {
   local target
@@ -244,8 +267,9 @@ EOF
 
 # ---- Uninstall steps --------------------------------------------------------
 
+# regreet comes from Safyre's COPR too, so it goes with it.
 SAFYRE_PACKAGES=(safyre-desktop safyre-greeter safyre-session safyre-theme
-  safyre-plymouth-theme safyre-branding)
+  safyre-plymouth-theme safyre-branding regreet)
 # Apps install.sh brought in that uninstall keeps (see safyre_print_kept_apps).
 SAFYRE_KEPT_RPMS=(kitty blender niri greetd)
 
@@ -315,7 +339,7 @@ don't want with the command next to it:
   kitty (terminal)            sudo dnf remove kitty
   Blender (blender)           sudo dnf remove blender
   niri (Safyre's compositor)  sudo dnf remove niri
-  greetd (login daemon)       sudo dnf remove greetd gtkgreet cage
+  greetd (login daemon)       sudo dnf remove greetd cage
 EOF2
   while read -r app; do
     case "$app" in '' | '#'*) continue ;; esac
@@ -328,6 +352,7 @@ EOF2
 # Deletes Safyre's state folder (the records of the old login screen and boot
 # splash). Done last, so a failed uninstall can be run again.
 safyre_remove_state() {
+  safyre_root rm -f "$SAFYRE_REGREET_STATE"
   safyre_root rm -f "$SAFYRE_STATE_DIR/previous-dm" "$SAFYRE_STATE_DIR/previous-plymouth"
   if [ -d "$SAFYRE_STATE_DIR" ]; then
     safyre_root rmdir "$SAFYRE_STATE_DIR"

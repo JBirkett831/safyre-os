@@ -3,15 +3,15 @@
 # Fedora's own /etc/greetd/config.toml is left untouched. Safyre's systemd
 # drop-in (greetd.service.d/safyre.conf) starts greetd with this file instead.
 #
-# The greeter is gtkgreet, shown full screen by cage:
-#   -s  Safyre's style sheet (the water-drop password field)
-#   -b  the Safyre wallpaper as the background
-#   -c  the session picked by default: Safyre. Every other installed session
-#       (Plasma included) is listed after it.
+# The greeter is ReGreet, shown full screen by cage (-mlast: on the last
+# connected screen; -d: no window decorations), inside its own D-Bus session.
+# ReGreet lists every installed session (Safyre and Plasma included).
+# Safyre is preselected through ReGreet's remembered "last session", which
+# install.sh fills in once (see safyre_preselect_session in scripts/lib/safyre.sh).
 
 [terminal]
 vt = 1
 
 [default_session]
-command = "cage -s -d -- gtkgreet -s /usr/share/safyre/greeter/gtkgreet.css -b /usr/share/safyre/wallpaper.png -c /usr/bin/safyre-session"
+command = "dbus-run-session cage -s -mlast -d -- regreet --config /usr/share/safyre/regreet/regreet.toml --style /usr/share/safyre/regreet/regreet.css"
 user = "greetd"

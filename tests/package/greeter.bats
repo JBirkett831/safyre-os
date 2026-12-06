@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# safyre-greeter: themed login screen (greetd + gtkgreet in cage).
+# safyre-greeter: themed login screen (greetd + ReGreet in cage).
 
 DROPIN=/usr/lib/systemd/system/greetd.service.d/safyre.conf
 CONFIG=/usr/share/safyre/greetd/config.toml
@@ -41,18 +41,25 @@ setup() {
   getent passwd greetd
 }
 
-@test "greeter preselects Safyre and uses the Safyre style" {
+@test "greeter command runs ReGreet with Safyre's config and style" {
   run python3 -c 'import tomllib,sys;print(tomllib.load(open(sys.argv[1],"rb"))["default_session"]["command"])' "$CONFIG"
-  [[ "$output" == "cage "*" -- gtkgreet "* ]]
-  [[ "$output" == *"-c /usr/bin/safyre-session"* ]]
-  [[ "$output" == *"-s /usr/share/safyre/greeter/gtkgreet.css"* ]]
-  [ -f /usr/share/safyre/greeter/gtkgreet.css ]
-  [ -f /usr/share/safyre/wallpaper.png ]
+  [ "$output" = "dbus-run-session cage -s -mlast -d -- regreet --config /usr/share/safyre/regreet/regreet.toml --style /usr/share/safyre/regreet/regreet.css" ]
+  command -v dbus-run-session cage regreet
 }
 
-@test "Plasma session still listed" {
+@test "regreet config parses and uses the Safyre wallpaper" {
+  run python3 -c 'import tomllib,sys;print(tomllib.load(open(sys.argv[1],"rb"))["background"]["path"])' /usr/share/safyre/regreet/regreet.toml
+  [ "$status" -eq 0 ]
+  [ "$output" = /usr/share/safyre/wallpaper.png ]
+  [ -f /usr/share/safyre/wallpaper.png ]
+  [ -f /usr/share/safyre/regreet/regreet.css ]
+}
+
+@test "Safyre and Plasma sessions are both listed" {
+  # ReGreet lists every visible .desktop file in /usr/share/wayland-sessions.
+  [ -f /usr/share/wayland-sessions/safyre.desktop ]
   [ -f /usr/share/wayland-sessions/plasma.desktop ]
-  grep -q startplasma-wayland /etc/greetd/environments
+  ! grep -qiE '^(Hidden|NoDisplay)=true' /usr/share/wayland-sessions/plasma.desktop
 }
 
 @test "package does not enable greetd" {

@@ -39,7 +39,8 @@ Running it a second time is safe.
 2. **Installs Safyre's packages** (`safyre-desktop` pulls in all of them) and the
    default apps: Firefox, kitty, Blender, VS Code, Vivaldi, and the Flatpak apps
    Element, Obsidian and MuseScore.
-3. **Switches the login screen** to Safyre's (greetd with a themed gtkgreet).
+3. **Switches the login screen** to Safyre's (greetd with a themed ReGreet, which
+   Safyre builds itself because Fedora doesn't package it), with Safyre preselected.
    The old login screen (Plasma Login Manager on the Mac) is remembered in
    `/var/lib/safyre/previous-dm`, so uninstall can bring it back.
 4. **Switches the boot splash** to Safyre's drop and rebuilds the boot image with
@@ -65,9 +66,9 @@ On the login screen, **Safyre** is already selected. There is no taskbar or bar.
 
 ## Switching to Plasma
 
-Plasma stays installed. On the login screen, open the session list under the
-password field and pick the entry with `startplasma-wayland`. Plasma keeps its
-own look: Safyre's theme only applies inside the Safyre session.
+Plasma stays installed. On the login screen, open the **Session** list and pick
+Plasma. The login screen remembers your last choice. Plasma keeps its own look:
+Safyre's theme only applies inside the Safyre session.
 
 ## Uninstall
 
@@ -76,7 +77,7 @@ own look: Safyre's theme only applies inside the Safyre session.
 ```
 
 It turns the old login screen and boot splash back on, removes Safyre's packages
-and the Safyre repo, then lists the apps it kept (VS Code, Vivaldi, the Flatpaks,
+(including the ReGreet login screen) and the Safyre repo, then lists the apps it kept (VS Code, Vivaldi, the Flatpaks,
 kitty, Blender, niri, greetd) with the command to remove each one. It never
 touches your files. Reboot afterwards.
 

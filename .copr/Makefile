@@ -9,4 +9,6 @@ TOP := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
 srpm:
 	command -v rpmbuild >/dev/null || dnf -y install rpm-build
 	command -v rpmspec >/dev/null || dnf -y install rpm-build
+	command -v cargo >/dev/null || dnf -y install cargo
+	command -v curl >/dev/null || dnf -y install curl
 	$(MAKE) -C "$(TOP)" srpms OUT="$(outdir)" SPECS="$(spec)"

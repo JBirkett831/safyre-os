@@ -10,8 +10,9 @@
 #   2. Add package sources: Safyre's COPR, Flathub, VS Code, Vivaldi.
 #   3. Install Safyre and the default apps.
 #   4. Install the Flatpak apps.
-#   5. Switch the login screen to Safyre's (the old one is remembered).
-#   6. Switch the boot splash to Safyre's (the old one is remembered).
+#   5. Make "Safyre" the session picked on the login screen.
+#   6. Switch the login screen to Safyre's (the old one is remembered).
+#   7. Switch the boot splash to Safyre's (the old one is remembered).
 #
 # Safe to run again: it skips nothing, but never forgets the original login
 # screen and boot splash. Undo everything with ./scripts/uninstall.sh.
@@ -34,6 +35,7 @@ safyre_log "Safyre install starting (platform: $platform)"
 safyre_enable_repos
 safyre_install_packages
 safyre_install_flatpaks
+safyre_preselect_session
 safyre_switch_dm
 safyre_set_plymouth
 safyre_install_summary

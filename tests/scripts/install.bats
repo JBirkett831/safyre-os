@@ -23,12 +23,13 @@ setup() {
   export SAFYRE_OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
   export SAFYRE_REPO_DIR="$BATS_TEST_TMPDIR/yum.repos.d"
   export SAFYRE_DATA_DIR="$BATS_TEST_TMPDIR/data"
-  mkdir -p "$SAFYRE_REPO_DIR" "$SAFYRE_DATA_DIR"
+  export SAFYRE_REGREET_STATE="$BATS_TEST_TMPDIR/regreet/state.toml"
+  mkdir -p "$SAFYRE_REPO_DIR" "$SAFYRE_DATA_DIR" "${SAFYRE_REGREET_STATE%/*}"
   echo 45 >"$SAFYRE_DATA_DIR/supported-releases"
   printf '%s\n' im.riot.Riot md.obsidian.Obsidian >"$SAFYRE_DATA_DIR/flatpaks.list"
   printf '%s\n' "$ASAHI_OS_RELEASE" >"$SAFYRE_OS_RELEASE"
 
-  stub id 0 1000
+  set_user 1000 safyre
   set_machine aarch64 7.2.12-402.asahi.fc45.aarch64+16k
   stub readlink 0 /usr/lib/systemd/system/plasmalogin.service
   stub plymouth-set-default-theme 0 bgrt
@@ -36,6 +37,11 @@ setup() {
   stub flatpak 0
   stub systemctl 0
   stub rpm 0
+  stub chown 0
+}
+
+set_user() { # <uid> <name>
+  stub_script id "case \"\$1\" in -u) echo $1 ;; -un) echo $2 ;; esac"
 }
 
 set_machine() { # <uname -m> <uname -r>
@@ -126,7 +132,7 @@ set_machine() { # <uname -m> <uname -r>
 
 # Review Focus 4
 @test "refuses root" {
-  stub id 0 0
+  set_user 0 root
   run "$INSTALL"
   [ "$status" -eq 2 ]
   [[ "$output" == *"Run install.sh as your normal user. It will ask for your password when it needs to."* ]]
@@ -196,4 +202,22 @@ set_machine() { # <uname -m> <uname -r>
   assert_called 'sudo dnf copr enable -y safyre/safyre'
   assert_called 'sudo systemctl enable greetd.service'
   assert_called 'sudo plymouth-set-default-theme -R safyre'
+}
+
+@test "preselects Safyre for the installing user on the login screen" {
+  run "$INSTALL"
+  [ "$status" -eq 0 ]
+  run python3 -c 'import tomllib,sys;d=tomllib.load(open(sys.argv[1],"rb"));print(d["last_user"], d["user_to_last_sess"]["safyre"])' "$SAFYRE_REGREET_STATE"
+  [ "$output" = "safyre Safyre" ]
+  assert_called "chown greetd:greetd $SAFYRE_REGREET_STATE"
+  assert_call_order 'dnf install' "chown greetd:greetd $SAFYRE_REGREET_STATE"
+  assert_call_order "chown greetd:greetd $SAFYRE_REGREET_STATE" 'systemctl enable greetd.service'
+}
+
+@test "never overwrites the login screen's remembered choices" {
+  printf 'last_user = "safyre"\n\n[user_to_last_sess]\nsafyre = "Plasma"\n' >"$SAFYRE_REGREET_STATE"
+  run "$INSTALL"
+  [ "$status" -eq 0 ]
+  grep -q 'safyre = "Plasma"' "$SAFYRE_REGREET_STATE"
+  refute_called 'chown'
 }

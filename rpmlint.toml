@@ -1,8 +1,8 @@
 # rpmlint settings for Safyre specs.
 Filters = [
-    # Every spec builds from a tarball that `make srpms` makes from this repo,
-    # so Source0 is a file name, not a download URL.
-    'invalid-url Source0',
+    # Sources are made by `make srpms` (a tarball of this repo, or the vendored
+    # Rust libraries for regreet), so some Source lines are file names, not URLs.
+    'invalid-url Source[0-9]',
     # These packages ship configs and art only; their tests live in tests/package.
     'no-%check-section',
 ]

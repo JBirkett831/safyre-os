@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # uninstall.sh: every system command is a stub, so nothing real is changed.
 
-REMOVE='dnf remove -y safyre-desktop safyre-greeter safyre-session safyre-theme safyre-plymouth-theme safyre-branding'
+REMOVE='dnf remove -y safyre-desktop safyre-greeter safyre-session safyre-theme safyre-plymouth-theme safyre-branding regreet'
 
 setup() {
   load ../helpers/stubs
@@ -16,6 +16,8 @@ setup() {
   export SAFYRE_OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
   export SAFYRE_REPO_DIR="$BATS_TEST_TMPDIR/yum.repos.d"
   export SAFYRE_DATA_DIR="$BATS_TEST_TMPDIR/data"
+  export SAFYRE_REGREET_STATE="$BATS_TEST_TMPDIR/regreet/state.toml"
+  mkdir -p "${SAFYRE_REGREET_STATE%/*}"
   export HOME="$BATS_TEST_TMPDIR/home"
   mkdir -p "$SAFYRE_STATE_DIR" "$SAFYRE_REPO_DIR" "$SAFYRE_DATA_DIR" "$HOME/.config"
   echo marker >"$HOME/.config/marker"
@@ -26,12 +28,13 @@ setup() {
   echo plasmalogin.service >"$SAFYRE_STATE_DIR/previous-dm"
   echo bgrt >"$SAFYRE_STATE_DIR/previous-plymouth"
 
-  stub id 0 1000
+  stub_script id 'case "$1" in -u) echo 1000 ;; -un) echo safyre ;; esac'
   stub_script uname 'case "$1" in -m) echo aarch64 ;; -r) echo 7.2.12-402.asahi.fc45.aarch64+16k ;; esac'
   stub dnf 0
   stub flatpak 0
   stub systemctl 0
   stub rpm 0
+  stub chown 0
   stub readlink 0 /usr/lib/systemd/system/greetd.service
   stub plymouth-set-default-theme 0 safyre
 }
@@ -58,6 +61,13 @@ setup() {
   run "$UNINSTALL"
   [ "$status" -eq 0 ]
   [ ! -e "$SAFYRE_STATE_DIR" ]
+}
+
+@test "removes the login screen memory install.sh created" {
+  echo 'last_user = "safyre"' >"$SAFYRE_REGREET_STATE"
+  run "$UNINSTALL"
+  [ "$status" -eq 0 ]
+  [ ! -e "$SAFYRE_REGREET_STATE" ]
 }
 
 # Review Focus 2
@@ -110,7 +120,7 @@ setup() {
 }
 
 @test "refuses root" {
-  stub id 0 0
+  stub_script id 'case "$1" in -u) echo 0 ;; -un) echo root ;; esac'
   run "$UNINSTALL"
   [ "$status" -eq 2 ]
   [[ "$output" == *"Run uninstall.sh as your normal user."* ]]

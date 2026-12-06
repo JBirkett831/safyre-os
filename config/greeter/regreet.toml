@@ -1,0 +1,29 @@
+# Safyre login screen settings for ReGreet.
+# Copyright 2026 The Safyre OS contributors. MIT (see LICENSE).
+
+# Always ask for the user and session (Safyre is preselected; see install.sh).
+skip_selection = false
+
+[background]
+path = "/usr/share/safyre/wallpaper.png"
+fit = "Cover"
+
+[GTK]
+application_prefer_dark_theme = false
+cursor_theme_name = "Adwaita"
+cursor_blink = true
+font_name = "IBM Plex Serif 14"
+icon_theme_name = "Adwaita"
+theme_name = "Adwaita"
+
+[commands]
+reboot = ["systemctl", "reboot"]
+poweroff = ["systemctl", "poweroff"]
+
+[appearance]
+greeting_msg = "Safyre"
+
+[widget.clock]
+format = "%A %H:%M"
+resolution = "500ms"
+label_width = 200

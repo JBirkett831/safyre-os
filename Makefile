@@ -4,7 +4,7 @@ FEDORA ?= $(shell rpm -E %fedora)
 IMAGE  ?= registry.fedoraproject.org/fedora:$(FEDORA)
 OUT    ?= $(CURDIR)/build/srpms
 SPECS  := $(wildcard packages/*/*.spec)
-SHELL_FILES := $(wildcard scripts/*.sh scripts/lib/*.sh scripts/session/* tests/*.sh tests/helpers/*.bash)
+SHELL_FILES := $(wildcard scripts/*.sh scripts/lib/*.sh scripts/session/* tests/*.sh tests/helpers/*.bash packages/*/*.sh)
 
 .PHONY: help lint test-scripts test-packages availability srpms clean
 
@@ -33,16 +33,25 @@ test-packages:
 availability:
 	@scripts/check-availability.sh
 
-# Each package gets a tarball named <name>-<version>.tar.gz holding everything
-# the specs install from (art, config, session script, licenses).
-# Tarballs are staged in build/sources (a fixed folder, recreated each run).
+# Each Safyre package gets a tarball named <name>-<version>.tar.gz holding
+# everything the specs install from (art, config, session script, licenses).
+# A package with its own packages/<name>/fetch-sources.sh (an upstream program
+# such as regreet) gets its sources from that script instead.
+# Sources are staged in build/sources (a fixed folder).
 srpms:
 	@mkdir -p "$(OUT)" build/sources
 	@set -e; for spec in $(SPECS); do \
+	  dir=$$(dirname "$$spec"); \
 	  name=$$(rpmspec -q --srpm --qf '%{name}' "$$spec"); \
 	  ver=$$(rpmspec -q --srpm --qf '%{version}' "$$spec"); \
-	  tar -czf "build/sources/$$name-$$ver.tar.gz" --transform "s,^,$$name-$$ver/," \
-	    art config scripts/session LICENSE LICENSE-art; \
+	  if [ -x "$$dir/fetch-sources.sh" ]; then \
+	    "$$dir/fetch-sources.sh" "$(CURDIR)/build/sources"; \
+	    find "$$dir" -maxdepth 1 -type f ! -name '*.spec' ! -name fetch-sources.sh \
+	      -exec cp -p {} build/sources/ \; ; \
+	  else \
+	    tar -czf "build/sources/$$name-$$ver.tar.gz" --transform "s,^,$$name-$$ver/," \
+	      art config scripts/session LICENSE LICENSE-art; \
+	  fi; \
 	  rpmbuild -bs --define "_sourcedir $(CURDIR)/build/sources" \
 	    --define "_srcrpmdir $(OUT)" "$$spec"; \
 	done
