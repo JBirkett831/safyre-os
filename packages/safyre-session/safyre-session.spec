@@ -61,6 +61,7 @@ install -Dpm 0644 config/fuzzel/fuzzel.ini %{buildroot}%{_datadir}/safyre/fuzzel
 install -Dpm 0644 config/mako/config %{buildroot}%{_datadir}/safyre/mako/config
 install -Dpm 0644 config/tiny-dfr/config.toml %{buildroot}%{_sysconfdir}/tiny-dfr/config.toml
 install -Dpm 0644 config/portals/meniscus-portals.conf %{buildroot}%{_datadir}/xdg-desktop-portal/meniscus-portals.conf
+install -Dpm 0644 config/portals/xdpw-meniscus %{buildroot}%{_sysconfdir}/xdg/xdg-desktop-portal-wlr/meniscus
 
 %check
 # desktop-file-validate does not know DesktopNames, the key login managers use
@@ -84,6 +85,8 @@ done
 %{_datadir}/safyre/mako/
 # Which portal answers what under meniscus (the picker is Safyre Files').
 %{_datadir}/xdg-desktop-portal/meniscus-portals.conf
+# Screen sharing under meniscus: which screen is picked in fuzzel.
+%config(noreplace) %{_sysconfdir}/xdg/xdg-desktop-portal-wlr/meniscus
 # tiny-dfr (the Touch Bar) merges this over its own defaults.
 %config(noreplace) %{_sysconfdir}/tiny-dfr/config.toml
 
@@ -92,6 +95,8 @@ done
 - Portals config for the meniscus session: Open/Save/Choose folder go to
   Safyre Files' picker (GTK's if it isn't installed), screen sharing and
   screenshots to xdg-desktop-portal-wlr, the rest to GTK (now required).
+- Screen sharing under meniscus picks the screen in fuzzel
+  (/etc/xdg/xdg-desktop-portal-wlr/meniscus).
 
 * Mon Dec 07 2026 Safyre OS contributors - 0.1.0-3
 - The Touch Bar shows the media buttons (volume, brightness, playback)

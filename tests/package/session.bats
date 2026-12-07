@@ -65,3 +65,11 @@ setup() {
   grep -qx 'org.freedesktop.impl.portal.ScreenCast=wlr;' "$conf"
   grep -qx 'default=gtk;' "$conf"
 }
+
+@test "screen sharing under meniscus picks the screen in fuzzel" {
+  conf=/etc/xdg/xdg-desktop-portal-wlr/meniscus
+  grep -qx '\[screencast\]' "$conf"
+  grep -qx 'chooser_type=dmenu' "$conf"
+  grep -q '^chooser_cmd=fuzzel --dmenu ' "$conf"
+  rpm -q --requires safyre-session | grep -qx fuzzel
+}

@@ -1,0 +1,9 @@
+# xdg-desktop-portal-wlr (screen sharing) in the meniscus session.
+# Installed as /etc/xdg/xdg-desktop-portal-wlr/meniscus (read when
+# XDG_CURRENT_DESKTOP=meniscus).
+#
+# Which screen to share is picked in fuzzel (installed with the session),
+# with Safyre's look, instead of whichever chooser xdpw finds first.
+[screencast]
+chooser_type=dmenu
+chooser_cmd=fuzzel --dmenu --config=/usr/share/safyre/fuzzel/fuzzel.ini --prompt='Share which screen? '
