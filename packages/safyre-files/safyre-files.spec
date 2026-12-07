@@ -1,11 +1,11 @@
 # safyre-files: Safyre's file manager (folders are drops, files are beads),
 # built from a pinned commit. Rust libraries are bundled (see fetch-sources.sh).
-%global commit 8c531c5271b283527a4691d6fcb11d43bbd783f1
+%global commit 3ec9c57bf782179fb58a1899385a888980d48cf4
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           safyre-files
 Version:        0.1.0
-Release:        0.1.20261207git%{shortcommit}%{?dist}
+Release:        0.2.20261207git%{shortcommit}%{?dist}
 Summary:        Safyre's drop file manager
 
 # safyre-files itself is MIT. The rest comes from the bundled Rust libraries
@@ -64,6 +64,12 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-files.desktop
 %{_datadir}/applications/safyre-files.desktop
 
 %changelog
+* Mon Dec 07 2026 Safyre OS contributors - 0.1.0-0.2.20261207git3ec9c57
+- Moving things: select, carry, place one by one / as one drop / copy,
+  put into a drop, name clashes asked, rename, Trash, new drop, copy path.
+- Folder contents fill the oval round; scrolling slides them out
+  through its edge.
+
 * Mon Dec 07 2026 Safyre OS contributors - 0.1.0-0.1.20261207git8c531c5
 - First preview: look around (drops, beads, rings, glow, Recent,
   Applications).
