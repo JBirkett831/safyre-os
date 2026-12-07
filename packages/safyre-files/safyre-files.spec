@@ -1,6 +1,6 @@
 # safyre-files: Safyre's file manager (folders are drops, files are beads),
 # built from a pinned commit. Rust libraries are bundled (see fetch-sources.sh).
-%global commit PLACEHOLDER
+%global commit 8c531c5271b283527a4691d6fcb11d43bbd783f1
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           safyre-files
@@ -64,6 +64,6 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-files.desktop
 %{_datadir}/applications/safyre-files.desktop
 
 %changelog
-* Mon Dec 07 2026 Safyre OS contributors - 0.1.0-0.1.20261207gitPLACEHOLDER
+* Mon Dec 07 2026 Safyre OS contributors - 0.1.0-0.1.20261207git8c531c5
 - First preview: look around (drops, beads, rings, glow, Recent,
   Applications).
