@@ -1,11 +1,11 @@
 # meniscus: Safyre's own Wayland compositor (the drop desktop), built from a
 # pinned commit. Rust libraries are bundled (see fetch-sources.sh).
-%global commit 6964217ddbb8bd147c2e8dd71311767884415645
+%global commit fde80fdf76099cd801774a82a3ff834b0634a37e
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           meniscus
 Version:        0.1.0
-Release:        0.2.20261206git%{shortcommit}%{?dist}
+Release:        0.3.20261206git%{shortcommit}%{?dist}
 Summary:        The drop desktop: Safyre's Wayland compositor
 
 # meniscus itself is MIT. The rest comes from the bundled Rust libraries
@@ -58,6 +58,9 @@ install -Dpm 0755 target/rpm/meniscus %{buildroot}%{_bindir}/meniscus
 %{_bindir}/meniscus
 
 %changelog
+* Sun Dec 06 2026 Safyre OS contributors - 0.1.0-0.3.20261206gitfde80fd
+- Thinner water ring; the app's own edge shows through it as glass.
+
 * Sun Dec 06 2026 Safyre OS contributors - 0.1.0-0.2.20261206git6964217
 - Runs on the Mac from the login screen; every monitor gets its own page;
   the power key sleeps; the lock screen shows its ring.
