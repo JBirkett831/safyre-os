@@ -1,11 +1,11 @@
 # meniscus: Safyre's own Wayland compositor (the drop desktop), built from a
 # pinned commit. Rust libraries are bundled (see fetch-sources.sh).
-%global commit 8ece440a5023d607f22b14cc690463f8a50267f8
+%global commit e32512ec26fedc713cc8aa1601cf924d9d847438
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           meniscus
 Version:        0.1.0
-Release:        0.6.20261207git%{shortcommit}%{?dist}
+Release:        0.7.20261207git%{shortcommit}%{?dist}
 Summary:        The drop desktop: Safyre's Wayland compositor
 
 # meniscus itself is MIT. The rest comes from the bundled Rust libraries
@@ -58,6 +58,11 @@ install -Dpm 0755 target/rpm/meniscus %{buildroot}%{_bindir}/meniscus
 %{_bindir}/meniscus
 
 %changelog
+* Mon Dec 07 2026 Safyre OS contributors - 0.1.0-0.7.20261207gite32512e
+- Media keys work: volume, mute, mic, brightness, keyboard light and
+  playback (also the Touch Bar's buttons), even on the lock screen.
+- Mod+F steps drop -> puddle -> full screen (edge to edge) -> drop.
+
 * Mon Dec 07 2026 Safyre OS contributors - 0.1.0-0.6.20261207git8ece440
 - Touchpad scrolling is no longer "natural": fingers down scroll down
   the page. Resizing a drop still follows the fingers.

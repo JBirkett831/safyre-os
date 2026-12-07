@@ -52,3 +52,8 @@ setup() {
   grep -qx 'Exec=/usr/bin/safyre-session --meniscus' /usr/share/wayland-sessions/safyre-meniscus.desktop
   grep -qx 'Exec=/usr/bin/safyre-session' /usr/share/wayland-sessions/safyre.desktop
 }
+
+@test "the Touch Bar shows the media buttons by default" {
+  grep -qx 'MediaLayerDefault = true' /etc/tiny-dfr/config.toml
+  rpm -q --requires safyre-session | grep -qx playerctl
+}

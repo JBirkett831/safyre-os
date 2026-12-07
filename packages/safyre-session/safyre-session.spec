@@ -1,6 +1,6 @@
 Name:           safyre-session
 Version:        0.1.0
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        The Safyre desktop sessions (niri, and the meniscus preview)
 
 License:        MIT
@@ -16,6 +16,8 @@ Requires:       swaybg
 Requires:       kitty
 Requires:       brightnessctl
 Requires:       wireplumber
+# Play/pause/next/previous keys under meniscus.
+Requires:       playerctl
 # dbus-update-activation-environment, used by safyre-session.
 Requires:       dbus-tools
 # The meniscus preview session: the compositor and what it starts.
@@ -36,6 +38,9 @@ and no bar along any screen edge.
 It also adds "Safyre (meniscus preview)", which runs Safyre's own compositor,
 meniscus (the drop desktop), while it is being tested on real hardware.
 
+On Macs with a Touch Bar, it shows the media buttons (volume, brightness,
+playback) by default, with F1-F12 under Fn; this applies to every session.
+
 The Safyre theme applies only inside these sessions. Other sessions such as
 Plasma are not changed.
 
@@ -52,6 +57,7 @@ install -Dpm 0644 config/session/safyre-meniscus.desktop %{buildroot}%{_datadir}
 install -Dpm 0644 config/niri/config.kdl %{buildroot}%{_datadir}/safyre/niri/config.kdl
 install -Dpm 0644 config/fuzzel/fuzzel.ini %{buildroot}%{_datadir}/safyre/fuzzel/fuzzel.ini
 install -Dpm 0644 config/mako/config %{buildroot}%{_datadir}/safyre/mako/config
+install -Dpm 0644 config/tiny-dfr/config.toml %{buildroot}%{_sysconfdir}/tiny-dfr/config.toml
 
 %check
 # desktop-file-validate does not know DesktopNames, the key login managers use
@@ -73,8 +79,14 @@ done
 %{_datadir}/safyre/niri/
 %{_datadir}/safyre/fuzzel/
 %{_datadir}/safyre/mako/
+# tiny-dfr (the Touch Bar) merges this over its own defaults.
+%config(noreplace) %{_sysconfdir}/tiny-dfr/config.toml
 
 %changelog
+* Mon Dec 07 2026 Safyre OS contributors - 0.1.0-3
+- The Touch Bar shows the media buttons (volume, brightness, playback)
+  without Fn; F1-F12 are under Fn. Requires playerctl for the media keys.
+
 * Sun Dec 06 2026 Safyre OS contributors - 0.1.0-2
 - Add the "Safyre (meniscus preview)" session (safyre-session --meniscus).
   "Safyre" itself still runs niri until meniscus passes on the Mac.
