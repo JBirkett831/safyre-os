@@ -1,11 +1,11 @@
 # meniscus: Safyre's own Wayland compositor (the drop desktop), built from a
 # pinned commit. Rust libraries are bundled (see fetch-sources.sh).
-%global commit 92a244a9889450f863f7baef12490dfd52fc7b6e
+%global commit 4b67f7b8366bd6e9dcded161ba167bff7cf9ec5f
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           meniscus
 Version:        0.1.0
-Release:        0.8.20261207git%{shortcommit}%{?dist}
+Release:        0.9.20261207git%{shortcommit}%{?dist}
 Summary:        The drop desktop: Safyre's Wayland compositor
 
 # meniscus itself is MIT. The rest comes from the bundled Rust libraries
@@ -58,6 +58,11 @@ install -Dpm 0755 target/rpm/meniscus %{buildroot}%{_bindir}/meniscus
 %{_bindir}/meniscus
 
 %changelog
+* Mon Dec 07 2026 Safyre OS contributors - 0.1.0-0.9.20261207git4b67f7b
+- Apps can go full screen (YouTube's button, F11, --fullscreen).
+- Clipboard tools (wl-copy) no longer show up as a drop.
+- Resizing with the scroll keeps to the drop it started on.
+
 * Mon Dec 07 2026 Safyre OS contributors - 0.1.0-0.8.20261207git92a244a
 - Mod+C / Mod+V copy and paste, like on a Mac (terminals get
   Ctrl+Shift+C / Ctrl+Shift+V).
