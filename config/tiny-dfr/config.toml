@@ -1,0 +1,4 @@
+# Safyre: the Touch Bar shows the media buttons (brightness, volume, playback)
+# without Fn; hold Fn for F1-F12. tiny-dfr merges this file over its own
+# /usr/share/tiny-dfr/config.toml, so only the changed setting is here.
+MediaLayerDefault = true
