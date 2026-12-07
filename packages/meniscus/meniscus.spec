@@ -1,11 +1,11 @@
 # meniscus: Safyre's own Wayland compositor (the drop desktop), built from a
 # pinned commit. Rust libraries are bundled (see fetch-sources.sh).
-%global commit 4f10d68f8051a6e4a35b9d90a2ddd8112873f9d6
+%global commit 37f26f716d93692eed9a263831fc14be8540be31
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           meniscus
 Version:        0.1.0
-Release:        0.11.20261207git%{shortcommit}%{?dist}
+Release:        0.12.20261207git%{shortcommit}%{?dist}
 Summary:        The drop desktop: Safyre's Wayland compositor
 
 # meniscus itself is MIT. The rest comes from the bundled Rust libraries
@@ -58,6 +58,10 @@ install -Dpm 0755 target/rpm/meniscus %{buildroot}%{_bindir}/meniscus
 %{_bindir}/meniscus
 
 %changelog
+* Mon Dec 07 2026 Safyre OS contributors - 0.1.0-0.12.20261207git37f26f7
+- The session restarts already-running portals so they pick up the
+  meniscus portal config.
+
 * Mon Dec 07 2026 Safyre OS contributors - 0.1.0-0.11.20261207git4f10d68
 - Drops show the whole app at any size: shrinking a drop scales the
   page down instead of narrowing the view.

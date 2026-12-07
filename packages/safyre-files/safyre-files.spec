@@ -1,11 +1,11 @@
 # safyre-files: Safyre's file manager (folders are drops, files are beads),
 # built from a pinned commit. Rust libraries are bundled (see fetch-sources.sh).
-%global commit 3ec9c57bf782179fb58a1899385a888980d48cf4
+%global commit 3b31e60782cba5e8fdef8090b7d50d12255af909
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           safyre-files
 Version:        0.1.0
-Release:        0.2.20261207git%{shortcommit}%{?dist}
+Release:        0.3.20261207git%{shortcommit}%{?dist}
 Summary:        Safyre's drop file manager
 
 # safyre-files itself is MIT. The rest comes from the bundled Rust libraries
@@ -75,6 +75,12 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-files.desktop
 %{_datadir}/dbus-1/services/org.freedesktop.impl.portal.desktop.safyre.service
 
 %changelog
+* Mon Dec 07 2026 Safyre OS contributors - 0.1.0-0.3.20261207git3b31e60
+- Picker: Open, Save and Choose folder dialogs for apps in the meniscus
+  session (portal backend), starting in the app's folder.
+- Home has Computer and removable drives; Ctrl+L types a path; a visible
+  Show hidden toggle.
+
 * Mon Dec 07 2026 Safyre OS contributors - 0.1.0-0.2.20261207git3ec9c57
 - Moving things: select, carry, place one by one / as one drop / copy,
   put into a drop, name clashes asked, rename, Trash, new drop, copy path.
