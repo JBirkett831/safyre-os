@@ -26,6 +26,8 @@ Requires:       xwayland-satellite
 Requires:       swaylock
 Requires:       swayidle
 Requires:       xdg-desktop-portal-wlr
+# meniscus-portals.conf: everything but FileChooser and screen capture.
+Requires:       xdg-desktop-portal-gtk
 Requires:       safyre-theme = %{version}-%{release}
 Requires:       safyre-branding = %{version}-%{release}
 
@@ -89,7 +91,7 @@ done
 * Mon Dec 07 2026 Safyre OS contributors - 0.1.0-4
 - Portals config for the meniscus session: Open/Save/Choose folder go to
   Safyre Files' picker (GTK's if it isn't installed), screen sharing and
-  screenshots to xdg-desktop-portal-wlr, the rest to GTK.
+  screenshots to xdg-desktop-portal-wlr, the rest to GTK (now required).
 
 * Mon Dec 07 2026 Safyre OS contributors - 0.1.0-3
 - The Touch Bar shows the media buttons (volume, brightness, playback)
