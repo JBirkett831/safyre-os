@@ -1,11 +1,11 @@
 # safyre-files: Safyre's file manager (folders are drops, files are beads),
 # built from a pinned commit. Rust libraries are bundled (see fetch-sources.sh).
-%global commit 63363cda9f4fef39d4a4bb7e97e9f399cb8ade3d
+%global commit 08e539159c34c0ee480f5bff98dea71e7d648ed7
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           safyre-files
 Version:        0.1.0
-Release:        0.4.20261207git%{shortcommit}%{?dist}
+Release:        0.5.20261207git%{shortcommit}%{?dist}
 Summary:        Safyre's drop file manager
 
 # safyre-files itself is MIT. The rest comes from the bundled Rust libraries
@@ -25,6 +25,8 @@ BuildRequires:  pkgconfig(wayland-client)
 # The font it draws names with, and how it opens files.
 Requires:       rsms-inter-fonts
 Requires:       xdg-utils
+# Peek shows the first page of a PDF with pdftoppm.
+Recommends:     poppler-utils
 # It is the file chooser (Open / Save / Choose folder) behind this.
 Requires:       xdg-desktop-portal
 # Installing: AppImages are read with unsquashfs (never run to install),
@@ -95,6 +97,12 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-files.desktop
 %config(noreplace) %{_sysconfdir}/vivaldi/policies/recommended/safyre-files.json
 
 %changelog
+* Mon Dec 07 2026 Safyre OS contributors - 0.1.0-0.5.20261207git08e5391
+- Open with… (and Always use it), Peek (Space) for pictures, PDFs and
+  text, and type-anywhere search that lights matches through the drops.
+- Recent looks inside the folders that came with the account; those no
+  longer glow. The glow is a visible golden light.
+
 * Mon Dec 07 2026 Safyre OS contributors - 0.1.0-0.4.20261207git63363cd
 - Applications: group apps into your own drops; Install for AppImage,
   .flatpakref and .rpm (RPMs only when nothing else is removed or

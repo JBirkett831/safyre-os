@@ -1,11 +1,11 @@
 # meniscus: Safyre's own Wayland compositor (the drop desktop), built from a
 # pinned commit. Rust libraries are bundled (see fetch-sources.sh).
-%global commit 03ab534a813525e6297c8ff0d821afac61793ddb
+%global commit 921d1ea5342fbe42f51776921506eb0a9b1ae55d
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           meniscus
 Version:        0.1.0
-Release:        0.13.20261207git%{shortcommit}%{?dist}
+Release:        0.14.20261207git%{shortcommit}%{?dist}
 Summary:        The drop desktop: Safyre's Wayland compositor
 
 # meniscus itself is MIT. The rest comes from the bundled Rust libraries
@@ -58,6 +58,10 @@ install -Dpm 0755 target/rpm/meniscus %{buildroot}%{_bindir}/meniscus
 %{_bindir}/meniscus
 
 %changelog
+* Mon Dec 07 2026 Safyre OS contributors - 0.1.0-0.14.20261207git921d1ea
+- The session starts graphical-session.target, so the portals run and
+  apps use the Safyre Files picker instead of their own dialogs.
+
 * Mon Dec 07 2026 Safyre OS contributors - 0.1.0-0.13.20261207git03ab534
 - The session starts the polkit agent (polkit-kde), so pkexec can ask
   for a password (Safyre Files installing an RPM).
