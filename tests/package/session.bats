@@ -57,3 +57,11 @@ setup() {
   grep -qx 'MediaLayerDefault = true' /etc/tiny-dfr/config.toml
   rpm -q --requires safyre-session | grep -qx playerctl
 }
+
+@test "under meniscus, Open/Save pickers go to Safyre Files and screen sharing to wlr" {
+  conf=/usr/share/xdg-desktop-portal/meniscus-portals.conf
+  grep -qx '\[preferred\]' "$conf"
+  grep -qx 'org.freedesktop.impl.portal.FileChooser=safyre;gtk;' "$conf"
+  grep -qx 'org.freedesktop.impl.portal.ScreenCast=wlr;' "$conf"
+  grep -qx 'default=gtk;' "$conf"
+}

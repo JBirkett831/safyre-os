@@ -25,6 +25,8 @@ BuildRequires:  pkgconfig(wayland-client)
 # The font it draws names with, and how it opens files.
 Requires:       rsms-inter-fonts
 Requires:       xdg-utils
+# It is the file chooser (Open / Save / Choose folder) behind this.
+Requires:       xdg-desktop-portal
 # winit loads these at run time.
 Requires:       libxkbcommon
 Requires:       libwayland-client
@@ -37,6 +39,9 @@ drops, files are beads. Click a folder to zoom into it; every folder you came
 through stays as a ring around you, so you always know where you are. New
 things glow for three days. Recent shows what was made or changed lately
 anywhere in your home folder, and Applications holds every app.
+
+It is also the Open / Save / Choose folder picker other apps get in the
+meniscus session (a file chooser portal backend).
 
 %prep
 %autosetup -n %{name}-%{commit} -a1
@@ -51,6 +56,10 @@ anywhere in your home folder, and Applications holds every app.
 %install
 install -Dpm 0755 target/rpm/safyre-files %{buildroot}%{_bindir}/safyre-files
 desktop-file-install --dir=%{buildroot}%{_datadir}/applications safyre-files.desktop
+# The picker: a FileChooser portal backend, started by D-Bus on demand.
+install -Dpm 0644 data/safyre.portal %{buildroot}%{_datadir}/xdg-desktop-portal/portals/safyre.portal
+install -Dpm 0644 data/org.freedesktop.impl.portal.desktop.safyre.service \
+  %{buildroot}%{_datadir}/dbus-1/services/org.freedesktop.impl.portal.desktop.safyre.service
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-files.desktop
@@ -62,6 +71,8 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-files.desktop
 %doc README.md
 %{_bindir}/safyre-files
 %{_datadir}/applications/safyre-files.desktop
+%{_datadir}/xdg-desktop-portal/portals/safyre.portal
+%{_datadir}/dbus-1/services/org.freedesktop.impl.portal.desktop.safyre.service
 
 %changelog
 * Mon Dec 07 2026 Safyre OS contributors - 0.1.0-0.2.20261207git3ec9c57
