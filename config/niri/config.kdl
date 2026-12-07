@@ -57,6 +57,8 @@ layout {
 // Wallpaper and notifications. No bar is started.
 spawn-at-startup "swaybg" "-i" "/usr/share/safyre/wallpaper.png" "-m" "fill"
 spawn-at-startup "mako" "-c" "/usr/share/safyre/mako/config"
+// The password window for pkexec (e.g. installing an RPM in Safyre Files).
+spawn-at-startup "/usr/libexec/kf6/polkit-kde-authentication-agent-1"
 
 hotkey-overlay {
     skip-at-startup

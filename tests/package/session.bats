@@ -37,6 +37,12 @@ setup() {
   grep -q 'spawn-at-startup "mako" "-c" "/usr/share/safyre/mako/config"' /usr/share/safyre/niri/config.kdl
 }
 
+@test "a polkit agent starts with the session (pkexec asks for the password)" {
+  grep -q 'spawn-at-startup "/usr/libexec/kf6/polkit-kde-authentication-agent-1"' /usr/share/safyre/niri/config.kdl
+  rpm -q --requires safyre-session | grep -qx polkit-kde
+  [ -x /usr/libexec/kf6/polkit-kde-authentication-agent-1 ]
+}
+
 @test "wrapper is installed and executable" {
   [ -x /usr/bin/safyre-session ]
 }

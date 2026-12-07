@@ -27,6 +27,11 @@ Requires:       rsms-inter-fonts
 Requires:       xdg-utils
 # It is the file chooser (Open / Save / Choose folder) behind this.
 Requires:       xdg-desktop-portal
+# Installing: AppImages are read with unsquashfs (never run to install),
+# RPMs go in with pkexec dnf, Flatpaks with flatpak --user.
+Requires:       squashfs-tools
+Requires:       polkit
+Recommends:     flatpak
 # winit loads these at run time.
 Requires:       libxkbcommon
 Requires:       libwayland-client
@@ -60,6 +65,19 @@ desktop-file-install --dir=%{buildroot}%{_datadir}/applications safyre-files.des
 install -Dpm 0644 data/safyre.portal %{buildroot}%{_datadir}/xdg-desktop-portal/portals/safyre.portal
 install -Dpm 0644 data/org.freedesktop.impl.portal.desktop.safyre.service \
   %{buildroot}%{_datadir}/dbus-1/services/org.freedesktop.impl.portal.desktop.safyre.service
+%dir %{_sysconfdir}/firefox/policies
+%config(noreplace) %{_sysconfdir}/firefox/policies/policies.json
+%dir %{_sysconfdir}/vivaldi
+%dir %{_sysconfdir}/vivaldi/policies
+%dir %{_sysconfdir}/vivaldi/policies/managed
+%config(noreplace) %{_sysconfdir}/vivaldi/policies/managed/safyre-files.json
+# Browsers ask where to save each download, so the picker comes up.
+# Firefox reads /etc/firefox/policies first (Fedora ships none of its own);
+# Vivaldi reads managed policies from /etc/vivaldi/policies/managed.
+install -Dpm 0644 data/browsers/firefox-policies.json \
+  %{buildroot}%{_sysconfdir}/firefox/policies/policies.json
+install -Dpm 0644 data/browsers/vivaldi-policies.json \
+  %{buildroot}%{_sysconfdir}/vivaldi/policies/managed/safyre-files.json
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-files.desktop

@@ -1,6 +1,6 @@
 Name:           safyre-session
 Version:        0.1.0
-Release:        4%{?dist}
+Release:        5%{?dist}
 Summary:        The Safyre desktop sessions (niri, and the meniscus preview)
 
 License:        MIT
@@ -20,6 +20,8 @@ Requires:       wireplumber
 Requires:       playerctl
 # dbus-update-activation-environment, used by safyre-session.
 Requires:       dbus-tools
+# The password window for pkexec (both sessions start it).
+Requires:       polkit-kde
 # The meniscus preview session: the compositor and what it starts.
 Requires:       meniscus
 Requires:       xwayland-satellite
@@ -91,6 +93,11 @@ done
 %config(noreplace) %{_sysconfdir}/tiny-dfr/config.toml
 
 %changelog
+* Mon Dec 07 2026 Safyre OS contributors - 0.1.0-5
+- Both sessions start a polkit agent (KDE's, now required), so apps can
+  ask for the password (Safyre Files installing an RPM with pkexec).
+  Under meniscus, meniscus itself starts it.
+
 * Mon Dec 07 2026 Safyre OS contributors - 0.1.0-4
 - Portals config for the meniscus session: Open/Save/Choose folder go to
   Safyre Files' picker (GTK's if it isn't installed), screen sharing and

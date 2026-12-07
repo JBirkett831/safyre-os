@@ -21,6 +21,18 @@ setup() {
   grep -qx 'Exec=/usr/bin/safyre-files --portal' "$service"
 }
 
+@test "browsers ask where to save (Firefox, Vivaldi), so the picker comes up" {
+  ff=/etc/firefox/policies/policies.json
+  python3 -c 'import json,sys; p=json.load(open(sys.argv[1]))["policies"]["Preferences"]; assert p["browser.download.useDownloadDir"]=={"Value":False,"Status":"default"}' "$ff"
+  python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["PromptForDownloadLocation"] is True' \
+    /etc/vivaldi/policies/managed/safyre-files.json
+}
+
+@test "installing needs unsquashfs and pkexec" {
+  rpm -q --requires safyre-files | grep -qx squashfs-tools
+  rpm -q --requires safyre-files | grep -qx polkit
+}
+
 @test "no file owned by another package" {
   assert_only_owned_by safyre-files
 }
