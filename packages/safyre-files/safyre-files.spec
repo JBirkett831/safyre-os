@@ -1,0 +1,69 @@
+# safyre-files: Safyre's file manager (folders are drops, files are beads),
+# built from a pinned commit. Rust libraries are bundled (see fetch-sources.sh).
+%global commit PLACEHOLDER
+%global shortcommit %(c=%{commit}; echo ${c:0:7})
+
+Name:           safyre-files
+Version:        0.1.0
+Release:        0.1.20261207git%{shortcommit}%{?dist}
+Summary:        Safyre's drop file manager
+
+# safyre-files itself is MIT. The rest comes from the bundled Rust libraries
+# (from %%cargo_license_summary; per-library list in LICENSE.dependencies).
+SourceLicense:  MIT
+License:        MIT AND Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND ISC AND Zlib AND Unicode-3.0 AND (0BSD OR MIT OR Apache-2.0) AND (Apache-2.0 OR MIT) AND (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT) AND (BSD-2-Clause OR Apache-2.0 OR MIT) AND (MIT OR Apache-2.0 OR Zlib) AND (Unlicense OR MIT)
+URL:            https://github.com/JBirkett831/safyre-files
+Source0:        %{name}-%{commit}.tar.gz
+Source1:        %{name}-%{commit}-vendor.tar.xz
+
+BuildRequires:  cargo-rpm-macros >= 26
+BuildRequires:  desktop-file-utils
+BuildRequires:  pkgconfig(egl)
+BuildRequires:  pkgconfig(xkbcommon)
+BuildRequires:  pkgconfig(wayland-client)
+
+# The font it draws names with, and how it opens files.
+Requires:       rsms-inter-fonts
+Requires:       xdg-utils
+# winit loads these at run time.
+Requires:       libxkbcommon
+Requires:       libwayland-client
+Requires:       libwayland-egl
+Provides:       bundled(crate(safyre-files)) = %{version}
+
+%description
+Safyre Files shows your files as water drops: folders are drops holding
+drops, files are beads. Click a folder to zoom into it; every folder you came
+through stays as a ring around you, so you always know where you are. New
+things glow for three days. Recent shows what was made or changed lately
+anywhere in your home folder, and Applications holds every app.
+
+%prep
+%autosetup -n %{name}-%{commit} -a1
+%cargo_prep -v vendor
+
+%build
+%cargo_build
+%{cargo_license_summary}
+%{cargo_license} > LICENSE.dependencies
+%{cargo_vendor_manifest}
+
+%install
+install -Dpm 0755 target/rpm/safyre-files %{buildroot}%{_bindir}/safyre-files
+desktop-file-install --dir=%{buildroot}%{_datadir}/applications safyre-files.desktop
+
+%check
+desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-files.desktop
+# The model and scene unit tests; drawing needs a screen.
+%cargo_test -- --lib
+
+%files
+%license LICENSE LICENSE.dependencies cargo-vendor.txt
+%doc README.md
+%{_bindir}/safyre-files
+%{_datadir}/applications/safyre-files.desktop
+
+%changelog
+* Mon Dec 07 2026 Safyre OS contributors - 0.1.0-0.1.20261207gitPLACEHOLDER
+- First preview: look around (drops, beads, rings, glow, Recent,
+  Applications).
