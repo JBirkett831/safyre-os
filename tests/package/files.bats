@@ -25,7 +25,7 @@ setup() {
   ff=/etc/firefox/policies/policies.json
   python3 -c 'import json,sys; p=json.load(open(sys.argv[1]))["policies"]["Preferences"]; assert p["browser.download.useDownloadDir"]=={"Value":False,"Status":"default"}' "$ff"
   python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["PromptForDownloadLocation"] is True' \
-    /etc/vivaldi/policies/managed/safyre-files.json
+    /etc/vivaldi/policies/recommended/safyre-files.json
 }
 
 @test "installing needs unsquashfs and pkexec" {

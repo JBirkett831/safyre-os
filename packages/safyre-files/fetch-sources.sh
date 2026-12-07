@@ -10,8 +10,8 @@
 # Usage: fetch-sources.sh <output-dir>
 set -euo pipefail
 
-commit=3b31e60782cba5e8fdef8090b7d50d12255af909
-sha256=4e3c6a3f738ac12282e493bc7390e042f70b729819a08e7ea93a5456106aebd5
+commit=63363cda9f4fef39d4a4bb7e97e9f399cb8ade3d
+sha256=13a7f207ef4a9814e3f82530d646184659625989451c09908ab1f1ff1b484d15
 out=${1:?usage: fetch-sources.sh <output-dir>}
 tarball="$out/safyre-files-$commit.tar.gz"
 vendor="$out/safyre-files-$commit-vendor.tar.xz"

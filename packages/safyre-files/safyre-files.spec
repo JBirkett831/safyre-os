@@ -1,11 +1,11 @@
 # safyre-files: Safyre's file manager (folders are drops, files are beads),
 # built from a pinned commit. Rust libraries are bundled (see fetch-sources.sh).
-%global commit 3b31e60782cba5e8fdef8090b7d50d12255af909
+%global commit 63363cda9f4fef39d4a4bb7e97e9f399cb8ade3d
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           safyre-files
 Version:        0.1.0
-Release:        0.3.20261207git%{shortcommit}%{?dist}
+Release:        0.4.20261207git%{shortcommit}%{?dist}
 Summary:        Safyre's drop file manager
 
 # safyre-files itself is MIT. The rest comes from the bundled Rust libraries
@@ -65,19 +65,14 @@ desktop-file-install --dir=%{buildroot}%{_datadir}/applications safyre-files.des
 install -Dpm 0644 data/safyre.portal %{buildroot}%{_datadir}/xdg-desktop-portal/portals/safyre.portal
 install -Dpm 0644 data/org.freedesktop.impl.portal.desktop.safyre.service \
   %{buildroot}%{_datadir}/dbus-1/services/org.freedesktop.impl.portal.desktop.safyre.service
-%dir %{_sysconfdir}/firefox/policies
-%config(noreplace) %{_sysconfdir}/firefox/policies/policies.json
-%dir %{_sysconfdir}/vivaldi
-%dir %{_sysconfdir}/vivaldi/policies
-%dir %{_sysconfdir}/vivaldi/policies/managed
-%config(noreplace) %{_sysconfdir}/vivaldi/policies/managed/safyre-files.json
 # Browsers ask where to save each download, so the picker comes up.
 # Firefox reads /etc/firefox/policies first (Fedora ships none of its own);
-# Vivaldi reads managed policies from /etc/vivaldi/policies/managed.
+# Vivaldi reads recommended policies (the user can change them) from
+# /etc/vivaldi/policies/recommended.
 install -Dpm 0644 data/browsers/firefox-policies.json \
   %{buildroot}%{_sysconfdir}/firefox/policies/policies.json
 install -Dpm 0644 data/browsers/vivaldi-policies.json \
-  %{buildroot}%{_sysconfdir}/vivaldi/policies/managed/safyre-files.json
+  %{buildroot}%{_sysconfdir}/vivaldi/policies/recommended/safyre-files.json
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-files.desktop
@@ -91,8 +86,23 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-files.desktop
 %{_datadir}/applications/safyre-files.desktop
 %{_datadir}/xdg-desktop-portal/portals/safyre.portal
 %{_datadir}/dbus-1/services/org.freedesktop.impl.portal.desktop.safyre.service
+# Browsers ask where to save (see %%install).
+%dir %{_sysconfdir}/firefox/policies
+%config(noreplace) %{_sysconfdir}/firefox/policies/policies.json
+%dir %{_sysconfdir}/vivaldi
+%dir %{_sysconfdir}/vivaldi/policies
+%dir %{_sysconfdir}/vivaldi/policies/recommended
+%config(noreplace) %{_sysconfdir}/vivaldi/policies/recommended/safyre-files.json
 
 %changelog
+* Mon Dec 07 2026 Safyre OS contributors - 0.1.0-0.4.20261207git63363cd
+- Applications: group apps into your own drops; Install for AppImage,
+  .flatpakref and .rpm (RPMs only when nothing else is removed or
+  replaced); Uninstall for what Safyre installed and your own Flatpaks,
+  "Part of the system" otherwise; installers in ~/Applications show faint.
+- Firefox and Vivaldi ask where to save each download (policies the user
+  can change), so the picker comes up.
+
 * Mon Dec 07 2026 Safyre OS contributors - 0.1.0-0.3.20261207git3b31e60
 - Picker: Open, Save and Choose folder dialogs for apps in the meniscus
   session (portal backend), starting in the app's folder.
