@@ -1,11 +1,11 @@
 # meniscus: Safyre's own Wayland compositor (the drop desktop), built from a
 # pinned commit. Rust libraries are bundled (see fetch-sources.sh).
-%global commit 0833d53f339924cadff823afeab246c178fa958c
+%global commit 1783d89a280b31a4d0052211cf7518dcecc86d0e
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           meniscus
 Version:        0.1.0
-Release:        0.16.20261207git%{shortcommit}%{?dist}
+Release:        0.17.20261208git%{shortcommit}%{?dist}
 Summary:        The drop desktop: Safyre's Wayland compositor
 
 # meniscus itself is MIT. The rest comes from the bundled Rust libraries
@@ -27,6 +27,8 @@ BuildRequires:  pkgconfig(xkbcommon)
 # Fonts and cursors meniscus draws with.
 Requires:       rsms-inter-fonts
 Requires:       adwaita-cursor-theme
+# The water drop battery gauge, a meniscus gadget (opened from the wheel).
+Recommends:     safyre-battery
 Provides:       bundled(crate(meniscus)) = %{version}
 
 %description
@@ -58,6 +60,11 @@ install -Dpm 0755 target/rpm/meniscus %{buildroot}%{_bindir}/meniscus
 %{_bindir}/meniscus
 
 %changelog
+* Tue Dec 08 2026 Safyre OS contributors - 0.1.0-0.17.20261208git1783d89
+- Gadgets (Safyre Battery): always a round drop, never wired, opens
+  top-left at its own size, one at a time, moves on a plain drag, and is
+  told how its drop moves (motion socket).
+
 * Mon Dec 07 2026 Safyre OS contributors - 0.1.0-0.16.20261207git0833d53
 - Super+Shift+T reopens the most recently closed drop.
 
