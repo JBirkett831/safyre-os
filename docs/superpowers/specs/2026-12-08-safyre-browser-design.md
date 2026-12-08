@@ -1,6 +1,6 @@
-# Safyre Browser — design
+# SafNet (Safyre Browser) — design
 
-Date: 2026-12-08. Owner request: "make a browser that fully replaces firefox
+Date: 2026-12-08. Name: **SafNet** (owner). Design approved by the owner 2026-12-08. Owner request: "make a browser that fully replaces firefox
 thats stylized to match the operating system"; why: "a custom browser thats
 private and has no tracking and fits the theme". Decisions quoted or marked
 **(owner)** are the owner's; everything marked **(C)** is Claude's call, open
@@ -130,7 +130,7 @@ Ctrl+Shift+Delete forget everything.
     for every site that isn't kept is deleted via WebKit's website data manager.
     Kept sites keep theirs.
   - History and bookmarks stay on this machine (in
-    `~/.local/share/safyre-browser/`). **"Forget everything"** (Ctrl+Shift+Delete,
+    `~/.local/share/safnet/`). **"Forget everything"** (Ctrl+Shift+Delete,
     and a button in the blocked-list panel's menu) clears history and all site
     data, kept sites included, after one confirm **(C)**.
 - **Blocking (C):** EasyList + EasyPrivacy, always on, compiled into WebKit
@@ -162,7 +162,7 @@ Ctrl+Shift+Delete forget everything.
 
 - **Nothing is brought over from Firefox (owner):** no bookmarks, passwords,
   history or cookies. The browser starts clean.
-- First run **(C)** asks once "Make Safyre Browser your default browser?" and, on yes,
+- First run **(C)** asks once "Make SafNet your default browser?" and, on yes,
   registers for `http`, `https`, `text/html` (xdg-mime / `mimeapps.list`).
   Firefox stays installed; removing it is the owner's choice later.
 - safyre-os packaging: once the owner is happy, Safyre's defaults can make it
@@ -170,9 +170,9 @@ Ctrl+Shift+Delete forget everything.
 
 ## Build (C, following the other Safyre apps)
 
-- Repo `~/safyre-browser` (local git; a public GitHub repo
-  JBirkett831/safyre-browser needs the owner's OK). Rust, `unsafe_code =
-  "deny"` except where the bindings require it, app id `safyre-browser`,
+- Repo `~/safnet` (local git; a public GitHub repo
+  JBirkett831/safnet needs the owner's OK). Rust, `unsafe_code =
+  "deny"` except where the bindings require it, app id `safnet`,
   desktop file, icon.
 - Stack: `gtk4` + `webkit6` crates. The chrome (bar, beads, hover names,
   panels) is drawn by us in a GTK overlay above the `WebView`, using GTK's
@@ -182,7 +182,7 @@ Ctrl+Shift+Delete forget everything.
 - Structure like the other apps: a pure state module (tabs, bar visibility,
   kept sites, blocking decisions, history queries) with unit tests; thin GTK
   glue. SQLite (`rusqlite`, bundled) for history/bookmarks.
-- Packaging: `packages/safyre-browser` in safyre-os, COPR like the others,
+- Packaging: `packages/safnet` in safyre-os, COPR like the others,
   `Requires: webkitgtk6.0`. Shipping (push, COPR) only with the owner's OK.
 
 ## meniscus: shape channel (owner: option 1)
