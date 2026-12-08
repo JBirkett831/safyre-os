@@ -1,11 +1,11 @@
 # meniscus: Safyre's own Wayland compositor (the drop desktop), built from a
 # pinned commit. Rust libraries are bundled (see fetch-sources.sh).
-%global commit cf91ca93b4ea1748086f2176ffafcc6c6cbdd118
+%global commit 7f489c74756089bc90db9cca649e0e08a0629a89
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           meniscus
 Version:        0.1.0
-Release:        0.18.20261208git%{shortcommit}%{?dist}
+Release:        0.19.20261208git%{shortcommit}%{?dist}
 Summary:        The drop desktop: Safyre's Wayland compositor
 
 # meniscus itself is MIT. The rest comes from the bundled Rust libraries
@@ -61,6 +61,14 @@ install -Dpm 0755 target/rpm/meniscus %{buildroot}%{_bindir}/meniscus
 %{_bindir}/meniscus
 
 %changelog
+* Tue Dec 08 2026 Safyre OS contributors - 0.1.0-0.19.20261208git7f489c7
+- A larger glass bead in the bottom-right corner (or Super+,) opens Safyre
+  Settings, which swells out of it and shrinks back into it; parked beads
+  now line up to its left.
+- Plasma's invisible xwaylandvideobridge window no longer shows as a black
+  drop.
+- A full screen app's corners take clicks.
+
 * Tue Dec 08 2026 Safyre OS contributors - 0.1.0-0.18.20261208gitcf91ca9
 - Live settings from ~/.config/safyre/settings.toml (Safyre Settings):
   keyboard, touchpad and mouse, screens, wallpaper, cursor size, lock and
