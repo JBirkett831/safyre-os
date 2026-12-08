@@ -1,0 +1,84 @@
+# safyre-settings: Safyre's settings app (replaces Plasma's System Settings on
+# meniscus), built from a pinned commit. Rust libraries are bundled (see
+# fetch-sources.sh).
+%global commit 2c1187ecd4fc204e4d79733d7dbfa739f7dd0690
+%global shortcommit %(c=%{commit}; echo ${c:0:7})
+
+Name:           safyre-settings
+Version:        0.1.0
+Release:        0.1.20261208git%{shortcommit}%{?dist}
+Summary:        Safyre's settings app
+
+# safyre-settings itself is MIT. The rest comes from the bundled Rust libraries
+# (from %%cargo_license_summary; per-library list in LICENSE.dependencies).
+SourceLicense:  MIT
+License:        MIT AND Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND ISC AND Zlib AND Unicode-3.0 AND (0BSD OR MIT OR Apache-2.0) AND (Apache-2.0 OR MIT) AND (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT) AND (BSD-2-Clause OR Apache-2.0 OR MIT) AND (MIT OR Apache-2.0 OR Zlib) AND (Unlicense OR MIT)
+URL:            https://github.com/JBirkett831/safyre-settings
+Source0:        %{name}-%{commit}.tar.gz
+Source1:        %{name}-%{commit}-vendor.tar.xz
+
+BuildRequires:  cargo-rpm-macros >= 26
+BuildRequires:  desktop-file-utils
+BuildRequires:  pkgconfig(egl)
+BuildRequires:  pkgconfig(xkbcommon)
+BuildRequires:  pkgconfig(wayland-client)
+
+# The font everything is written in (as in Safyre's notifications).
+Requires:       ibm-plex-mono-fonts
+# winit loads these at run time.
+Requires:       libxkbcommon
+Requires:       libwayland-client
+Requires:       libwayland-egl
+# The tools and services the pages talk to.
+Requires:       NetworkManager
+Requires:       bluez
+Requires:       wireplumber
+Requires:       pulseaudio-utils
+Requires:       brightnessctl
+Requires:       upower
+Requires:       accountsservice
+Requires:       polkit
+Requires:       xdg-utils
+Requires:       glib2
+Requires:       systemd
+Recommends:     cups-client
+Recommends:     mako
+# Screens, keyboard, touchpad and wallpaper are applied by meniscus.
+Recommends:     meniscus
+Provides:       bundled(crate(safyre-settings)) = %{version}
+
+%description
+Safyre Settings is the settings app for the meniscus drop desktop: Wi-Fi,
+Bluetooth, sound, screens, battery and power, keyboard, touchpad and mouse,
+wallpaper, notifications, users, date and time, language, default and
+startup apps, printers and about. Its pages sit round a ring of beads; type
+anywhere to search.
+
+%prep
+%autosetup -n %{name}-%{commit} -a1
+%cargo_prep -v vendor
+
+%build
+%cargo_build
+%{cargo_license_summary}
+%{cargo_license} > LICENSE.dependencies
+%{cargo_vendor_manifest}
+
+%install
+install -Dpm 0755 target/rpm/safyre-settings %{buildroot}%{_bindir}/safyre-settings
+desktop-file-install --dir=%{buildroot}%{_datadir}/applications safyre-settings.desktop
+
+%check
+desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-settings.desktop
+# Page and settings tests (fake system); drawing needs a screen.
+%cargo_test -- --lib
+
+%files
+%license LICENSE LICENSE.dependencies cargo-vendor.txt
+%doc README.md
+%{_bindir}/safyre-settings
+%{_datadir}/applications/safyre-settings.desktop
+
+%changelog
+* Tue Dec 08 2026 Safyre OS contributors - 0.1.0-0.1.20261208git2c1187e
+- First release: fifteen settings pages on a ring of drops.

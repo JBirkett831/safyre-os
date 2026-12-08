@@ -1,17 +1,17 @@
 # meniscus: Safyre's own Wayland compositor (the drop desktop), built from a
 # pinned commit. Rust libraries are bundled (see fetch-sources.sh).
-%global commit 1783d89a280b31a4d0052211cf7518dcecc86d0e
+%global commit cf91ca93b4ea1748086f2176ffafcc6c6cbdd118
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           meniscus
 Version:        0.1.0
-Release:        0.17.20261208git%{shortcommit}%{?dist}
+Release:        0.18.20261208git%{shortcommit}%{?dist}
 Summary:        The drop desktop: Safyre's Wayland compositor
 
 # meniscus itself is MIT. The rest comes from the bundled Rust libraries
 # (from %%cargo_license_summary; per-library list in LICENSE.dependencies).
 SourceLicense:  MIT
-License:        MIT AND Apache-2.0 AND ISC AND Zlib AND Unicode-3.0 AND (0BSD OR MIT OR Apache-2.0) AND (Apache-2.0 OR MIT) AND (Apache-2.0 OR MIT OR Unlicense) AND (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT) AND (BSD-2-Clause OR Apache-2.0 OR MIT) AND (MIT OR Apache-2.0 OR Zlib)
+License:        MIT AND Apache-2.0 AND ISC AND Zlib AND Unicode-3.0 AND (0BSD OR MIT OR Apache-2.0) AND (Apache-2.0 OR MIT) AND (Apache-2.0 OR MIT OR Unlicense) AND (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT) AND (BSD-2-Clause OR Apache-2.0 OR MIT) AND (MIT OR Apache-2.0 OR Zlib) AND (BSD-3-Clause OR Apache-2.0) AND (Unlicense OR MIT)
 URL:            https://github.com/JBirkett831/meniscus
 Source0:        %{name}-%{commit}.tar.gz
 Source1:        %{name}-%{commit}-vendor.tar.xz
@@ -29,6 +29,7 @@ Requires:       rsms-inter-fonts
 Requires:       adwaita-cursor-theme
 # The water drop battery gauge, a meniscus gadget (opened from the wheel).
 Recommends:     safyre-battery
+Recommends:     safyre-settings
 Provides:       bundled(crate(meniscus)) = %{version}
 
 %description
@@ -60,6 +61,12 @@ install -Dpm 0755 target/rpm/meniscus %{buildroot}%{_bindir}/meniscus
 %{_bindir}/meniscus
 
 %changelog
+* Tue Dec 08 2026 Safyre OS contributors - 0.1.0-0.18.20261208gitcf91ca9
+- Live settings from ~/.config/safyre/settings.toml (Safyre Settings):
+  keyboard, touchpad and mouse, screens, wallpaper, cursor size, lock and
+  sleep times; outputs.json; --list-bindings; login apps start; mako uses
+  the user's config; language and formats from ~/.config/locale.conf.
+
 * Tue Dec 08 2026 Safyre OS contributors - 0.1.0-0.17.20261208git1783d89
 - Gadgets (Safyre Battery): always a round drop, never wired, opens
   top-left at its own size, one at a time, moves on a plain drag, and is
