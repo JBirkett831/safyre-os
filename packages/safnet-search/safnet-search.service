@@ -1,0 +1,6 @@
+[Unit]
+Description=SafNet search (local SearXNG)
+Requires=safnet-search.socket
+
+[Service]
+ExecStart=/usr/libexec/safnet-search/run

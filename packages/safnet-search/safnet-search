@@ -1,0 +1,39 @@
+#!/bin/sh
+# Runs SafNet's local search service (SearXNG under gunicorn). Installed as
+# /usr/libexec/safnet-search/run and started by safnet-search.socket, which
+# hands it the user's Unix socket. For testing, SAFNET_SEARCH_SOCKET=<path>
+# makes it bind that Unix socket itself. It never listens on TCP.
+set -eu
+
+state=${XDG_STATE_HOME:-$HOME/.local/state}/safnet-search
+cache=${XDG_CACHE_HOME:-$HOME/.cache}/safnet-search
+umask 077
+mkdir -p "$state" "$cache"
+
+# SearXNG's secret_key: made once per machine (per user), kept private.
+if [ ! -s "$state/secret" ]; then
+  head -c 32 /dev/urandom | base64 >"$state/secret.new"
+  mv "$state/secret.new" "$state/secret"
+fi
+SEARXNG_SECRET=$(cat "$state/secret")
+export SEARXNG_SECRET
+export SEARXNG_SETTINGS_PATH=/usr/share/safnet-search/settings.yml
+export PYTHONPATH=/usr/lib/safnet-search:/usr/lib/safnet-search/vendor
+# SearXNG keeps its caches in the temp folder; keep them per user.
+export TMPDIR="$cache"
+
+if [ -n "${SAFNET_SEARCH_SOCKET:-}" ]; then
+  set -- --bind "unix:$SAFNET_SEARCH_SOCKET"
+elif [ -n "${LISTEN_FDS:-}" ]; then
+  # gunicorn takes the socket systemd passes (LISTEN_FDS).
+  set --
+else
+  echo "safnet-search: no socket given (start safnet-search.socket, or set SAFNET_SEARCH_SOCKET)" >&2
+  exit 1
+fi
+
+# Run from / so no gunicorn.conf.py or module in the current folder is used.
+# umask 077 keeps the socket (when bound here) and caches private.
+cd /
+exec python3 -s -m gunicorn --access-logfile /dev/null \
+  --umask 0o077 --workers 1 --threads 4 "$@" safnet_search:app

@@ -1,0 +1,52 @@
+# SearXNG settings for safnet-search: SafNet's own search service, one per
+# user, on a Unix socket (see safnet-search.socket). Everything not set here
+# is SearXNG's default (searx/settings.yml upstream).
+use_default_settings:
+  engines:
+    keep_only:
+      - bing
+      - google
+      - brave
+      - mojeek
+      - qwant
+      - bing images
+      - google images
+      - qwant images
+      - bing videos
+      - google videos
+      - qwant videos
+
+general:
+  enable_metrics: false
+
+search:
+  safe_search: 0
+  # SafNet draws the results; SearXNG's own pages are not used.
+  formats:
+    - json
+
+server:
+  # The per-machine key comes from SEARXNG_SECRET (set by the run script).
+  limiter: false
+  image_proxy: false
+  public_instance: false
+
+# Upstream turns these off (or doesn't load them) by default; SafNet's tabs
+# use them.
+engines:
+  - name: bing
+    disabled: false
+  - name: google
+    disabled: false
+  - name: brave
+    disabled: false
+  - name: mojeek
+    inactive: false
+  - name: qwant
+    disabled: false
+  - name: google images
+    disabled: false
+  - name: qwant images
+    disabled: false
+  - name: qwant videos
+    disabled: false

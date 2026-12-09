@@ -1,0 +1,2 @@
+# SafNet search starts on demand, the first time SafNet searches.
+enable safnet-search.socket

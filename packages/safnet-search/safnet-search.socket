@@ -1,0 +1,10 @@
+[Unit]
+Description=SafNet search socket
+
+[Socket]
+# Only the user can connect; no TCP port, so no web page can reach it.
+ListenStream=%t/safnet-search.sock
+SocketMode=0600
+
+[Install]
+WantedBy=sockets.target
