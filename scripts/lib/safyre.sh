@@ -398,6 +398,7 @@ safyre_installed_from() {
 # Prints one plain-English line for each thing Safyre still needs from Plasma's
 # packages that is not there yet. Prints nothing when all replacements work.
 safyre_missing_replacements() {
+  local bindings requires
   if ! rpm -qf --quiet /usr/libexec/safyre-polkit-agent; then
     echo "Safyre's password prompt (safyre-polkit-agent)"
   fi
@@ -408,13 +409,18 @@ safyre_missing_replacements() {
     env -u SAFYRE_SETTINGS_PAGE safyre-settings --page updates --help >/dev/null 2>&1; }; then
     echo "Settings → Updates"
   fi
-  if ! meniscus --list-bindings 2>/dev/null | grep -q '^Print'; then
+  # Output is captured first: grep -q exiting early would SIGPIPE the writer
+  # and, under pipefail, wrongly make a present piece look fine or missing.
+  bindings=$(meniscus --list-bindings 2>/dev/null) || bindings=
+  if ! grep -q '^Print' <<<"$bindings"; then
     echo "screenshots (the Print key in meniscus)"
   fi
   if ! safyre-greeter --check >/dev/null 2>&1; then
     echo "the login screen's fallback (safyre-greeter --check)"
   fi
-  if rpm -q --requires safyre-session | grep -qx polkit-kde; then
+  # If the query fails, safyre-session is not installed right: report it.
+  if ! requires=$(rpm -q --requires safyre-session 2>/dev/null) ||
+    grep -qx polkit-kde <<<"$requires"; then
     echo "an up-to-date safyre-session (run install.sh after updating)"
   fi
 }
@@ -426,7 +432,7 @@ safyre_missing_replacements() {
 # protected_packages is cleared for this dry run only: before the swap the KDE
 # identity protects plasma-desktop. The real removal runs with protection on.
 safyre_plasma_plan() {
-  local dir=$1 vr removes=() keeps=() name
+  local dir=$1 vr removes=() keeps=() name dnf_err
   mkdir -p "$dir" || return 1
   vr=$(safyre_release_vr) || return 1
   while read -r name; do removes+=("$name"); done \
@@ -435,10 +441,12 @@ safyre_plasma_plan() {
     < <(safyre_installed_from "$SAFYRE_DATA_DIR/plasma-keep.list")
   printf '%s\n' "${keeps[@]}" | sed '/^$/d' >"$dir/keep"
   rm -rf "$dir/tx"
-  if ! dnf -y -q --setopt=protected_packages= "do" --store="$dir/tx" \
+  # dnf prints its whole transaction table on stdout; only the stored file matters.
+  if ! dnf_err=$(dnf -y -q --setopt=protected_packages= "do" --store="$dir/tx" \
     --action=remove "${removes[@]}" \
-    --action=install "$SAFYRE_IDENTITY_BASIC-$vr" "${keeps[@]}"; then
+    --action=install "$SAFYRE_IDENTITY_BASIC-$vr" "${keeps[@]}" 2>&1 >/dev/null); then
     echo "dnf could not work out the removal" >&2
+    [ -z "$dnf_err" ] || echo "$dnf_err" >&2
     return 1
   fi
   python3 -I - "$dir/tx/transaction.json" "$dir/keep" "$SAFYRE_IDENTITY_BASIC" "$dir/remove" <<'PYEOF'
@@ -449,8 +457,13 @@ keep = set(open(keepfile).read().split())
 protected = ("safyre-*", "meniscus", "regreet", "greetd", "cage", "gnome-keyring*",
              "PackageKit*", "NetworkManager", "polkit", "sudo", "systemd",
              "systemd-*", "dnf5*", "kernel*")
+try:
+    rpms = json.load(open(tx))["rpms"]
+except (OSError, ValueError, KeyError, TypeError):
+    print("dnf's plan for removing Plasma could not be read", file=sys.stderr)
+    sys.exit(1)
 removed, bad = [], []
-for rpm in json.load(open(tx))["rpms"]:
+for rpm in rpms:
     name = rpm["nevra"].rsplit("-", 2)[0]
     action = rpm["action"]
     if action == "Remove":

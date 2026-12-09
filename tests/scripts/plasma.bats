@@ -2,6 +2,7 @@
 # Plasma-removal planning in scripts/lib/safyre.sh: every system command is a
 # stub, so nothing real is changed.
 
+bats_require_minimum_version 1.5.0
 KDE=fedora-asahi-remix-release-identity-kde-desktop
 BASIC=fedora-asahi-remix-release-identity-basic
 
@@ -154,4 +155,54 @@ tx() { # tx <nevra> <action>...
   [[ "$output" == *"Print key"* ]]
   [[ "$output" == *"fallback"* ]]
   [[ "$output" == *"up-to-date safyre-session"* ]]
+}
+
+@test "dnf's transaction table on stdout is not shown" {
+  INSTALLED="plasma-desktop"
+  tx "plasma-desktop-6-1.fc45.aarch64" Remove
+  stub_script dnf '
+for a in "$@"; do
+  case "$a" in --store=*) mkdir -p "${a#--store=}"; printf "%s" "$FAKE_TX" >"${a#--store=}/transaction.json" ;; esac
+done
+echo "Transaction Summary: Removing 324 packages"'
+  run --separate-stderr safyre_plasma_plan "$BATS_TEST_TMPDIR/p"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
+@test "a failing dnf shows its own error lines" {
+  stub_script dnf 'echo "Problem: nothing provides foo" >&2; echo table; exit 1'
+  run safyre_plasma_plan "$BATS_TEST_TMPDIR/p"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"could not work out"* ]]
+  [[ "$output" == *"nothing provides foo"* ]]
+  [[ "$output" != *table* ]]
+}
+
+@test "a missing or garbled transaction file refuses in plain English" {
+  INSTALLED="plasma-desktop"
+  FAKE_TX='not json'
+  run safyre_plasma_plan "$BATS_TEST_TMPDIR/p"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"could not be read"* ]]
+  [[ "$output" != *Traceback* ]]
+  stub dnf 0
+  run safyre_plasma_plan "$BATS_TEST_TMPDIR/p2"
+  [ "$status" -eq 1 ]
+  [[ "$output" != *Traceback* ]]
+}
+
+@test "missing-replacement checks hold under pipefail with large output" {
+  set -o pipefail
+  INSTALLED="polkit-agent gnome-keyring gnome-keyring-pam PackageKit"
+  stub_script safyre-settings 'exit 0'
+  stub_script safyre-greeter 'exit 0'
+  stub_script meniscus 'printf "Print\tshot\n"; yes x | head -n 200000'
+  stub_script rpm '
+case "$*" in
+  "-q --requires safyre-session") echo polkit-kde; yes x | head -n 200000 ;;
+  "-qf --quiet"*|"-q --quiet"*) exit 0 ;;
+esac'
+  run safyre_missing_replacements
+  [ "$output" = "an up-to-date safyre-session (run install.sh after updating)" ]
 }
