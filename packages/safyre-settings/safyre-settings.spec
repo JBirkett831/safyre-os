@@ -1,12 +1,12 @@
 # safyre-settings: Safyre's settings app (replaces Plasma's System Settings on
 # meniscus), built from a pinned commit. Rust libraries are bundled (see
 # fetch-sources.sh).
-%global commit 9e1ae67b0d7efc15d6a927908bbc0cfe738d8731
+%global commit aa4616264098da3ee42ce3e8d552f90fdb5f7efe
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           safyre-settings
 Version:        0.1.0
-Release:        0.2.20261208git%{shortcommit}%{?dist}
+Release:        0.3.20261209git%{shortcommit}%{?dist}
 Summary:        Safyre's settings app
 
 # safyre-settings itself is MIT. The rest comes from the bundled Rust libraries
@@ -80,6 +80,9 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-settings.deskt
 %{_datadir}/applications/safyre-settings.desktop
 
 %changelog
+* Wed Dec 09 2026 Safyre OS contributors - 0.1.0-0.3.20261209gitaa46162
+- Joining a locked Wi-Fi network focuses the password field; 802.1X networks ask for a user name too.
+
 * Tue Dec 08 2026 Safyre OS contributors - 0.1.0-0.2.20261208git9e1ae67
 - The home screen shows the time in place of "Settings".
 
