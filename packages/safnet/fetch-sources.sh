@@ -13,9 +13,9 @@
 # Usage: fetch-sources.sh <output-dir>
 set -euo pipefail
 
-commit=03c6e8d989d014cf230175df10d6304a98c70370
+commit=ceaeecb18c40c623ce7961f3818985f6bee24456
 # Checksum of the GitHub archive of the pinned commit.
-sha256=d77709ded8d4724716d22f976eb009dec28e0ba7fb4f4a59b27e2c4c8ae4ded4
+sha256=cbc8df0d8be7b5e346070e70e21aa0f9cda61dcac23ef9dce3a126a8be3b5a4a
 out=${1:?usage: fetch-sources.sh <output-dir>}
 tarball="$out/safnet-$commit.tar.gz"
 vendor="$out/safnet-$commit-vendor.tar.xz"
