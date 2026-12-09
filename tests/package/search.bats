@@ -123,6 +123,24 @@ proxy_pid=$!
   [ "$(tcp_listeners)" = "$before" ]
 }
 
+@test "GUNICORN_CMD_ARGS from the environment can't add a TCP bind" {
+  before=$(tcp_listeners)
+  GUNICORN_CMD_ARGS="--bind 127.0.0.1:8899" start_service
+  [ "$(tcp_listeners)" = "$before" ]
+  [ -z "$(ss -ltnH | grep ':8899 ' || :)" ]
+  stop_service
+  systemd-socket-activate -l "$sock" env GUNICORN_CMD_ARGS="--bind 127.0.0.1:8899" "$RUN" 3>&- &
+  pid=$!
+  wait_for_service
+  [ "$(tcp_listeners)" = "$before" ]
+}
+
+@test "GUNICORN_CMD_ARGS from the environment is ignored entirely" {
+  log=$BATS_TEST_TMPDIR/gunicorn.log
+  GUNICORN_CMD_ARGS="--error-logfile $log" start_service
+  [ ! -e "$log" ]
+}
+
 @test "without a socket to use it refuses to start (never falls back to TCP)" {
   run env -u SAFNET_SEARCH_SOCKET -u LISTEN_FDS "$RUN"
   [ "$status" -ne 0 ]

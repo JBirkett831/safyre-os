@@ -32,6 +32,10 @@ else
   exit 1
 fi
 
+# gunicorn reads more options from GUNICORN_CMD_ARGS (a TCP --bind, a config
+# file, …): only the ones given here count.
+unset GUNICORN_CMD_ARGS
+
 # Run from / so no gunicorn.conf.py or module in the current folder is used.
 # umask 077 keeps the socket (when bound here) and caches private.
 cd /
