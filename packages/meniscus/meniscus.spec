@@ -5,7 +5,7 @@
 
 Name:           meniscus
 Version:        0.1.0
-Release:        0.26.20261209git%{shortcommit}%{?dist}
+Release:        0.27.20261209git%{shortcommit}%{?dist}
 Summary:        The drop desktop: Safyre's Wayland compositor
 
 # meniscus itself is MIT. The rest comes from the bundled Rust libraries
@@ -36,6 +36,8 @@ Requires:       swaylock
 # The water drop battery gauge, a meniscus gadget (opened from the wheel).
 Recommends:     safyre-battery
 Recommends:     safyre-settings
+# Safyre's terminal (Super+Enter opens it when installed, else plain kitty).
+Recommends:     safyre-terminal
 Provides:       bundled(crate(meniscus)) = %{version}
 
 %description
@@ -67,6 +69,10 @@ install -Dpm 0755 target/rpm/meniscus %{buildroot}%{_bindir}/meniscus
 %{_bindir}/meniscus
 
 %changelog
+* Wed Dec 09 2026 Safyre OS contributors - 0.1.0-0.27.20261209gitf584334
+- Recommends safyre-terminal, so dnf upgrade installs Safyre Terminal
+  system-wide.
+
 * Wed Dec 09 2026 Safyre OS contributors - 0.1.0-0.26.20261209gitf584334
 - The lock screen (idle, before sleep) is the login screen's look, drawn by
   meniscus over the running session, instead of swaylock's black screen.
