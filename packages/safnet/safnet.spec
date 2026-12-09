@@ -1,11 +1,11 @@
 # safnet: Safyre's private web browser, built from a pinned commit. Rust
 # libraries are bundled (see fetch-sources.sh).
-%global commit 206939dcd97c6f41c7e55c0a37c792c7a4c42051
+%global commit 570e41c414ac4f3c9a620e2cc9e5a740635b6dcc
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           safnet
 Version:        0.1.0
-Release:        0.2.20261208git%{shortcommit}%{?dist}
+Release:        0.3.20261209git%{shortcommit}%{?dist}
 Summary:        Safyre's private web browser
 
 # safnet itself is MIT. The rest comes from the bundled Rust libraries
@@ -27,6 +27,8 @@ Requires:       gtk4
 Requires:       glib2
 # xdg-settings, for "make default browser".
 Requires:       xdg-utils
+# SafNet search (the default search) runs on this local service.
+Requires:       safnet-search
 Recommends:     meniscus
 # The save picker.
 Recommends:     safyre-files
@@ -65,6 +67,10 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safnet.desktop
 %{_datadir}/icons/hicolor/scalable/apps/safnet.svg
 
 %changelog
+* Wed Dec 09 2026 Safyre OS contributors - 0.1.0-0.3.20261209git570e41c
+- SafNet search: its own drop-styled results page (Pages, Images, Videos),
+  run on the local safnet-search service; now the default search.
+
 * Tue Dec 08 2026 Safyre OS contributors - 0.1.0-0.2.20261208git206939d
 - Block sites: links, redirects, popups and frames to them never load.
 
