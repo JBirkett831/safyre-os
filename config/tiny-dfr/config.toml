@@ -1,4 +1,23 @@
 # Safyre: the Touch Bar shows the media buttons (brightness, volume, playback)
-# without Fn; hold Fn for F1-F12. tiny-dfr merges this file over its own
-# /usr/share/tiny-dfr/config.toml, so only the changed setting is here.
+# without Fn; hold Fn for F1-F12. The extra button after "search" takes a
+# screenshot: it sends the Print key (evdev KEY_SYSRQ), which meniscus handles.
+# tiny-dfr merges this file over its own /usr/share/tiny-dfr/config.toml key by
+# key, so MediaLayerKeys (an array) replaces the stock one: it lists every
+# button, the stock ones in their stock order.
 MediaLayerDefault = true
+
+MediaLayerKeys = [
+    { Icon = "brightness_low",  Action = "BrightnessDown" },
+    { Icon = "brightness_high", Action = "BrightnessUp"   },
+    { Icon = "mic_off",         Action = "MicMute"        },
+    { Icon = "search",          Action = "Search"         },
+    { Icon = "screenshot",      Action = "Sysrq"          },
+    { Icon = "backlight_low",   Action = "IllumDown"      },
+    { Icon = "backlight_high",  Action = "IllumUp"        },
+    { Icon = "fast_rewind",     Action = "PreviousSong"   },
+    { Icon = "play_pause",      Action = "PlayPause"      },
+    { Icon = "fast_forward",    Action = "NextSong"       },
+    { Icon = "volume_off",      Action = "Mute"           },
+    { Icon = "volume_down",     Action = "VolumeDown"     },
+    { Icon = "volume_up",       Action = "VolumeUp"       }
+]

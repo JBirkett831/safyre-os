@@ -91,3 +91,21 @@ setup() {
   grep -Eq '^-?session +optional +pam_gnome_keyring\.so +auto_start' /usr/lib/pam.d/greetd
   [ -f /usr/share/dbus-1/services/org.freedesktop.secrets.service ]
 }
+
+@test "Touch Bar has a screenshot button" {
+  python3 - <<'PY'
+import tomllib
+c = tomllib.load(open("/etc/tiny-dfr/config.toml", "rb"))
+keys = [(k["Icon"], k["Action"]) for k in c["MediaLayerKeys"]]
+stock = [("brightness_low","BrightnessDown"),("brightness_high","BrightnessUp"),
+ ("mic_off","MicMute"),("search","Search"),("backlight_low","IllumDown"),
+ ("backlight_high","IllumUp"),("fast_rewind","PreviousSong"),("play_pause","PlayPause"),
+ ("fast_forward","NextSong"),("volume_off","Mute"),("volume_down","VolumeDown"),
+ ("volume_up","VolumeUp")]
+i = keys.index(("search","Search"))
+assert keys[i+1] == ("screenshot","Sysrq"), keys
+del keys[i+1]
+assert keys == stock, keys
+PY
+  xmllint --noout /usr/share/tiny-dfr/screenshot.svg
+}

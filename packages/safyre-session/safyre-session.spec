@@ -1,6 +1,6 @@
 Name:           safyre-session
 Version:        0.1.0
-Release:        8%{?dist}
+Release:        9%{?dist}
 Summary:        The Safyre desktop sessions (meniscus, and niri as fallback)
 
 License:        MIT
@@ -69,6 +69,7 @@ install -Dpm 0644 config/niri/config.kdl %{buildroot}%{_datadir}/safyre/niri/con
 install -Dpm 0644 config/fuzzel/fuzzel.ini %{buildroot}%{_datadir}/safyre/fuzzel/fuzzel.ini
 install -Dpm 0644 config/mako/config %{buildroot}%{_datadir}/safyre/mako/config
 install -Dpm 0644 config/tiny-dfr/config.toml %{buildroot}%{_sysconfdir}/tiny-dfr/config.toml
+install -Dpm 0644 config/tiny-dfr/screenshot.svg %{buildroot}%{_datadir}/tiny-dfr/screenshot.svg
 install -Dpm 0644 config/portals/meniscus-portals.conf %{buildroot}%{_datadir}/xdg-desktop-portal/meniscus-portals.conf
 install -Dpm 0644 config/portals/xdpw-meniscus %{buildroot}%{_sysconfdir}/xdg/xdg-desktop-portal-wlr/meniscus
 
@@ -107,8 +108,12 @@ fi
 %config(noreplace) %{_sysconfdir}/xdg/xdg-desktop-portal-wlr/meniscus
 # tiny-dfr (the Touch Bar) merges this over its own defaults.
 %config(noreplace) %{_sysconfdir}/tiny-dfr/config.toml
+%{_datadir}/tiny-dfr/screenshot.svg
 
 %changelog
+* Wed Dec 09 2026 Safyre OS contributors - 0.1.0-9
+- Touch Bar: a screenshot button (it sends Print).
+
 * Wed Dec 09 2026 Safyre OS contributors - 0.1.0-8
 - Under meniscus, the password prompt is Safyre's own (safyre-polkit-agent
   from safyre-settings, now required). KDE's stays as the fallback.

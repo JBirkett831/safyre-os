@@ -1,6 +1,6 @@
 Name:           safyre-greeter
 Version:        0.1.0
-Release:        8%{?dist}
+Release:        9%{?dist}
 Summary:        Safyre login screen (greetd + ReGreet, themed)
 
 License:        MIT
@@ -55,6 +55,9 @@ if [ -d /run/systemd/system ]; then systemctl daemon-reload || :; fi
 %{_unitdir}/greetd.service.d/safyre.conf
 
 %changelog
+* Wed Dec 09 2026 Safyre OS contributors - 0.1.0-9
+- Rebuilt in step with safyre-session 0.1.0-9 (Touch Bar screenshot button).
+
 * Wed Dec 09 2026 Safyre OS contributors - 0.1.0-8
 - Rebuilt in step with safyre-session 0.1.0-8 (Safyre password prompt).
 
