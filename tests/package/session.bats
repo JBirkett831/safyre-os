@@ -40,6 +40,8 @@ setup() {
 @test "a polkit agent starts with the session (pkexec asks for the password)" {
   grep -q 'spawn-at-startup "/usr/libexec/kf6/polkit-kde-authentication-agent-1"' /usr/share/safyre/niri/config.kdl
   rpm -q --requires safyre-session | grep -qx polkit-kde
+  rpm -q --requires safyre-session | grep -q '^safyre-settings >= 0.1.0-0.4'
+  [ -x /usr/libexec/safyre-polkit-agent ]
   [ -x /usr/libexec/kf6/polkit-kde-authentication-agent-1 ]
 }
 

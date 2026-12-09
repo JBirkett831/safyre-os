@@ -1,6 +1,6 @@
 Name:           safyre-session
 Version:        0.1.0
-Release:        7%{?dist}
+Release:        8%{?dist}
 Summary:        The Safyre desktop sessions (meniscus, and niri as fallback)
 
 License:        MIT
@@ -20,7 +20,9 @@ Requires:       wireplumber
 Requires:       playerctl
 # dbus-update-activation-environment, used by safyre-session.
 Requires:       dbus-tools
-# The password window for pkexec (both sessions start it).
+# The password window for pkexec: Safyre's own (in safyre-settings) under
+# meniscus; KDE's stays as meniscus's fallback and as niri's prompt.
+Requires:       safyre-settings >= 0.1.0-0.4
 Requires:       polkit-kde
 # The Safyre session: the compositor and what it starts.
 Requires:       meniscus
@@ -107,6 +109,10 @@ fi
 %config(noreplace) %{_sysconfdir}/tiny-dfr/config.toml
 
 %changelog
+* Wed Dec 09 2026 Safyre OS contributors - 0.1.0-8
+- Under meniscus, the password prompt is Safyre's own (safyre-polkit-agent
+  from safyre-settings, now required). KDE's stays as the fallback.
+
 * Wed Dec 09 2026 Safyre OS contributors - 0.1.0-7
 - Apps can save passwords: gnome-keyring, unlocked when you log in.
 

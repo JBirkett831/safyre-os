@@ -1,12 +1,12 @@
 # safyre-settings: Safyre's settings app (replaces Plasma's System Settings on
 # meniscus), built from a pinned commit. Rust libraries are bundled (see
 # fetch-sources.sh).
-%global commit aa4616264098da3ee42ce3e8d552f90fdb5f7efe
+%global commit 773e4f99f140c2b293c0d43a03b98bd7ad28a98f
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           safyre-settings
 Version:        0.1.0
-Release:        0.3.20261209git%{shortcommit}%{?dist}
+Release:        0.4.20261209git%{shortcommit}%{?dist}
 Summary:        Safyre's settings app
 
 # safyre-settings itself is MIT. The rest comes from the bundled Rust libraries
@@ -37,7 +37,8 @@ Requires:       pulseaudio-utils
 Requires:       brightnessctl
 Requires:       upower
 Requires:       accountsservice
-Requires:       polkit
+# The password prompt talks to polkit 127's agent helper.
+Requires:       polkit >= 127
 Requires:       xdg-utils
 Requires:       glib2
 Requires:       systemd
@@ -66,6 +67,8 @@ anywhere to search.
 
 %install
 install -Dpm 0755 target/rpm/safyre-settings %{buildroot}%{_bindir}/safyre-settings
+# The password prompt (polkit agent); meniscus starts it.
+install -Dpm 0755 target/rpm/safyre-polkit-agent %{buildroot}%{_libexecdir}/safyre-polkit-agent
 desktop-file-install --dir=%{buildroot}%{_datadir}/applications safyre-settings.desktop
 
 %check
@@ -77,9 +80,15 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-settings.deskt
 %license LICENSE LICENSE.dependencies cargo-vendor.txt
 %doc README.md
 %{_bindir}/safyre-settings
+%{_libexecdir}/safyre-polkit-agent
 %{_datadir}/applications/safyre-settings.desktop
 
 %changelog
+* Wed Dec 09 2026 Safyre OS contributors - 0.1.0-0.4.20261209git773e4f9
+- Adds safyre-polkit-agent, Safyre's password prompt: one round drop
+  with the request, your name and the password as beads; a wrong
+  password ripples, Esc cancels.
+
 * Wed Dec 09 2026 Safyre OS contributors - 0.1.0-0.3.20261209gitaa46162
 - Joining a locked Wi-Fi network focuses the password field; 802.1X networks ask for a user name too.
 

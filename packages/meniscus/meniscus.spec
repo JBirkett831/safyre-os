@@ -1,11 +1,11 @@
 # meniscus: Safyre's own Wayland compositor (the drop desktop), built from a
 # pinned commit. Rust libraries are bundled (see fetch-sources.sh).
-%global commit fcb98891cb21c2ebcd9316893cfefaf7aa94b726
+%global commit ec9958ee198451db5bba4feb4065c42369d2aea0
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           meniscus
 Version:        0.1.0
-Release:        0.22.20261209git%{shortcommit}%{?dist}
+Release:        0.23.20261209git%{shortcommit}%{?dist}
 Summary:        The drop desktop: Safyre's Wayland compositor
 
 # meniscus itself is MIT. The rest comes from the bundled Rust libraries
@@ -61,6 +61,14 @@ install -Dpm 0755 target/rpm/meniscus %{buildroot}%{_bindir}/meniscus
 %{_bindir}/meniscus
 
 %changelog
+* Wed Dec 09 2026 Safyre OS contributors - 0.1.0-0.23.20261209gitec9958e
+- Starts Safyre's own password prompt (safyre-polkit-agent) instead of
+  KDE's, restarts it if it stops, and falls back to KDE's after repeated
+  failures.
+- Password prompts open round in the middle of the screen, stay above
+  every drop, and are never wired, put away, remembered or spread to
+  full screen.
+
 * Wed Dec 09 2026 Safyre OS contributors - 0.1.0-0.22.20261209gitfcb9889
 - A put-away bead's hover name is plain white text with a thin black
   border.
