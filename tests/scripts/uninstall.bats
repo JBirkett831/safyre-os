@@ -186,3 +186,47 @@ setup() {
   [ "$(cat "$SAFYRE_STATE_DIR/previous-plymouth")" = bgrt ]
   [ "$(cat "$sys/dm")" = /usr/lib/systemd/system/greetd.service ]
 }
+
+# Review Focus 4
+@test "after a removal, Plasma comes back before its login screen is switched on" {
+  printf '%s\n' konsole plasma-desktop fedora-asahi-remix-release-identity-kde-desktop >"$SAFYRE_STATE_DIR/removed-packages"
+  stub_script rpm 'case "$*" in *--qf*) printf 45-0.17 ;; esac; exit 0'
+  run "$UNINSTALL"
+  echo "$output"
+  [ "$status" -eq 0 ]
+  assert_call_order 'dnf swap -y fedora-asahi-remix-release-identity-basic fedora-asahi-remix-release-identity-kde-desktop-45-0.17' 'dnf group install -y --skip-unavailable kde-desktop kde-pim'
+  assert_call_order 'dnf group install -y' 'dnf install -y --skip-unavailable konsole plasma-desktop'
+  assert_call_order 'dnf install -y --skip-unavailable' 'systemctl enable plasmalogin.service'
+  assert_call_order 'rpm -q --quiet plasma-desktop plasma-login-manager' 'systemctl enable plasmalogin.service'
+  [[ "$output" == *"Plasma is back"* ]]
+  [ ! -e "$SAFYRE_STATE_DIR/removed-packages" ]
+}
+
+@test "without a removal, nothing about Plasma is touched" {
+  run "$UNINSTALL"
+  [ "$status" -eq 0 ]
+  refute_called 'dnf swap'
+  refute_called 'dnf group install'
+  refute_called 'dnf install'
+}
+
+@test "a Plasma that cannot be reinstalled stops the uninstall before the login screen changes" {
+  printf '%s\n' konsole >"$SAFYRE_STATE_DIR/removed-packages"
+  stub_script rpm 'case "$*" in *--qf*) printf 45-0.17 ;; "-q --quiet plasma-desktop"*) exit 1 ;; esac; exit 0'
+  run "$UNINSTALL"
+  [ "$status" -ne 0 ]
+  grep -q 'FAILED at step restore_plasma' "$SAFYRE_LOG"
+  refute_called 'systemctl enable'
+  refute_called "$REMOVE"
+}
+
+@test "Safyre's dnf protection is lifted before Safyre is removed" {
+  export SAFYRE_PROTECTED_CONF="$BATS_TEST_TMPDIR/safyre.conf"
+  echo safyre-desktop >"$SAFYRE_PROTECTED_CONF"
+  stub_script dnf 'if [ "$1" = remove ]; then [ -e "$SAFYRE_PROTECTED_CONF" ] && echo "protected-still-there" >>"$STUB_LOG"; fi; exit 0'
+  run "$UNINSTALL"
+  [ "$status" -eq 0 ]
+  [ ! -e "$SAFYRE_PROTECTED_CONF" ]
+  assert_called "$REMOVE"
+  ! grep -q protected-still-there "$STUB_LOG"
+}

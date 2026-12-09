@@ -90,7 +90,7 @@ with **Ctrl+Alt+F3** (on a Mac keyboard: Control+Option+fn+F3).
 ./scripts/uninstall.sh
 ```
 
-It turns the old login screen and boot splash back on, removes Safyre's packages
+If install.sh removed Plasma on the Mac, it first puts Plasma and the KDE identity back. It turns the old login screen and boot splash back on, removes Safyre's packages
 (including the ReGreet login screen) and the Safyre repo, then lists the apps it kept (VS Code, Vivaldi, the Flatpaks,
 kitty, Blender, niri, greetd) with the command to remove each one. It never
 touches your files. Reboot afterwards.

@@ -28,6 +28,7 @@ SAFYRE_SUDO=${SAFYRE_SUDO-sudo}
 : "${SAFYRE_REGREET_STATE:=/var/lib/regreet/state.toml}"
 : "${SAFYRE_GREETER_STATE:=/var/lib/safyre-greeter/state.toml}"
 : "${SAFYRE_REMOVED_LIST:=$SAFYRE_STATE_DIR/removed-packages}"
+: "${SAFYRE_PROTECTED_CONF:=/etc/dnf/protected.d/safyre.conf}"
 
 SAFYRE_DM_LINK=/etc/systemd/system/display-manager.service
 SAFYRE_FLATHUB_URL=https://dl.flathub.org/repo/flathub.flatpakrepo
@@ -335,6 +336,8 @@ safyre_remove_packages() {
   if [ ${#keep[@]} -gt 0 ]; then
     safyre_root dnf mark user "${keep[@]}"
   fi
+  # safyre-desktop protects itself from dnf; lift that or the removal is refused.
+  safyre_root rm -f "$SAFYRE_PROTECTED_CONF"
   safyre_root dnf remove -y "${SAFYRE_PACKAGES[@]}"
   safyre_root dnf copr remove -y "$SAFYRE_COPR"
   safyre_log "removed: ${SAFYRE_PACKAGES[*]} and the $SAFYRE_COPR repo"
@@ -369,6 +372,7 @@ EOF2
 safyre_remove_state() {
   safyre_root rm -f "$SAFYRE_REGREET_STATE"
   safyre_root rm -f "$SAFYRE_GREETER_STATE"
+  safyre_root rm -f "$SAFYRE_REMOVED_LIST"
   safyre_root rm -f "$SAFYRE_STATE_DIR/previous-dm" "$SAFYRE_STATE_DIR/previous-plymouth"
   if [ -d "$SAFYRE_STATE_DIR" ]; then
     safyre_root rmdir "$SAFYRE_STATE_DIR"
@@ -576,4 +580,28 @@ safyre_remove_plasma() {
     safyre_root dnf remove -y --no-autoremove "${to_remove[@]}"
   fi
   safyre_log "Plasma removed (${#remove[@]} packages)"
+}
+
+# Puts back what install.sh removed (Plasma and the KDE identity), if it removed
+# anything. Done before the old login screen is switched on, which needs Plasma.
+safyre_restore_plasma() {
+  local names=() name
+  [ -f "$SAFYRE_REMOVED_LIST" ] || return 0
+  safyre_step restore_plasma
+  if rpm -q --quiet "$SAFYRE_IDENTITY_BASIC"; then
+    safyre_root dnf swap -y "$SAFYRE_IDENTITY_BASIC" "$SAFYRE_IDENTITY_KDE-$(safyre_release_vr)"
+  fi
+  safyre_root dnf group install -y --skip-unavailable kde-desktop kde-pim
+  while read -r name; do
+    case "$name" in '' | "$SAFYRE_IDENTITY_KDE") continue ;; esac
+    names+=("$name")
+  done <"$SAFYRE_REMOVED_LIST"
+  if [ ${#names[@]} -gt 0 ]; then
+    safyre_root dnf install -y --skip-unavailable "${names[@]}"
+  fi
+  rpm -q --quiet plasma-desktop plasma-login-manager || {
+    echo "Plasma did not come back; see the dnf output above." >&2
+    return 1
+  }
+  safyre_log "Plasma is back"
 }

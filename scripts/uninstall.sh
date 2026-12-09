@@ -6,10 +6,11 @@
 #
 # Steps, in order. If any step fails, the script stops there and the log
 # (/var/log/safyre-install.log) says which one. It is safe to run it again.
-#   1. Turn Safyre's login screen off and the old one back on.
-#   2. Put the old boot splash back.
-#   3. Remove Safyre's packages and Safyre's package source (COPR).
-#   4. List the apps that were installed with Safyre and are kept, with the
+#   1. If install.sh removed Plasma, put Plasma and the KDE identity back.
+#   2. Turn Safyre's login screen off and the old one back on.
+#   3. Put the old boot splash back.
+#   4. Remove Safyre's packages and Safyre's package source (COPR).
+#   5. List the apps that were installed with Safyre and are kept, with the
 #      command to remove each one.
 # Your home folder and your files are never touched.
 set -euo pipefail
@@ -25,6 +26,7 @@ safyre_require_not_root
 if [ -n "$SAFYRE_SUDO" ]; then "$SAFYRE_SUDO" -v; fi
 safyre_log "Safyre uninstall starting"
 
+safyre_restore_plasma
 safyre_restore_dm
 safyre_restore_plymouth
 safyre_remove_packages
