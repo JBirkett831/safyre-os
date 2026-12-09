@@ -1,6 +1,6 @@
 Name:           safyre-greeter
 Version:        0.1.0
-Release:        10%{?dist}
+Release:        11%{?dist}
 Summary:        Safyre login screen (meniscus, with ReGreet as fallback)
 
 License:        MIT
@@ -86,6 +86,9 @@ if [ -d /run/systemd/system ]; then systemctl daemon-reload || :; fi
 %{_unitdir}/greetd.service.d/safyre.conf
 
 %changelog
+* Wed Dec 09 2026 Safyre OS contributors - 0.1.0-11
+- Rebuilt in step with safyre-desktop (Plasma removal groundwork).
+
 * Wed Dec 09 2026 Safyre OS contributors - 0.1.0-10
 - Rebuilt in step with safyre-greeter (meniscus login screen).
 - Needs meniscus with the login screen mode (--greeter).

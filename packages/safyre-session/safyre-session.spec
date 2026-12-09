@@ -1,6 +1,6 @@
 Name:           safyre-session
 Version:        0.1.0
-Release:        10%{?dist}
+Release:        11%{?dist}
 Summary:        The Safyre desktop sessions (meniscus, and niri as fallback)
 
 License:        MIT
@@ -111,6 +111,9 @@ fi
 %{_datadir}/tiny-dfr/screenshot.svg
 
 %changelog
+* Wed Dec 09 2026 Safyre OS contributors - 0.1.0-11
+- Rebuilt in step with safyre-desktop (Plasma removal groundwork).
+
 * Wed Dec 09 2026 Safyre OS contributors - 0.1.0-10
 - Rebuilt in step with safyre-greeter (meniscus login screen).
 

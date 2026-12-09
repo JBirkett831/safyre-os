@@ -1,0 +1,3 @@
+# Safyre: the login screen is greetd; Plasma Login Manager stays off.
+enable greetd.service
+disable plasmalogin.service

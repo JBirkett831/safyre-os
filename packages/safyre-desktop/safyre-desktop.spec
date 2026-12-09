@@ -1,6 +1,6 @@
 Name:           safyre-desktop
 Version:        0.1.0
-Release:        10%{?dist}
+Release:        11%{?dist}
 Summary:        Safyre OS: everything for the Safyre desktop in one package
 
 License:        MIT
@@ -8,6 +8,7 @@ URL:            https://github.com/JBirkett831/safyre-os
 Source0:        %{name}-%{version}.tar.gz
 
 BuildArch:      noarch
+BuildRequires:  systemd-rpm-macros
 
 # Safyre's own packages.
 Requires:       safyre-branding = %{version}-%{release}
@@ -26,6 +27,10 @@ Installs all of Safyre OS on top of Fedora: the branding, the boot splash, the
 theme, the Safyre session and the login screen, plus the default apps that
 Fedora packages (kitty, Blender, Firefox).
 
+It also keeps the login screen (greetd) switched on after system presets are
+applied, and stops dnf from removing Safyre by accident (uninstall.sh lifts
+that).
+
 Apps from other sources (VS Code, Vivaldi, Flatpaks) are installed by Safyre's
 install.sh, which also switches the login screen and boot splash.
 
@@ -36,12 +41,18 @@ install.sh, which also switches the login screen and boot splash.
 # Nothing to build: this package only pulls in other packages.
 
 %install
-# Nothing to install apart from the license.
+install -Dpm 0644 config/system/70-safyre.preset %{buildroot}%{_presetdir}/70-safyre.preset
+install -Dpm 0644 config/system/safyre-protected.conf %{buildroot}%{_sysconfdir}/dnf/protected.d/safyre.conf
 
 %files
 %license LICENSE
+%{_presetdir}/70-safyre.preset
+%{_sysconfdir}/dnf/protected.d/safyre.conf
 
 %changelog
+* Wed Dec 09 2026 Safyre OS contributors - 0.1.0-11
+- Keeps greetd on, Plasma Login Manager off, and protects Safyre from removal.
+
 * Wed Dec 09 2026 Safyre OS contributors - 0.1.0-10
 - Rebuilt in step with safyre-greeter (meniscus login screen).
 
