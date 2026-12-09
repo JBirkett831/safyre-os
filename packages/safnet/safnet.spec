@@ -65,5 +65,8 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safnet.desktop
 %{_datadir}/icons/hicolor/scalable/apps/safnet.svg
 
 %changelog
+* Tue Dec 08 2026 Safyre OS contributors - 0.1.0-0.2.20261208git206939d
+- Block sites: links, redirects, popups and frames to them never load.
+
 * Tue Dec 08 2026 Safyre OS contributors - 0.1.0-0.1.20261208git4f3a73a
 - First release.
