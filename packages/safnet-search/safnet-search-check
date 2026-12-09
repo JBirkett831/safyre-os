@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Checks that the local search service answers: asks for "weather" in each
+# SafNet tab and prints how many results came back. Exits 0 only if every
+# tab has at least one result.
+set -euo pipefail
+
+sock=${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/safnet-search.sock
+ok=0
+for cat in general images videos; do
+  # The service starts on the first request, which can take a few seconds.
+  n=$(curl -fsS --max-time 60 --unix-socket "$sock" \
+    "http://localhost/search?q=weather&format=json&categories=$cat" 2>/dev/null |
+    python3 -c 'import json,sys; print(len(json.load(sys.stdin)["results"]))' 2>/dev/null) || n=0
+  echo "$cat: $n results"
+  [ "$n" -ge 1 ] || ok=1
+done
+exit "$ok"

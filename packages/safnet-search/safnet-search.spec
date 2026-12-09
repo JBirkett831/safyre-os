@@ -30,6 +30,7 @@ Source5:        safnet-search.socket
 Source6:        safnet-search.service
 Source7:        80-safnet-search.preset
 Source8:        safnet_search.py
+Source9:        safnet-search-check
 
 # The bundled wheels exist for these only.
 ExclusiveArch:  aarch64 x86_64
@@ -41,6 +42,7 @@ BuildRequires:  python3dist(cffi)
 BuildRequires:  systemd-rpm-macros
 BuildRequires:  unzip
 
+Requires:       curl
 Requires:       python3-gunicorn
 Requires:       python3dist(babel)
 Requires:       python3dist(certifi)
@@ -93,6 +95,7 @@ install -pm 0644 %{SOURCE8} %{buildroot}%{appdir}/
 find %{buildroot}%{appdir} -type f -name '*.py' -exec chmod 0644 {} +
 %py_byte_compile %{python3} %{buildroot}%{appdir}
 install -Dpm 0755 %{SOURCE4} %{buildroot}%{_libexecdir}/safnet-search/run
+install -Dpm 0755 %{SOURCE9} %{buildroot}%{_bindir}/safnet-search-check
 install -Dpm 0644 %{SOURCE3} %{buildroot}%{_datadir}/safnet-search/settings.yml
 install -Dpm 0644 %{SOURCE5} %{buildroot}%{_userunitdir}/safnet-search.socket
 install -Dpm 0644 %{SOURCE6} %{buildroot}%{_userunitdir}/safnet-search.service
@@ -112,6 +115,7 @@ PYTHONPATH=vendor %{python3} -c 'import curl_cffi'
 %license LICENSE LICENSE.curl_cffi
 %doc README.rst
 %{appdir}
+%{_bindir}/safnet-search-check
 %{_libexecdir}/safnet-search
 %{_datadir}/safnet-search
 %{_userunitdir}/safnet-search.socket
