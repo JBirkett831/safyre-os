@@ -1,11 +1,11 @@
 # meniscus: Safyre's own Wayland compositor (the drop desktop), built from a
 # pinned commit. Rust libraries are bundled (see fetch-sources.sh).
-%global commit ec9958ee198451db5bba4feb4065c42369d2aea0
+%global commit af719744042fc91503b3089c60348a7f333d5f61
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           meniscus
 Version:        0.1.0
-Release:        0.23.20261209git%{shortcommit}%{?dist}
+Release:        0.24.20261209git%{shortcommit}%{?dist}
 Summary:        The drop desktop: Safyre's Wayland compositor
 
 # meniscus itself is MIT. The rest comes from the bundled Rust libraries
@@ -27,6 +27,8 @@ BuildRequires:  pkgconfig(xkbcommon)
 # Fonts and cursors meniscus draws with.
 Requires:       rsms-inter-fonts
 Requires:       adwaita-cursor-theme
+# notify-send: the "Screenshot saved" notice.
+Requires:       libnotify
 # The water drop battery gauge, a meniscus gadget (opened from the wheel).
 Recommends:     safyre-battery
 Recommends:     safyre-settings
@@ -61,6 +63,11 @@ install -Dpm 0755 target/rpm/meniscus %{buildroot}%{_bindir}/meniscus
 %{_bindir}/meniscus
 
 %changelog
+* Wed Dec 09 2026 Safyre OS contributors - 0.1.0-0.24.20261209gitaf71974
+- Print saves a screenshot of the screen under the pointer, Alt+Print one of the
+  focused drop (Super+Shift+3 / Super+Shift+4 on a Mac keyboard), in
+  ~/Pictures/Screenshots, also copied to the clipboard.
+
 * Wed Dec 09 2026 Safyre OS contributors - 0.1.0-0.23.20261209gitec9958e
 - Starts Safyre's own password prompt (safyre-polkit-agent) instead of
   KDE's, restarts it if it stops, and falls back to KDE's after repeated

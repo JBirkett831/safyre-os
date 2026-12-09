@@ -33,3 +33,12 @@ setup() {
 @test "no file owned by another package" {
   assert_only_owned_by meniscus
 }
+
+@test "Print takes screenshots: listed, and the notice tool is there" {
+  run meniscus --list-bindings
+  [ "$status" -eq 0 ]
+  [[ "$output" == *$'Print\tTake a screenshot of the screen'* ]]
+  [[ "$output" == *$'Alt+Print\tTake a screenshot of the drop'* ]]
+  rpm -q --requires meniscus | grep -qx libnotify
+  [ -x /usr/bin/notify-send ]
+}
