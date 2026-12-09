@@ -115,7 +115,7 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-settings.deskt
   when they are ready. A second Settings start opens the page in the window
   already open.
 
-* Wed Dec 09 2026 Safyre OS contributors - 0.1.0-0.5.20261209git773e4f9
+* Wed Dec 09 2026 Safyre OS contributors - 0.1.0-0.4.20261209git773e4f9
 - Adds safyre-polkit-agent, Safyre's password prompt: one round drop
   with the request, your name and the password as beads; a wrong
   password ripples, Esc cancels.
