@@ -13,6 +13,7 @@
 #   5. Make "Safyre" the session picked on the login screen.
 #   6. Switch the login screen to Safyre's (the old one is remembered).
 #   7. Switch the boot splash to Safyre's (the old one is remembered).
+#   8. On the Mac: show what removing Plasma takes, ask y/N, then remove it.
 #
 # Safe to run again: it skips nothing, but never forgets the original login
 # screen and boot splash. Undo everything with ./scripts/uninstall.sh.
@@ -38,4 +39,5 @@ safyre_install_flatpaks
 safyre_preselect_session
 safyre_switch_dm
 safyre_set_plymouth
+safyre_remove_plasma "$platform"
 safyre_install_summary

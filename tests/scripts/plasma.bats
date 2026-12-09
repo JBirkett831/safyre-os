@@ -21,6 +21,13 @@ setup() {
   INSTALLED=
   FAKE_TX=
   export INSTALLED FAKE_TX
+  export XDG_CURRENT_DESKTOP=meniscus
+  LIB="$BATS_TEST_DIRNAME/../../scripts/lib/safyre.sh"
+  export SAFYRE_SUDO SAFYRE_STATE_DIR SAFYRE_LOG SAFYRE_DATA_DIR
+  HOME="$BATS_TEST_TMPDIR/home"
+  mkdir -p "$HOME/.config"
+  echo marker >"$HOME/.config/marker"
+  export HOME
   # rpm: version query, installed check against $INSTALLED, requires of safyre-session
   stub_script rpm '
 case "$*" in
@@ -205,4 +212,129 @@ case "$*" in
 esac'
   run safyre_missing_replacements
   [ "$output" = "an up-to-date safyre-session (run install.sh after updating)" ]
+}
+
+# ---- safyre_remove_plasma ----
+
+ALL_OK="polkit-agent gnome-keyring gnome-keyring-pam PackageKit"
+
+ready() { # a Mac with the KDE edition and every replacement in place
+  INSTALLED="$KDE plasma-desktop konsole okular $ALL_OK"
+  stub_script safyre-settings 'exit 0'
+  stub safyre-greeter 0
+  stub meniscus 0 "$(printf 'Print\tTake a screenshot')"
+  tx "$BASIC-45-0.17.noarch" Install "plasma-desktop-6-1.fc45.aarch64" Remove \
+    "konsole-26-1.fc45.aarch64" Remove "kf6-kded-6-1.fc45.aarch64" Remove
+}
+
+@test "x86_64 skips the removal entirely" {
+  ready
+  run bash -c ". $LIB; safyre_remove_plasma x86_64"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Mac only"* ]]
+  refute_called 'dnf'
+}
+
+@test "y swaps the identity, then removes exactly the shown list" {
+  ready
+  run bash -c ". $LIB; safyre_remove_plasma asahi" <<<"y"
+  echo "$output"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"These 3 packages will be removed"* ]]
+  [[ "$output" == *"These stay: okular"* ]]
+  assert_call_order 'dnf mark user okular' 'dnf swap -y fedora-asahi-remix-release-identity-kde-desktop fedora-asahi-remix-release-identity-basic-45-0.17'
+  assert_call_order 'dnf swap -y' 'dnf group remove -y --no-packages kde-desktop kde-pim'
+  assert_call_order 'dnf group remove' 'dnf remove -y --no-autoremove kf6-kded konsole plasma-desktop'
+  [ "$(cat "$SAFYRE_STATE_DIR/removed-packages")" = "$(printf '%s\n' kf6-kded konsole plasma-desktop)" ]
+  [ "$(cat "$HOME/.config/marker")" = marker ]
+}
+
+@test "the shown list and the saved list include the KDE identity; dnf remove does not" {
+  ready
+  tx "$BASIC-45-0.17.noarch" Install "$KDE-45-0.17.noarch" Remove "konsole-26-1.fc45.aarch64" Remove
+  run bash -c ". $LIB; safyre_remove_plasma asahi" <<<"y"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"These 2 packages will be removed"* ]]
+  [ "$(cat "$SAFYRE_STATE_DIR/removed-packages")" = "$(printf '%s\n' "$KDE" konsole)" ]
+  assert_called 'dnf remove -y --no-autoremove konsole'
+  ! grep -q "dnf remove.*$KDE" "$STUB_LOG"
+}
+
+@test "the temp folder is removed on every path" {
+  ready
+  export TMPDIR="$BATS_TEST_TMPDIR/tmp"
+  mkdir -p "$TMPDIR"
+  run bash -c ". $LIB; safyre_remove_plasma asahi" <<<"n"
+  run bash -c ". $LIB; safyre_remove_plasma asahi" <<<"y"
+  stub dnf 1
+  run bash -c ". $LIB; safyre_remove_plasma asahi" <<<"y"
+  [ "$status" -eq 4 ]
+  [ -z "$(ls -A "$TMPDIR")" ]
+}
+
+@test "N, Enter or no terminal changes nothing" {
+  ready
+  for input in n "" no; do
+    run bash -c ". $LIB; safyre_remove_plasma asahi" <<<"$input"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Plasma removal declined"* ]]
+  done
+  run bash -c ". $LIB; safyre_remove_plasma asahi" </dev/null
+  [ "$status" -eq 0 ]
+  refute_called 'dnf swap'
+  refute_called 'dnf remove'
+  refute_called 'dnf mark'
+  [ ! -e "$SAFYRE_STATE_DIR/removed-packages" ]
+}
+
+@test "missing replacements refuse before anything is asked" {
+  ready
+  stub safyre-greeter 1
+  run bash -c ". $LIB; safyre_remove_plasma asahi" <<<"y"
+  [ "$status" -eq 4 ]
+  [[ "$output" == *"Plasma stays installed until these are in place"* ]]
+  [[ "$output" == *"safyre-greeter"* ]]
+  [[ "$output" != *"[y/N]"* ]]
+  refute_called 'dnf -y -q'
+}
+
+@test "refuses from inside Plasma" {
+  ready
+  XDG_CURRENT_DESKTOP="KDE" run bash -c ". $LIB; safyre_remove_plasma asahi" <<<"y"
+  [ "$status" -eq 4 ]
+  [[ "$output" == *"Log in to Safyre first, then run install.sh again."* ]]
+  refute_called 'dnf'
+}
+
+@test "another edition has nothing to remove" {
+  INSTALLED="something"
+  run bash -c ". $LIB; safyre_remove_plasma asahi"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"not the KDE edition"* ]]
+  refute_called 'dnf'
+}
+
+@test "re-run: already removed does nothing; a returned KDE package is asked again without a second swap" {
+  INSTALLED="$BASIC"
+  run bash -c ". $LIB; safyre_remove_plasma asahi" <<<"y"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Plasma is already removed"* ]]
+  refute_called 'dnf'
+  ready
+  INSTALLED="$BASIC konsole okular $ALL_OK"
+  tx "konsole-26-1.fc45.aarch64" Remove
+  run bash -c ". $LIB; safyre_remove_plasma asahi" <<<"y"
+  [ "$status" -eq 0 ]
+  refute_called 'dnf swap'
+  assert_called 'dnf remove -y --no-autoremove konsole'
+}
+
+@test "a refused plan exits 4 and changes nothing" {
+  ready
+  tx "okular-25-1.fc45.aarch64" Remove
+  run bash -c ". $LIB; safyre_remove_plasma asahi" <<<"y"
+  [ "$status" -eq 4 ]
+  [[ "$output" == *okular* ]]
+  refute_called 'dnf swap'
+  refute_called 'dnf remove'
 }

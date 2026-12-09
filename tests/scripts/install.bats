@@ -36,7 +36,9 @@ setup() {
   stub dnf 0
   stub flatpak 0
   stub systemctl 0
-  stub rpm 0
+  # rpm reports neither Asahi identity installed, so the Plasma removal skips itself
+  stub_script rpm 'case "$*" in "-q "*) exit 1 ;; esac'
+  export XDG_CURRENT_DESKTOP=meniscus
   stub chown 0
 }
 
@@ -220,4 +222,30 @@ set_machine() { # <uname -m> <uname -r>
   [ "$status" -eq 0 ]
   grep -q 'safyre = "Plasma"' "$SAFYRE_REGREET_STATE"
   refute_called 'chown'
+}
+
+@test "install on the Mac ends with the removal step" {
+  printf '%s\n' plasma-desktop >"$SAFYRE_DATA_DIR/plasma-remove.list"
+  printf '%s\n' okular >"$SAFYRE_DATA_DIR/plasma-keep.list"
+  stub_script rpm '
+case "$*" in
+  *--qf*release-common) printf "45-0.17" ;;
+  "-q --requires safyre-session") echo meniscus ;;
+  "-q --quiet"*) exit 0 ;;
+  "-qf --quiet"*) exit 0 ;;
+esac'
+  stub_script safyre-settings 'exit 0'
+  stub safyre-greeter 0
+  stub meniscus 0 "$(printf 'Print\tshot')"
+  stub_script dnf '
+for a in "$@"; do
+  case "$a" in --store=*) mkdir -p "${a#--store=}"
+    echo "{\"rpms\":[{\"nevra\":\"plasma-desktop-6-1.fc45.aarch64\",\"action\":\"Remove\"}]}" >"${a#--store=}/transaction.json" ;; esac
+done'
+  run "$INSTALL" <<<"n"
+  echo "$output"
+  [ "$status" -eq 0 ]
+  assert_call_order 'plymouth-set-default-theme -R safyre' 'dnf -y -q --setopt=protected_packages= do'
+  refute_called 'dnf swap'
+  [[ "$output" == *"Plasma is still installed"* ]]
 }

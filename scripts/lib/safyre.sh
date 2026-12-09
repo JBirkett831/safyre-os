@@ -249,6 +249,15 @@ safyre_set_plymouth() {
   safyre_log "boot splash is now safyre"
 }
 
+# The install summary's line about Plasma.
+safyre_plasma_summary_line() {
+  if [ -s "$SAFYRE_REMOVED_LIST" ]; then
+    echo "Plasma was removed ($(wc -l <"$SAFYRE_REMOVED_LIST" | tr -d ' ') packages). uninstall.sh puts it back."
+  else
+    echo "Plasma is still installed: pick it on the login screen if you need it."
+  fi
+}
+
 safyre_install_summary() {
   SAFYRE_STEP=
   safyre_log "install finished"
@@ -263,7 +272,7 @@ Safyre is installed. What changed:
   - The boot splash is now Safyre's drop. The old one was
     $(cat "$SAFYRE_STATE_DIR/previous-plymouth" 2>/dev/null || echo unknown).
   - Your files and settings in your home folder were not touched.
-  - Plasma is still installed: pick it on the login screen if you need it.
+  - $(safyre_plasma_summary_line)
 
 Log: $SAFYRE_LOG
 
@@ -481,4 +490,88 @@ if bad:
     sys.exit(1)
 open(out, "w").write("".join(n + "\n" for n in sorted(set(removed))))
 PYEOF
+}
+
+# The last install step, on the Mac only: shows what removing Plasma takes, asks
+# y/N, then swaps the KDE identity for -basic and removes exactly that list.
+# Until the answer is y it changes nothing. Exits 4 when it must not go ahead.
+safyre_remove_plasma() {
+  local platform=$1 edition dir vr answer name
+  local remove=() keep=() to_remove=() installed
+  if [ "$platform" != asahi ]; then
+    safyre_log "Plasma removal is for the Mac only; skipped"
+    return 0
+  fi
+  edition=$(safyre_plasma_edition)
+  if [ "$edition" = other ]; then
+    safyre_log "not the KDE edition; nothing to remove"
+    return 0
+  fi
+  if [ "$edition" = basic ]; then
+    installed=$(safyre_installed_from "$SAFYRE_DATA_DIR/plasma-remove.list")
+    if [ -z "$installed" ]; then
+      echo "Plasma is already removed."
+      safyre_log "Plasma is already removed"
+      return 0
+    fi
+  fi
+  if [[ "${XDG_CURRENT_DESKTOP:-}" == *KDE* ]]; then
+    echo "Log in to Safyre first, then run install.sh again." >&2
+    exit 4
+  fi
+  installed=$(safyre_missing_replacements)
+  if [ -n "$installed" ]; then
+    echo "Plasma stays installed until these are in place:" >&2
+    while read -r name; do echo "  - $name" >&2; done <<<"$installed"
+    exit 4
+  fi
+  dir=$(mktemp -d) || exit 4
+  if ! safyre_plasma_plan "$dir"; then
+    rm -rf "$dir"
+    exit 4
+  fi
+  # Read what is needed, then drop the folder: nothing below can leave it behind.
+  while read -r name; do remove+=("$name"); done <"$dir/remove"
+  while read -r name; do keep+=("$name"); done <"$dir/keep"
+  rm -rf "$dir"
+  if [ "${#remove[@]}" -eq 0 ]; then
+    safyre_log "nothing to remove"
+    return 0
+  fi
+  echo "Removing Plasma. These ${#remove[@]} packages will be removed:"
+  printf '%s\n' "${remove[@]}" | paste -sd' ' | fold -s -w 78
+  if [ "${#keep[@]}" -gt 0 ]; then
+    echo "These stay: ${keep[*]}" | fold -s -w 78
+  fi
+  echo "The system identity changes from Fedora Asahi Remix KDE to plain Fedora Asahi Remix."
+  echo "Your home folder is not touched. uninstall.sh puts Plasma back."
+  safyre_log "Plasma removal list (${#remove[@]}): ${remove[*]}"
+  read -r -p "Remove Plasma now? [y/N] " answer || answer=
+  case "$answer" in
+    y | Y | yes) ;;
+    *)
+      safyre_log "Plasma removal declined"
+      return 0
+      ;;
+  esac
+  safyre_step remove_plasma
+  vr=$(safyre_release_vr)
+  safyre_root mkdir -p "$SAFYRE_STATE_DIR"
+  # Merge with an earlier list so a re-run never forgets what uninstall must restore.
+  { [ ! -f "$SAFYRE_REMOVED_LIST" ] || cat "$SAFYRE_REMOVED_LIST"; printf '%s\n' "${remove[@]}"; } |
+    LC_ALL=C sort -u | safyre_root tee "$SAFYRE_REMOVED_LIST" >/dev/null
+  if [ "${#keep[@]}" -gt 0 ]; then
+    safyre_root dnf mark user "${keep[@]}"
+  fi
+  if [ "$edition" = kde ]; then
+    safyre_root dnf swap -y "$SAFYRE_IDENTITY_KDE" "$SAFYRE_IDENTITY_BASIC-$vr"
+  fi
+  safyre_root dnf group remove -y --no-packages kde-desktop kde-pim
+  for name in "${remove[@]}"; do
+    [ "$name" = "$SAFYRE_IDENTITY_KDE" ] || to_remove+=("$name")
+  done
+  if [ "${#to_remove[@]}" -gt 0 ]; then
+    safyre_root dnf remove -y --no-autoremove "${to_remove[@]}"
+  fi
+  safyre_log "Plasma removed (${#remove[@]} packages)"
 }

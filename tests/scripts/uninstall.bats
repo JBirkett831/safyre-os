@@ -154,6 +154,9 @@ setup() {
   echo /usr/lib/systemd/system/plasmalogin.service >"$sys/dm"
   echo bgrt >"$sys/theme"
   export FAKE_SYS="$sys"
+  # neither Asahi identity installed: install.sh's Plasma removal skips itself
+  stub_script rpm 'case "$*" in "-q "*) exit 1 ;; esac'
+  export XDG_CURRENT_DESKTOP=meniscus
   stub_script readlink 'cat "$FAKE_SYS/dm" 2>/dev/null || exit 1'
   stub_script systemctl '
     case "$1" in

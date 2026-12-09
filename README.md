@@ -13,7 +13,8 @@ fallback session, "Safyre (Niri)".
 ## Requirements
 
 - **Apple Silicon Mac:** Fedora Asahi Remix, KDE Plasma edition, installed with
-  the official Asahi installer. Tested on a 13-inch M2 MacBook Pro.
+  the official Asahi installer. Tested on a 13-inch M2 MacBook Pro. The
+  installer ends by offering to remove Plasma (see below).
 - **PC:** Fedora (Workstation or Everything) on x86_64.
 - The Fedora release must be listed in [`scripts/supported-releases`](scripts/supported-releases)
   (currently 45).
@@ -72,11 +73,16 @@ On the login screen, **Safyre** is already selected. There is no taskbar or bar.
 Settings → Keyboard lists every shortcut. If something goes wrong with the
 drop desktop, pick **Safyre (Niri)** on the login screen instead.
 
-## Switching to Plasma
+## If the Safyre session won't start
 
-Plasma stays installed. On the login screen, open the **Session** list and pick
-Plasma. The login screen remembers your last choice. Plasma keeps its own look:
-Safyre's theme only applies inside the Safyre session.
+On the Mac, the installer's last step shows the list of Plasma packages it would
+remove and asks `[y/N]`. Nothing is removed unless you answer y, and your home
+folder is never touched. After a y, Plasma is gone and `uninstall.sh` brings it
+back. On a PC, Plasma is not removed.
+
+If the Safyre session won't start, open the **Session** list on the login screen
+and pick **Safyre (Niri)**. If the login screen itself fails, use a text login
+with **Ctrl+Alt+F2** (on a Mac keyboard: Control+Option+fn+F2).
 
 ## Uninstall
 
@@ -102,7 +108,7 @@ touches your files. Reboot afterwards.
 
 ## If something goes wrong
 
-- **The Safyre session won't start:** pick Plasma on the login screen (see above).
+- **The Safyre session won't start:** see [If the Safyre session won't start](#if-the-safyre-session-wont-start).
 - **The login screen itself fails** (black screen or a blinking cursor): switch
   to a text console with **Ctrl+Alt+F3** (on a Mac keyboard: Control+Option+fn+F3),
   log in with your user name and password, then run:
