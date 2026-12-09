@@ -1,7 +1,7 @@
 # Safyre stands on its own (step 2): design
 
 Date: 2026-12-09
-Status: draft, waiting for the owner's approval (builder check done)
+Status: approved by owner 2026-12-09
 Owner's choices so far: **Plasma is removed** from the machine (option A, not "kept
 installed but unused"); **identity = Asahi's plain `-basic` package** for now; **meniscus itself draws the login screen** (option B, not a
 separate greeter app). Calls marked **(C)** are Claude's, open to correction.
