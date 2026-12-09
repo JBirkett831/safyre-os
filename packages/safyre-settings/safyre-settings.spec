@@ -1,7 +1,7 @@
 # safyre-settings: Safyre's settings app (replaces Plasma's System Settings on
 # meniscus), built from a pinned commit. Rust libraries are bundled (see
 # fetch-sources.sh).
-%global commit 6f0dc7aa5f222b8fbb7454dd7c061e2477a2346b
+%global commit 7768af581aa6b6c7922230fa7d2a561baed6eb21
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           safyre-settings
@@ -94,6 +94,11 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-settings.deskt
 %post
 %systemd_user_post safyre-updates.timer
 
+# %%systemd_user_post only presets on a first install; enable the timer on
+# upgrade from the releases before it existed.
+%triggerpostun -- safyre-settings < 0.1.0-0.5
+systemctl --no-reload --global preset safyre-updates.timer >/dev/null 2>&1 || :
+
 %preun
 %systemd_user_preun safyre-updates.timer
 
@@ -109,7 +114,7 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-settings.deskt
 %{_userpresetdir}/80-safyre-updates.preset
 
 %changelog
-* Wed Dec 09 2026 Safyre OS contributors - 0.1.0-0.5.20261209git6f0dc7a
+* Wed Dec 09 2026 Safyre OS contributors - 0.1.0-0.5.20261209git7768af5
 - Adds Updates: a page listing system and app updates with Update now and
   Restart and update, and a once-a-day check that downloads them and says
   when they are ready. A second Settings start opens the page in the window
