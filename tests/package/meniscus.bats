@@ -13,6 +13,12 @@ setup() {
   [[ "$output" == *"--backend winit|tty"* ]]
 }
 
+@test "meniscus has the login screen mode (--greeter)" {
+  run meniscus --help
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"--greeter"* ]]
+}
+
 @test "without a GPU it fails cleanly instead of crashing" {
   # No GPU in the container: the offscreen backend must fail cleanly, not crash.
   run meniscus --backend offscreen --scene one --out /tmp/x.png

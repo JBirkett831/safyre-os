@@ -98,3 +98,9 @@ setup() {
   [ "$(rpm -qf --qf '%{NAME}' "$(command -v logger)")" = util-linux-core ]
   rpm -q --requires safyre-greeter | grep -qx util-linux-core
 }
+
+@test "safyre-greeter needs a meniscus with the login screen" {
+  run bash -c "rpm -q --requires safyre-greeter | grep '^meniscus '"
+  echo "$output"
+  [ "$output" = "meniscus >= 0.1.0-0.25" ]
+}

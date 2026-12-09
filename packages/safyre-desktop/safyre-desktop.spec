@@ -1,6 +1,6 @@
 Name:           safyre-desktop
 Version:        0.1.0
-Release:        9%{?dist}
+Release:        10%{?dist}
 Summary:        Safyre OS: everything for the Safyre desktop in one package
 
 License:        MIT
@@ -42,6 +42,9 @@ install.sh, which also switches the login screen and boot splash.
 %license LICENSE
 
 %changelog
+* Wed Dec 09 2026 Safyre OS contributors - 0.1.0-10
+- Rebuilt in step with safyre-greeter (meniscus login screen).
+
 * Wed Dec 09 2026 Safyre OS contributors - 0.1.0-9
 - Rebuilt in step with safyre-session 0.1.0-9 (Touch Bar screenshot button).
 

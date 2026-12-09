@@ -94,7 +94,7 @@ poll_line() {
 
 # One meniscus run. Sets result to: started, noready, early or crash.
 run_meniscus() {
-  local fifo ticks start=$SECONDS
+  local fifo ticks gone start=$SECONDS
   dir=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/safyre-greeter.XXXXXX") || { result=early; return; }
   ready=0 started=0 partial=
   fifo=$dir/ready
@@ -104,7 +104,11 @@ run_meniscus() {
   pid=$!
   while :; do
     poll_line
+    # Check once per pass: if it exits between two checks, a "started" still in
+    # the FIFO would be missed and a good login counted as a crash.
+    gone=0
     if ! alive; then
+      gone=1
       while poll_line; do :; done
     fi
     if [ "$started" -eq 1 ]; then
@@ -117,7 +121,7 @@ run_meniscus() {
       result=started
       return
     fi
-    if ! alive; then
+    if [ "$gone" -eq 1 ]; then
       wait "$pid" 2>/dev/null
       if [ "$ready" -eq 1 ]; then result=crash; else result=early; fi
       return

@@ -18,6 +18,8 @@ setup() {
   export SAFYRE_DATA_DIR="$BATS_TEST_TMPDIR/data"
   export SAFYRE_REGREET_STATE="$BATS_TEST_TMPDIR/regreet/state.toml"
   mkdir -p "${SAFYRE_REGREET_STATE%/*}"
+  export SAFYRE_GREETER_STATE="$BATS_TEST_TMPDIR/safyre-greeter/state.toml"
+  mkdir -p "${SAFYRE_GREETER_STATE%/*}"
   export HOME="$BATS_TEST_TMPDIR/home"
   mkdir -p "$SAFYRE_STATE_DIR" "$SAFYRE_REPO_DIR" "$SAFYRE_DATA_DIR" "$HOME/.config"
   echo marker >"$HOME/.config/marker"
@@ -68,6 +70,13 @@ setup() {
   run "$UNINSTALL"
   [ "$status" -eq 0 ]
   [ ! -e "$SAFYRE_REGREET_STATE" ]
+}
+
+@test "removes the meniscus login screen's memory" {
+  echo 'user = "safyre"' >"$SAFYRE_GREETER_STATE"
+  run "$UNINSTALL"
+  [ "$status" -eq 0 ]
+  [ ! -e "$SAFYRE_GREETER_STATE" ]
 }
 
 # Review Focus 2

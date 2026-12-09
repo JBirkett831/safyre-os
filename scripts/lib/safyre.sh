@@ -13,6 +13,7 @@
 #   SAFYRE_DATA_DIR    folder with supported-releases and flatpaks.list
 #   SAFYRE_REPO_DIR    where dnf repo files go         (/etc/yum.repos.d)
 #   SAFYRE_REGREET_STATE  the login screen's memory    (/var/lib/regreet/state.toml)
+#   SAFYRE_GREETER_STATE  meniscus login screen memory (/var/lib/safyre-greeter/state.toml)
 
 SAFYRE_LIB_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
@@ -24,6 +25,7 @@ SAFYRE_SUDO=${SAFYRE_SUDO-sudo}
 : "${SAFYRE_DATA_DIR:=$(cd "$SAFYRE_LIB_DIR/.." && pwd)}"
 : "${SAFYRE_REPO_DIR:=/etc/yum.repos.d}"
 : "${SAFYRE_REGREET_STATE:=/var/lib/regreet/state.toml}"
+: "${SAFYRE_GREETER_STATE:=/var/lib/safyre-greeter/state.toml}"
 
 SAFYRE_DM_LINK=/etc/systemd/system/display-manager.service
 SAFYRE_FLATHUB_URL=https://dl.flathub.org/repo/flathub.flatpakrepo
@@ -353,6 +355,7 @@ EOF2
 # splash). Done last, so a failed uninstall can be run again.
 safyre_remove_state() {
   safyre_root rm -f "$SAFYRE_REGREET_STATE"
+  safyre_root rm -f "$SAFYRE_GREETER_STATE"
   safyre_root rm -f "$SAFYRE_STATE_DIR/previous-dm" "$SAFYRE_STATE_DIR/previous-plymouth"
   if [ -d "$SAFYRE_STATE_DIR" ]; then
     safyre_root rmdir "$SAFYRE_STATE_DIR"

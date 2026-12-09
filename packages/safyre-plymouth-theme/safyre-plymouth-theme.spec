@@ -1,6 +1,6 @@
 Name:           safyre-plymouth-theme
 Version:        0.1.0
-Release:        9%{?dist}
+Release:        10%{?dist}
 Summary:        Safyre boot splash: a water drop that ripples
 
 # The theme script and descriptor are MIT; the images are CC BY-SA 4.0.
@@ -42,6 +42,9 @@ install -pm 0644 drop.png ring.png bead.png %{buildroot}%{themedir}/
 %{themedir}/
 
 %changelog
+* Wed Dec 09 2026 Safyre OS contributors - 0.1.0-10
+- Rebuilt in step with safyre-greeter (meniscus login screen).
+
 * Wed Dec 09 2026 Safyre OS contributors - 0.1.0-9
 - Rebuilt in step with safyre-session 0.1.0-9 (Touch Bar screenshot button).
 

@@ -56,7 +56,8 @@ runs() { wc -l <"$COUNT" | tr -d ' '; }
   run "$WRAPPER"
   [ "$status" -eq 0 ]
   [ $((SECONDS - start)) -lt 8 ]
-  ! pgrep -f "$STUB_BIN/meniscus"
+  run pgrep -f "$STUB_BIN/meniscus"
+  [ "$status" -ne 0 ]
   assert_called "$REGREET_LINE"
   assert_called "logger -t safyre-greeter"
 }
@@ -107,7 +108,8 @@ echo ready >"$f"; echo started >"$f"; exit 0'
   [ "$status" -eq 0 ]
   [ $((SECONDS - start)) -lt 6 ]
   refute_called dbus-run-session
-  ! pgrep -f "$STUB_BIN/meniscus"
+  run pgrep -f "$STUB_BIN/meniscus"
+  [ "$status" -ne 0 ]
 }
 
 @test "the marker file forces ReGreet without starting meniscus" {
@@ -136,7 +138,8 @@ echo ready >"$f"; echo started >"$f"; exit 0'
     pgrep -f "$STUB_BIN/meniscus" >/dev/null || break
     sleep 0.2
   done
-  ! pgrep -f "$STUB_BIN/meniscus"
+  run pgrep -f "$STUB_BIN/meniscus"
+  [ "$status" -ne 0 ]
   wait "$pid"
   refute_called dbus-run-session
 }

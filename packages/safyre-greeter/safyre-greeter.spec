@@ -1,7 +1,7 @@
 Name:           safyre-greeter
 Version:        0.1.0
-Release:        9%{?dist}
-Summary:        Safyre login screen (greetd + ReGreet, themed)
+Release:        10%{?dist}
+Summary:        Safyre login screen (meniscus, with ReGreet as fallback)
 
 License:        MIT
 URL:            https://github.com/JBirkett831/safyre-os
@@ -10,6 +10,9 @@ Source0:        %{name}-%{version}.tar.gz
 BuildArch:      noarch
 BuildRequires:  systemd-rpm-macros
 Requires:       greetd
+# The login screen itself (meniscus --greeter).
+Requires:       meniscus >= 0.1.0-0.25
+# ReGreet and cage are the fallback login screen.
 Requires:       regreet
 # dbus-run-session, which the greeter command uses.
 Requires:       dbus-daemon
@@ -23,9 +26,12 @@ Requires:       safyre-branding = %{version}-%{release}
 Requires:       safyre-theme = %{version}-%{release}
 
 %description
-Safyre's login screen: greetd runs ReGreet full screen (inside cage), styled
-in black, white and grey with a water-drop password field. Every installed
-session, Plasma included, can be picked; Safyre's install.sh preselects Safyre.
+Safyre's login screen: greetd runs safyre-greeter, which shows meniscus's
+login screen (one drop with your name and a bead password field, the clock
+above, sessions bottom-left, sleep / restart / shut down bottom-right). If
+meniscus is missing, never shows its first frame or keeps crashing, it starts
+ReGreet full screen (inside cage) instead, styled in black, white and grey.
+Every installed session, Plasma included, can be picked.
 
 Fedora's /etc/greetd/config.toml is not changed: a systemd drop-in starts
 greetd with Safyre's own settings file instead. Installing this package does
@@ -80,6 +86,11 @@ if [ -d /run/systemd/system ]; then systemctl daemon-reload || :; fi
 %{_unitdir}/greetd.service.d/safyre.conf
 
 %changelog
+* Wed Dec 09 2026 Safyre OS contributors - 0.1.0-10
+- Rebuilt in step with safyre-greeter (meniscus login screen).
+- Needs meniscus with the login screen mode (--greeter).
+- The wrapper no longer mistakes a quick exit after "started" for a crash.
+
 * Wed Dec 09 2026 Safyre OS contributors - 0.1.0-9
 - Rebuilt in step with safyre-session 0.1.0-9 (Touch Bar screenshot button).
 - The fallback wrapper for the coming meniscus login screen (not used yet).

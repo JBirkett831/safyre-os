@@ -1,6 +1,6 @@
 Name:           safyre-theme
 Version:        0.1.0
-Release:        9%{?dist}
+Release:        10%{?dist}
 Summary:        Monochrome GTK, Qt, cursor and font settings for the Safyre session
 
 License:        MIT
@@ -60,6 +60,9 @@ dconf update || :
 %ghost %{_sysconfdir}/dconf/db/safyre
 
 %changelog
+* Wed Dec 09 2026 Safyre OS contributors - 0.1.0-10
+- Rebuilt in step with safyre-greeter (meniscus login screen).
+
 * Wed Dec 09 2026 Safyre OS contributors - 0.1.0-9
 - Rebuilt in step with safyre-session 0.1.0-9 (Touch Bar screenshot button).
 

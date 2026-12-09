@@ -10,8 +10,8 @@
 # Usage: fetch-sources.sh <output-dir>
 set -euo pipefail
 
-commit=af719744042fc91503b3089c60348a7f333d5f61
-sha256=57a69b602c3205a4aac30fb3772491d69e7435902c25d5bfb3c9b4ac535017d1
+commit=7be1720a84cacfff9893a9639a2e3213a4c01f7d
+sha256=3919b0268326388d9867324bd2ab410a13e935139777bd51fa1c45ff9db1a7fc
 out=${1:?usage: fetch-sources.sh <output-dir>}
 tarball="$out/meniscus-$commit.tar.gz"
 vendor="$out/meniscus-$commit-vendor.tar.xz"

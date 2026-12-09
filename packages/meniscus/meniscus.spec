@@ -1,11 +1,11 @@
 # meniscus: Safyre's own Wayland compositor (the drop desktop), built from a
 # pinned commit. Rust libraries are bundled (see fetch-sources.sh).
-%global commit af719744042fc91503b3089c60348a7f333d5f61
+%global commit 7be1720a84cacfff9893a9639a2e3213a4c01f7d
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           meniscus
 Version:        0.1.0
-Release:        0.24.20261209git%{shortcommit}%{?dist}
+Release:        0.25.20261209git%{shortcommit}%{?dist}
 Summary:        The drop desktop: Safyre's Wayland compositor
 
 # meniscus itself is MIT. The rest comes from the bundled Rust libraries
@@ -63,6 +63,11 @@ install -Dpm 0755 target/rpm/meniscus %{buildroot}%{_bindir}/meniscus
 %{_bindir}/meniscus
 
 %changelog
+* Wed Dec 09 2026 Safyre OS contributors - 0.1.0-0.25.20261209git7be1720
+- A login screen mode (--greeter) run by greetd: one drop with your name and a
+  bead password field, the clock above, sessions bottom-left, sleep / restart /
+  shut down bottom-right.
+
 * Wed Dec 09 2026 Safyre OS contributors - 0.1.0-0.24.20261209gitaf71974
 - Print saves a screenshot of the screen under the pointer, Alt+Print one of the
   focused drop (Super+Shift+3 / Super+Shift+4 on a Mac keyboard), in
