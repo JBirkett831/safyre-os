@@ -80,3 +80,12 @@ setup() {
   grep -q '^chooser_cmd=fuzzel --dmenu ' "$conf"
   rpm -q --requires safyre-session | grep -qx fuzzel
 }
+
+@test "saved passwords work: gnome-keyring is installed and greetd's login unlocks it" {
+  rpm -q --requires safyre-session | grep -qx gnome-keyring
+  rpm -q --requires safyre-session | grep -qx gnome-keyring-pam
+  [ -f /usr/lib64/security/pam_gnome_keyring.so ] || [ -f /usr/lib/security/pam_gnome_keyring.so ]
+  grep -Eq '^-?auth +optional +pam_gnome_keyring\.so' /usr/lib/pam.d/greetd
+  grep -Eq '^-?session +optional +pam_gnome_keyring\.so +auto_start' /usr/lib/pam.d/greetd
+  [ -f /usr/share/dbus-1/services/org.freedesktop.secrets.service ]
+}

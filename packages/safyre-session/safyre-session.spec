@@ -1,6 +1,6 @@
 Name:           safyre-session
 Version:        0.1.0
-Release:        6%{?dist}
+Release:        7%{?dist}
 Summary:        The Safyre desktop sessions (meniscus, and niri as fallback)
 
 License:        MIT
@@ -30,6 +30,10 @@ Requires:       swayidle
 Requires:       xdg-desktop-portal-wlr
 # meniscus-portals.conf: everything but FileChooser and screen capture.
 Requires:       xdg-desktop-portal-gtk
+# Saved passwords (Secret Service), unlocked by the login password through
+# greetd's PAM file.
+Requires:       gnome-keyring
+Requires:       gnome-keyring-pam
 Requires:       safyre-theme = %{version}-%{release}
 Requires:       safyre-branding = %{version}-%{release}
 # %%post renames the login screen's remembered session.
@@ -103,6 +107,9 @@ fi
 %config(noreplace) %{_sysconfdir}/tiny-dfr/config.toml
 
 %changelog
+* Wed Dec 09 2026 Safyre OS contributors - 0.1.0-7
+- Apps can save passwords: gnome-keyring, unlocked when you log in.
+
 * Wed Dec 09 2026 Safyre OS contributors - 0.1.0-6
 - "Safyre" now runs meniscus, the drop desktop (it passed a day's use on
   the Mac). The niri session is kept as "Safyre (Niri)"; the
