@@ -70,6 +70,13 @@ runs() { wc -l <"$COUNT" | tr -d ' '; }
   assert_called "$REGREET_LINE"
 }
 
+@test "the fallback keeps stderr (greetd sends it to the journal)" {
+  stub_script meniscus "$PRELUDE"'exit 2'
+  stub_script dbus-run-session 'echo FALLBACK-STDERR >&2'
+  run "$WRAPPER"
+  [[ "$output" == *FALLBACK-STDERR* ]]
+}
+
 @test "meniscus not installed: ReGreet" {
   export SAFYRE_GREETER_MENISCUS=/nonexistent/meniscus
   run "$WRAPPER"

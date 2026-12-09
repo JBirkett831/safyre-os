@@ -39,10 +39,13 @@ if [ "${1:-}" = "--check" ]; then
 fi
 
 dir=
+ready=0
+started=0
+partial=
 pid=
 
 cleanup() {
-  exec 4<&- 2>/dev/null
+  exec 4<&-
   [ -n "$dir" ] && rm -rf "$dir"
   dir=
 }
@@ -75,23 +78,34 @@ on_signal() {
 }
 trap on_signal TERM INT HUP
 
+# poll_line: read one line from fd 4 (waits up to 0.2 s) and note ready/started.
+# A read that times out in the middle of a line keeps the part it got, in
+# $partial, so a slow reader never loses half a word. Returns 1 if no full line.
+poll_line() {
+  local chunk
+  if IFS= read -r -t 0.2 -u 4 chunk; then
+    case $partial$chunk in ready) ready=1 ;; started) started=1 ;; esac
+    partial=
+    return 0
+  fi
+  partial=$partial$chunk
+  return 1
+}
+
 # One meniscus run. Sets result to: started, noready, early or crash.
 run_meniscus() {
-  local fifo line ready=0 started=0 start=$SECONDS ticks
+  local fifo ticks start=$SECONDS
   dir=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/safyre-greeter.XXXXXX") || { result=early; return; }
+  ready=0 started=0 partial=
   fifo=$dir/ready
   mkfifo "$fifo" || { result=early; return; }
   exec 4<>"$fifo"
   XDG_STATE_HOME=/var/log/safyre-greeter "$MENISCUS" --backend tty --greeter --ready "$fifo" &
   pid=$!
   while :; do
-    if read -r -t 0.2 -u 4 line; then
-      case $line in ready) ready=1 ;; started) started=1 ;; esac
-    fi
+    poll_line
     if ! alive; then
-      while read -r -t 0.2 -u 4 line; do
-        case $line in ready) ready=1 ;; started) started=1 ;; esac
-      done
+      while poll_line; do :; done
     fi
     if [ "$started" -eq 1 ]; then
       ticks=$((STOP_GRACE * 10))
