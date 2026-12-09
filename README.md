@@ -4,9 +4,11 @@ Safyre is a Linux-based OS built on Fedora. Fedora provides the kernel and the
 base system. Safyre adds its own name, look, desktop session, login screen,
 boot splash and default apps, in black, white and grey with a water-drop motif.
 
-This is phase 1: a real, everyday system with a placeholder desktop (stock
-[niri](https://github.com/YaLTeR/niri) with Safyre's settings). Later phases
-replace the placeholder with Safyre's own drop desktop and apps.
+The desktop is Safyre's own compositor, [meniscus](https://github.com/JBirkett831/meniscus):
+open apps are water drops, put-away apps are beads, and the app ring sits in
+the bottom-left corner. The earlier desktop (stock
+[niri](https://github.com/YaLTeR/niri) with Safyre's settings) stays as a
+fallback session, "Safyre (Niri)".
 
 ## Requirements
 
@@ -54,15 +56,21 @@ script stops there, and the log says which step it was.
 ## Using Safyre
 
 On the login screen, **Safyre** is already selected. There is no taskbar or bar.
-"Mod" is the Command (⌘) key on a Mac, the Windows key on a PC.
+"Super" is the Command (⌘) key on a Mac, the Windows key on a PC.
 
 | Keys | What it does |
 |---|---|
-| Mod+Space | open an app (launcher) |
-| Mod+Return | open a terminal (kitty) |
-| Mod+Q | close the window |
-| Mod+Shift+E | log out |
-| Mod+Shift+/ | show every shortcut |
+| Super+Space | open or close the app ring |
+| Super+Enter | open a terminal |
+| Super+, | open Settings |
+| Super+Q | close the drop |
+| Super+F | spread the drop into a puddle, or back |
+| Super+M | put the drop away as a bead |
+| Super+Shift+T | open the last closed app again |
+| Super+Shift+E | log out |
+
+Settings → Keyboard lists every shortcut. If something goes wrong with the
+drop desktop, pick **Safyre (Niri)** on the login screen instead.
 
 ## Switching to Plasma
 

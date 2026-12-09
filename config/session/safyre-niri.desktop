@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Safyre (Niri)
+Comment=The Safyre look on the niri compositor (fallback)
+Exec=/usr/bin/safyre-session --niri
+Type=Application
+DesktopNames=niri

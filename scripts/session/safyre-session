@@ -1,31 +1,31 @@
 #!/usr/bin/env bash
 # safyre-session: starts the Safyre desktop. The login screen runs this when you
-# pick "Safyre".
+# pick "Safyre" (meniscus, the drop desktop) or "Safyre (Niri)" (--niri).
 #
 # What it does, in order:
 #   1. Reads the Safyre theme settings (session.env) and sets them for this
 #      session only. Plasma and other sessions never see them.
-#   2. Points niri at Safyre's config file (NIRI_CONFIG).
+#   2. With --niri, points niri at Safyre's config file (NIRI_CONFIG).
 #   3. Tells the systemd user manager and D-Bus about exactly those settings, so
-#      apps started by them (not only by niri) get the Safyre look too.
-#   4. Runs niri (through niri-session) and waits until you log out.
+#      apps started by them (not only by the compositor) get the Safyre look too.
+#   4. Runs meniscus on the screen (or niri through niri-session) and waits
+#      until you log out.
 #   5. Removes those settings from systemd and D-Bus again, so a later Plasma
 #      login in the same user session starts clean.
 #
-# With --meniscus it runs Safyre's own compositor, meniscus, on the screen
-# instead of niri (the "Safyre (meniscus preview)" session). meniscus starts
-# its own helpers (notifications, idle lock, X11 apps), so niri's config is
-# not exported then.
+# meniscus starts its own helpers (notifications, idle lock, X11 apps), so
+# niri's config is only exported with --niri. --meniscus is still accepted
+# (the old "meniscus preview" session used it) and means the default.
 #
 # SAFYRE_SESSION_ENV can point at another env file (used by the tests).
 set -uo pipefail
 
-compositor=niri
+compositor=meniscus
 case "${1-}" in
-  '') ;;
-  --meniscus) compositor=meniscus ;;
+  '' | --meniscus) ;;
+  --niri) compositor=niri ;;
   *)
-    echo "safyre-session: unknown option $1 (only --meniscus)" >&2
+    echo "safyre-session: unknown option $1 (only --niri)" >&2
     exit 2
     ;;
 esac

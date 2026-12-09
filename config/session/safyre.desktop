@@ -1,6 +1,6 @@
 [Desktop Entry]
 Name=Safyre
-Comment=The Safyre desktop
+Comment=The Safyre drop desktop
 Exec=/usr/bin/safyre-session
 Type=Application
-DesktopNames=niri
+DesktopNames=meniscus

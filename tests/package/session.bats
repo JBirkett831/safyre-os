@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# safyre-session: the Safyre wayland session (stock niri, Safyre config).
+# safyre-session: the Safyre wayland sessions (meniscus, and niri as fallback).
 
 setup() {
   load ../helpers/package
@@ -24,7 +24,7 @@ setup() {
   [ -z "$output" ]
   grep -qx 'Name=Safyre' /usr/share/wayland-sessions/safyre.desktop
   grep -qx 'Exec=/usr/bin/safyre-session' /usr/share/wayland-sessions/safyre.desktop
-  grep -qx 'DesktopNames=niri' /usr/share/wayland-sessions/safyre.desktop
+  grep -qx 'DesktopNames=meniscus' /usr/share/wayland-sessions/safyre.desktop
 }
 
 @test "no bar spawned" {
@@ -51,12 +51,13 @@ setup() {
   assert_only_owned_by safyre-session
 }
 
-@test "the meniscus preview session is offered, and Safyre is still niri" {
-  run bash -c "desktop-file-validate /usr/share/wayland-sessions/safyre-meniscus.desktop 2>&1 | grep -v 'key \"DesktopNames\"'"
+@test "Safyre (Niri) is offered as the fallback, and the preview session is gone" {
+  run bash -c "desktop-file-validate /usr/share/wayland-sessions/safyre-niri.desktop 2>&1 | grep -v 'key \"DesktopNames\"'"
   [ -z "$output" ]
-  grep -qx 'Name=Safyre (meniscus preview)' /usr/share/wayland-sessions/safyre-meniscus.desktop
-  grep -qx 'Exec=/usr/bin/safyre-session --meniscus' /usr/share/wayland-sessions/safyre-meniscus.desktop
-  grep -qx 'Exec=/usr/bin/safyre-session' /usr/share/wayland-sessions/safyre.desktop
+  grep -qx 'Name=Safyre (Niri)' /usr/share/wayland-sessions/safyre-niri.desktop
+  grep -qx 'Exec=/usr/bin/safyre-session --niri' /usr/share/wayland-sessions/safyre-niri.desktop
+  grep -qx 'DesktopNames=niri' /usr/share/wayland-sessions/safyre-niri.desktop
+  [ ! -e /usr/share/wayland-sessions/safyre-meniscus.desktop ]
 }
 
 @test "the Touch Bar shows the media buttons by default" {
