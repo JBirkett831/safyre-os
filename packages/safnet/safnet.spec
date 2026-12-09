@@ -1,11 +1,11 @@
 # safnet: Safyre's private web browser, built from a pinned commit. Rust
 # libraries are bundled (see fetch-sources.sh).
-%global commit 570e41c414ac4f3c9a620e2cc9e5a740635b6dcc
+%global commit 03c6e8d989d014cf230175df10d6304a98c70370
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           safnet
 Version:        0.1.0
-Release:        0.3.20261209git%{shortcommit}%{?dist}
+Release:        0.4.20261209git%{shortcommit}%{?dist}
 Summary:        Safyre's private web browser
 
 # safnet itself is MIT. The rest comes from the bundled Rust libraries
@@ -67,6 +67,11 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safnet.desktop
 %{_datadir}/icons/hicolor/scalable/apps/safnet.svg
 
 %changelog
+* Wed Dec 09 2026 Safyre OS contributors - 0.1.0-0.4.20261209git03c6e8d
+- Ctrl+H hides the bar too, so only the page shows.
+- The dot by the bar shows on every page (Search engine… from a new tab).
+- No flash when a new tab opens: a stand-in page fades out once it has drawn.
+
 * Wed Dec 09 2026 Safyre OS contributors - 0.1.0-0.3.20261209git570e41c
 - SafNet search: its own drop-styled results page (Pages, Images, Videos),
   run on the local safnet-search service; now the default search.
