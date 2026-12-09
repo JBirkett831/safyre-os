@@ -14,6 +14,10 @@ Requires:       regreet
 # dbus-run-session, which the greeter command uses.
 Requires:       dbus-daemon
 Requires:       cage
+# logger, which the fallback wrapper uses to say why it started ReGreet.
+Requires:       util-linux-core
+Requires(post): policycoreutils
+Requires(postun): policycoreutils
 Requires:       safyre-session = %{version}-%{release}
 Requires:       safyre-branding = %{version}-%{release}
 Requires:       safyre-theme = %{version}-%{release}
@@ -38,16 +42,37 @@ install -Dpm 0644 config/greeter/greetd-config.toml %{buildroot}%{_datadir}/safy
 install -Dpm 0644 config/greeter/regreet.toml %{buildroot}%{_datadir}/safyre/regreet/regreet.toml
 install -Dpm 0644 config/greeter/regreet.css %{buildroot}%{_datadir}/safyre/regreet/regreet.css
 install -Dpm 0644 config/greeter/greetd-safyre.conf %{buildroot}%{_unitdir}/greetd.service.d/safyre.conf
+install -Dpm 0755 scripts/session/safyre-greeter %{buildroot}%{_bindir}/safyre-greeter
+install -Dpm 0644 config/greeter/safyre-greeter-tmpfiles.conf %{buildroot}%{_tmpfilesdir}/safyre-greeter.conf
+install -Dpm 0644 config/greeter/safyre-greeter.cil %{buildroot}%{_datadir}/selinux/packages/targeted/safyre-greeter.cil
+install -d %{buildroot}%{_sysconfdir}/safyre %{buildroot}%{_localstatedir}/lib/safyre-greeter %{buildroot}%{_localstatedir}/log/safyre-greeter
 
 %post
+# Install the label rules first, so the folders are created with them.
+if [ -x %{_sbindir}/semodule ]; then
+  %{_sbindir}/semodule -n -X 200 -i %{_datadir}/selinux/packages/targeted/safyre-greeter.cil || :
+  if %{_sbindir}/selinuxenabled; then %{_sbindir}/load_policy || :; fi
+fi
+%tmpfiles_create %{_tmpfilesdir}/safyre-greeter.conf
+%{_sbindir}/restorecon -R %{_localstatedir}/lib/safyre-greeter %{_localstatedir}/log/safyre-greeter || :
 # Make systemd notice the new drop-in. It only matters if greetd is in use.
 if [ -d /run/systemd/system ]; then systemctl daemon-reload || :; fi
 
 %postun
+if [ "$1" -eq 0 ] && [ -x %{_sbindir}/semodule ]; then
+  %{_sbindir}/semodule -n -X 200 -r safyre-greeter || :
+  if %{_sbindir}/selinuxenabled; then %{_sbindir}/load_policy || :; fi
+fi
 if [ -d /run/systemd/system ]; then systemctl daemon-reload || :; fi
 
 %files
 %license LICENSE
+%{_bindir}/safyre-greeter
+%{_tmpfilesdir}/safyre-greeter.conf
+%{_datadir}/selinux/packages/targeted/safyre-greeter.cil
+%dir %{_sysconfdir}/safyre
+%dir %attr(0750, greetd, greetd) %{_localstatedir}/lib/safyre-greeter
+%dir %attr(0750, greetd, greetd) %{_localstatedir}/log/safyre-greeter
 %dir %{_datadir}/safyre
 %{_datadir}/safyre/greetd/
 %{_datadir}/safyre/regreet/
@@ -57,6 +82,7 @@ if [ -d /run/systemd/system ]; then systemctl daemon-reload || :; fi
 %changelog
 * Wed Dec 09 2026 Safyre OS contributors - 0.1.0-9
 - Rebuilt in step with safyre-session 0.1.0-9 (Touch Bar screenshot button).
+- The fallback wrapper for the coming meniscus login screen (not used yet).
 
 * Wed Dec 09 2026 Safyre OS contributors - 0.1.0-8
 - Rebuilt in step with safyre-session 0.1.0-8 (Safyre password prompt).

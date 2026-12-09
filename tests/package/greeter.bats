@@ -70,3 +70,31 @@ setup() {
 @test "no file owned by another package" {
   assert_only_owned_by safyre-greeter
 }
+
+@test "safyre-greeter wrapper is installed and the ReGreet fallback is ready" {
+  [ -x /usr/bin/safyre-greeter ]
+  run safyre-greeter --check
+  echo "$output"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"ReGreet fallback ready"* ]]
+}
+
+@test "safyre-greeter's state and log folders belong to greetd, mode 750" {
+  for d in /var/lib/safyre-greeter /var/log/safyre-greeter; do
+    [ "$(stat -c '%U:%G %a' "$d")" = "greetd:greetd 750" ]
+  done
+}
+
+@test "safyre-greeter SELinux labels are loaded" {
+  run bash -c 'semodule -l | grep -qx safyre-greeter'
+  [ "$status" -eq 0 ]
+  run matchpathcon -n /var/lib/safyre-greeter/state.toml
+  [[ "$output" == *":xdm_var_lib_t:"* ]]
+  run matchpathcon -n /var/log/safyre-greeter/meniscus/meniscus.log
+  [[ "$output" == *":xdm_log_t:"* ]]
+}
+
+@test "logger comes from util-linux-core" {
+  [ "$(rpm -qf --qf '%{NAME}' "$(command -v logger)")" = util-linux-core ]
+  rpm -q --requires safyre-greeter | grep -qx util-linux-core
+}

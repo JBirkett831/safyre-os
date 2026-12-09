@@ -1,0 +1,144 @@
+#!/usr/bin/env bash
+# safyre-greeter: the login screen greetd runs.
+#
+# It starts meniscus (Safyre's compositor) as the login screen. If meniscus is
+# missing, never shows its first frame, or keeps crashing, it starts today's
+# ReGreet login screen instead, so the owner can always log in.
+#
+# To force ReGreet:   sudo touch /etc/safyre/greeter-use-regreet
+# To check ReGreet is ready to take over:   safyre-greeter --check
+#
+# Rules: meniscus writes "ready" to a FIFO when it is on screen and "started"
+# once greetd has started the session. No "ready" in time, or an exit before
+# it: ReGreet. A crash after "ready": try again once; a second crash within the
+# retry window: ReGreet. "started": wait for meniscus to exit, then exit 0.
+# The SAFYRE_GREETER_* variables exist for the tests.
+set -u
+
+MENISCUS=${SAFYRE_GREETER_MENISCUS:-meniscus}
+READY_TIMEOUT=${SAFYRE_GREETER_READY_TIMEOUT:-20}
+RETRY_WINDOW=${SAFYRE_GREETER_RETRY_WINDOW:-60}
+STOP_GRACE=${SAFYRE_GREETER_STOP_GRACE:-5}
+USE_REGREET=${SAFYRE_GREETER_USE_REGREET:-/etc/safyre/greeter-use-regreet}
+REGREET_DIR=${SAFYRE_GREETER_REGREET_DIR:-/usr/share/safyre/regreet}
+
+if [ "${1:-}" = "--check" ]; then
+  missing=
+  for c in dbus-run-session cage regreet; do
+    command -v "$c" >/dev/null 2>&1 || missing="$missing $c"
+  done
+  for f in regreet.toml regreet.css; do
+    [ -r "$REGREET_DIR/$f" ] || missing="$missing $REGREET_DIR/$f"
+  done
+  if [ -n "$missing" ]; then
+    echo "ReGreet fallback missing:$missing"
+    exit 1
+  fi
+  echo "ReGreet fallback ready"
+  exit 0
+fi
+
+dir=
+pid=
+
+cleanup() {
+  exec 4<&- 2>/dev/null
+  [ -n "$dir" ] && rm -rf "$dir"
+  dir=
+}
+
+fallback() {
+  cleanup
+  logger -t safyre-greeter "$1; starting ReGreet"
+  exec dbus-run-session cage -s -mlast -d -- regreet --config "$REGREET_DIR/regreet.toml" --style "$REGREET_DIR/regreet.css"
+}
+
+alive() { kill -0 "$pid" 2>/dev/null; }
+
+# stop_child <seconds>: TERM, wait that long for it to exit, then KILL.
+stop_child() {
+  local ticks=$(($1 * 10))
+  alive || return 0
+  kill -TERM "$pid" 2>/dev/null
+  while alive && [ "$ticks" -gt 0 ]; do
+    sleep 0.1
+    ticks=$((ticks - 1))
+  done
+  if alive; then kill -KILL "$pid" 2>/dev/null; fi
+  wait "$pid" 2>/dev/null
+}
+
+on_signal() {
+  [ -n "$pid" ] && stop_child "$STOP_GRACE"
+  cleanup
+  exit 0
+}
+trap on_signal TERM INT HUP
+
+# One meniscus run. Sets result to: started, noready, early or crash.
+run_meniscus() {
+  local fifo line ready=0 started=0 start=$SECONDS ticks
+  dir=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/safyre-greeter.XXXXXX") || { result=early; return; }
+  fifo=$dir/ready
+  mkfifo "$fifo" || { result=early; return; }
+  exec 4<>"$fifo"
+  XDG_STATE_HOME=/var/log/safyre-greeter "$MENISCUS" --backend tty --greeter --ready "$fifo" &
+  pid=$!
+  while :; do
+    if read -r -t 0.2 -u 4 line; then
+      case $line in ready) ready=1 ;; started) started=1 ;; esac
+    fi
+    if ! alive; then
+      while read -r -t 0.2 -u 4 line; do
+        case $line in ready) ready=1 ;; started) started=1 ;; esac
+      done
+    fi
+    if [ "$started" -eq 1 ]; then
+      ticks=$((STOP_GRACE * 10))
+      while alive && [ "$ticks" -gt 0 ]; do
+        sleep 0.1
+        ticks=$((ticks - 1))
+      done
+      stop_child 0
+      result=started
+      return
+    fi
+    if ! alive; then
+      wait "$pid" 2>/dev/null
+      if [ "$ready" -eq 1 ]; then result=crash; else result=early; fi
+      return
+    fi
+    if [ "$ready" -eq 0 ] && [ $((SECONDS - start)) -ge "$READY_TIMEOUT" ]; then
+      stop_child 2
+      result=noready
+      return
+    fi
+  done
+}
+
+if [ -e "$USE_REGREET" ]; then
+  fallback "$USE_REGREET exists"
+fi
+
+last_fail=
+while :; do
+  result=
+  run_meniscus
+  pid=
+  case $result in
+    started)
+      cleanup
+      exit 0
+      ;;
+    noready) fallback "meniscus was not ready in ${READY_TIMEOUT}s" ;;
+    early) fallback "meniscus exited before it was ready" ;;
+    crash)
+      now=$SECONDS
+      if [ -n "$last_fail" ] && [ $((now - last_fail)) -lt "$RETRY_WINDOW" ]; then
+        fallback "meniscus crashed twice"
+      fi
+      last_fail=$now
+      cleanup
+      ;;
+  esac
+done

@@ -1,0 +1,6 @@
+; SELinux labels for the Safyre login screen's folders. greetd runs the greeter
+; in the login screen domain (xdm_t), which may only read plain var_lib_t/var_log_t
+; files. Labeling these folders like other login screens' state and logs lets
+; meniscus (as the login screen) save the last-used user and write its log.
+(filecon "/var/lib/safyre-greeter(/.*)?" any (system_u object_r xdm_var_lib_t ((s0) (s0))))
+(filecon "/var/log/safyre-greeter(/.*)?" any (system_u object_r xdm_log_t ((s0) (s0))))
