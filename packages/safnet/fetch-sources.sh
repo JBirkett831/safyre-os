@@ -13,9 +13,9 @@
 # Usage: fetch-sources.sh <output-dir>
 set -euo pipefail
 
-commit=4f3a73a52be47bf9b10e726999b57fb34192461b
-# Filled in once the safnet repo is published and the tarball can be checksummed.
-sha256=TO-FILL-AT-PUBLISH
+commit=206939dcd97c6f41c7e55c0a37c792c7a4c42051
+# Checksum of the GitHub archive of the pinned commit.
+sha256=2aac378e211a053040a86f59372b2e5ee4995c4173aeec9efb34d09438d4195d
 out=${1:?usage: fetch-sources.sh <output-dir>}
 tarball="$out/safnet-$commit.tar.gz"
 vendor="$out/safnet-$commit-vendor.tar.xz"

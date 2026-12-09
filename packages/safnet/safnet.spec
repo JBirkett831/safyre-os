@@ -1,11 +1,11 @@
 # safnet: Safyre's private web browser, built from a pinned commit. Rust
 # libraries are bundled (see fetch-sources.sh).
-%global commit 4f3a73a52be47bf9b10e726999b57fb34192461b
+%global commit 206939dcd97c6f41c7e55c0a37c792c7a4c42051
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           safnet
 Version:        0.1.0
-Release:        0.1.20261208git%{shortcommit}%{?dist}
+Release:        0.2.20261208git%{shortcommit}%{?dist}
 Summary:        Safyre's private web browser
 
 # safnet itself is MIT. The rest comes from the bundled Rust libraries
