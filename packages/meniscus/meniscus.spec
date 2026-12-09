@@ -1,11 +1,11 @@
 # meniscus: Safyre's own Wayland compositor (the drop desktop), built from a
 # pinned commit. Rust libraries are bundled (see fetch-sources.sh).
-%global commit 7be1720a84cacfff9893a9639a2e3213a4c01f7d
+%global commit f584334a16837f117a0a5829a0d28e4920b40767
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           meniscus
 Version:        0.1.0
-Release:        0.25.20261209git%{shortcommit}%{?dist}
+Release:        0.26.20261209git%{shortcommit}%{?dist}
 Summary:        The drop desktop: Safyre's Wayland compositor
 
 # meniscus itself is MIT. The rest comes from the bundled Rust libraries
@@ -29,6 +29,10 @@ Requires:       rsms-inter-fonts
 Requires:       adwaita-cursor-theme
 # notify-send: the "Screenshot saved" notice.
 Requires:       libnotify
+# The lock screen checks the password with libpam (opened at run time);
+# swaylock locks instead if meniscus can't.
+Requires:       pam-libs
+Requires:       swaylock
 # The water drop battery gauge, a meniscus gadget (opened from the wheel).
 Recommends:     safyre-battery
 Recommends:     safyre-settings
@@ -63,6 +67,10 @@ install -Dpm 0755 target/rpm/meniscus %{buildroot}%{_bindir}/meniscus
 %{_bindir}/meniscus
 
 %changelog
+* Wed Dec 09 2026 Safyre OS contributors - 0.1.0-0.26.20261209gitf584334
+- The lock screen (idle, before sleep) is the login screen's look, drawn by
+  meniscus over the running session, instead of swaylock's black screen.
+
 * Wed Dec 09 2026 Safyre OS contributors - 0.1.0-0.25.20261209git7be1720
 - A login screen mode (--greeter) run by greetd: one drop with your name and a
   bead password field, the clock above, sessions bottom-left, sleep / restart /
