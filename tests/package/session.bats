@@ -38,11 +38,22 @@ setup() {
 }
 
 @test "a polkit agent starts with the session (pkexec asks for the password)" {
-  grep -q 'spawn-at-startup "/usr/libexec/kf6/polkit-kde-authentication-agent-1"' /usr/share/safyre/niri/config.kdl
-  rpm -q --requires safyre-session | grep -qx polkit-kde
+  grep -q 'spawn-at-startup "/usr/libexec/safyre-polkit-agent"' /usr/share/safyre/niri/config.kdl
+  ! grep -q 'polkit-kde' /usr/share/safyre/niri/config.kdl
+  ! rpm -q --requires safyre-session | grep -qx polkit-kde
   rpm -q --requires safyre-session | grep -q '^safyre-settings >= 0.1.0-0.4'
   [ -x /usr/libexec/safyre-polkit-agent ]
-  [ -x /usr/libexec/kf6/polkit-kde-authentication-agent-1 ]
+}
+
+@test "the geoclue demo agent doesn't start under meniscus" {
+  f='/usr/lib/systemd/user/app-geoclue\x2ddemo\x2dagent@autostart.service.d/safyre.conf'
+  grep -qx 'ConditionEnvironment=!XDG_CURRENT_DESKTOP=meniscus' "$f"
+}
+
+@test "what Safyre uses can't be swept away as unused" {
+  for r in ppd-service qt6-qtwayland xdg-user-dirs; do
+    rpm -q --requires safyre-session | grep -qx "$r" || { echo "missing $r"; false; }
+  done
 }
 
 @test "wrapper is installed and executable" {

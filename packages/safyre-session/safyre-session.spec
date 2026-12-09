@@ -20,10 +20,15 @@ Requires:       wireplumber
 Requires:       playerctl
 # dbus-update-activation-environment, used by safyre-session.
 Requires:       dbus-tools
-# The password window for pkexec: Safyre's own (in safyre-settings) under
-# meniscus; KDE's stays as meniscus's fallback and as niri's prompt.
+# The password window for pkexec: Safyre's own (in safyre-settings), in both
+# sessions.
 Requires:       safyre-settings >= 0.1.0-0.4
-Requires:       polkit-kde
+# Power profiles, used by the battery gadget and settings.
+Requires:       ppd-service
+# Qt apps (Safyre Settings and others) need the Wayland platform plugin.
+Requires:       qt6-qtwayland
+# Creates Documents, Pictures, ... on first login (Safyre Files, screenshots).
+Requires:       xdg-user-dirs
 # The Safyre session: the compositor and what it starts.
 Requires:       meniscus
 Requires:       xwayland-satellite
@@ -73,6 +78,9 @@ install -Dpm 0644 config/tiny-dfr/screenshot.svg %{buildroot}%{_datadir}/tiny-df
 install -Dpm 0644 config/portals/meniscus-portals.conf %{buildroot}%{_datadir}/xdg-desktop-portal/meniscus-portals.conf
 install -Dpm 0644 config/portals/xdpw-meniscus %{buildroot}%{_sysconfdir}/xdg/xdg-desktop-portal-wlr/meniscus
 
+install -dm 0755 '%{buildroot}%{_userunitdir}/app-geoclue\x2ddemo\x2dagent@autostart.service.d'
+install -pm 0644 config/session/geoclue-agent-safyre.conf '%{buildroot}%{_userunitdir}/app-geoclue\x2ddemo\x2dagent@autostart.service.d/safyre.conf'
+
 %check
 # desktop-file-validate does not know DesktopNames, the key login managers use
 # for session files (niri's own session file has it too). Any other message fails.
@@ -109,10 +117,14 @@ fi
 # tiny-dfr (the Touch Bar) merges this over its own defaults.
 %config(noreplace) %{_sysconfdir}/tiny-dfr/config.toml
 %{_datadir}/tiny-dfr/screenshot.svg
+# Keeps the geoclue demo agent from starting under meniscus.
+%{_userunitdir}/app-geoclue*demo*agent@autostart.service.d/
 
 %changelog
 * Wed Dec 09 2026 Safyre OS contributors - 0.1.0-11
 - Rebuilt in step with safyre-desktop (Plasma removal groundwork).
+- The password prompt is Safyre's in niri too; polkit-kde is no longer needed.
+  The geoclue demo agent no longer starts under meniscus.
 
 * Wed Dec 09 2026 Safyre OS contributors - 0.1.0-10
 - Rebuilt in step with safyre-greeter (meniscus login screen).
