@@ -14,6 +14,7 @@
 #   SAFYRE_REPO_DIR    where dnf repo files go         (/etc/yum.repos.d)
 #   SAFYRE_REGREET_STATE  the login screen's memory    (/var/lib/regreet/state.toml)
 #   SAFYRE_GREETER_STATE  meniscus login screen memory (/var/lib/safyre-greeter/state.toml)
+#   SAFYRE_REMOVED_LIST   names removed with Plasma     ($SAFYRE_STATE_DIR/removed-packages)
 
 SAFYRE_LIB_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
@@ -26,9 +27,12 @@ SAFYRE_SUDO=${SAFYRE_SUDO-sudo}
 : "${SAFYRE_REPO_DIR:=/etc/yum.repos.d}"
 : "${SAFYRE_REGREET_STATE:=/var/lib/regreet/state.toml}"
 : "${SAFYRE_GREETER_STATE:=/var/lib/safyre-greeter/state.toml}"
+: "${SAFYRE_REMOVED_LIST:=$SAFYRE_STATE_DIR/removed-packages}"
 
 SAFYRE_DM_LINK=/etc/systemd/system/display-manager.service
 SAFYRE_FLATHUB_URL=https://dl.flathub.org/repo/flathub.flatpakrepo
+SAFYRE_IDENTITY_KDE=fedora-asahi-remix-release-identity-kde-desktop
+SAFYRE_IDENTITY_BASIC=fedora-asahi-remix-release-identity-basic
 
 # The step currently running. Set only by steps that change the system, so a
 # failure there is logged as "FAILED at step <name>".
@@ -361,4 +365,107 @@ safyre_remove_state() {
     safyre_root rmdir "$SAFYRE_STATE_DIR"
   fi
   safyre_log "uninstall finished"
+}
+
+# ---- Plasma removal ---------------------------------------------------------
+
+# Prints the release version-release (for example 45-0.17) of the installed
+# release package; the -basic identity is pinned to it.
+safyre_release_vr() {
+  rpm -q --qf '%{VERSION}-%{RELEASE}' fedora-asahi-remix-release-common
+}
+
+# Prints kde, basic or other, by which identity package is installed.
+safyre_plasma_edition() {
+  if rpm -q --quiet "$SAFYRE_IDENTITY_KDE"; then
+    echo kde
+  elif rpm -q --quiet "$SAFYRE_IDENTITY_BASIC"; then
+    echo basic
+  else
+    echo other
+  fi
+}
+
+# Prints the names in a list file (one per line, # comments) that are installed.
+safyre_installed_from() {
+  local name
+  while read -r name; do
+    case "$name" in '' | '#'*) continue ;; esac
+    if rpm -q --quiet "$name"; then echo "$name"; fi
+  done <"$1"
+}
+
+# Prints one plain-English line for each thing Safyre still needs from Plasma's
+# packages that is not there yet. Prints nothing when all replacements work.
+safyre_missing_replacements() {
+  if ! rpm -qf --quiet /usr/libexec/safyre-polkit-agent; then
+    echo "Safyre's password prompt (safyre-polkit-agent)"
+  fi
+  if ! rpm -q --quiet gnome-keyring gnome-keyring-pam; then
+    echo "saved passwords (gnome-keyring)"
+  fi
+  if ! { rpm -q --quiet PackageKit &&
+    env -u SAFYRE_SETTINGS_PAGE safyre-settings --page updates --help >/dev/null 2>&1; }; then
+    echo "Settings → Updates"
+  fi
+  if ! meniscus --list-bindings 2>/dev/null | grep -q '^Print'; then
+    echo "screenshots (the Print key in meniscus)"
+  fi
+  if ! safyre-greeter --check >/dev/null 2>&1; then
+    echo "the login screen's fallback (safyre-greeter --check)"
+  fi
+  if rpm -q --requires safyre-session | grep -qx polkit-kde; then
+    echo "an up-to-date safyre-session (run install.sh after updating)"
+  fi
+}
+
+# Asks dnf, as the user, what removing Plasma would do, without changing
+# anything (the transaction is only stored), then checks it is removal-only.
+# Writes <dir>/remove (names dnf would remove, sorted) and <dir>/keep (installed
+# keep-list names). Returns 1, saying why on stderr, if the plan is not safe.
+# protected_packages is cleared for this dry run only: before the swap the KDE
+# identity protects plasma-desktop. The real removal runs with protection on.
+safyre_plasma_plan() {
+  local dir=$1 vr removes=() keeps=() name
+  mkdir -p "$dir" || return 1
+  vr=$(safyre_release_vr) || return 1
+  while read -r name; do removes+=("$name"); done \
+    < <(safyre_installed_from "$SAFYRE_DATA_DIR/plasma-remove.list")
+  while read -r name; do keeps+=("$name"); done \
+    < <(safyre_installed_from "$SAFYRE_DATA_DIR/plasma-keep.list")
+  printf '%s\n' "${keeps[@]}" | sed '/^$/d' >"$dir/keep"
+  rm -rf "$dir/tx"
+  if ! dnf -y -q --setopt=protected_packages= "do" --store="$dir/tx" \
+    --action=remove "${removes[@]}" \
+    --action=install "$SAFYRE_IDENTITY_BASIC-$vr" "${keeps[@]}"; then
+    echo "dnf could not work out the removal" >&2
+    return 1
+  fi
+  python3 -I - "$dir/tx/transaction.json" "$dir/keep" "$SAFYRE_IDENTITY_BASIC" "$dir/remove" <<'PYEOF'
+import fnmatch, json, sys
+
+tx, keepfile, basic, out = sys.argv[1:5]
+keep = set(open(keepfile).read().split())
+protected = ("safyre-*", "meniscus", "regreet", "greetd", "cage", "gnome-keyring*",
+             "PackageKit*", "NetworkManager", "polkit", "sudo", "systemd",
+             "systemd-*", "dnf5*", "kernel*")
+removed, bad = [], []
+for rpm in json.load(open(tx))["rpms"]:
+    name = rpm["nevra"].rsplit("-", 2)[0]
+    action = rpm["action"]
+    if action == "Remove":
+        removed.append(name)
+        if name in keep or any(fnmatch.fnmatchcase(name, p) for p in protected):
+            bad.append(f"{name} (would be removed)")
+    elif action == "Install" and name == basic:
+        pass
+    elif action == "Reason Change":
+        pass
+    else:
+        bad.append(f"{name} ({action})")
+if bad:
+    print("Removing Plasma would also change: " + ", ".join(bad), file=sys.stderr)
+    sys.exit(1)
+open(out, "w").write("".join(n + "\n" for n in sorted(set(removed))))
+PYEOF
 }

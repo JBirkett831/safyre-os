@@ -1,0 +1,82 @@
+# Packages Safyre removes when the owner agrees to remove Plasma (one name per line).
+# Only the ones that are installed are passed to dnf.
+# Plasma itself and its login screen
+plasma-desktop
+plasma-workspace
+plasma-workspace-wallpapers
+plasma-login-manager
+kcm-plasmalogin
+kde-settings-plasmalogin
+plasma-setup
+plasma-welcome
+plasma-desktop-doc
+kwin
+kscreen
+kscreenlocker
+kmenuedit
+khelpcenter
+kinfocenter
+plasma-systemmonitor
+kdeplasma-addons
+aurorae
+bluedevil
+plasma-pa
+plasma-vault
+plasma-disks
+plasma-drkonqi
+plasma-thunderbolt
+plasma-print-manager
+plasma-nm
+plasma-nm-l2tp
+plasma-nm-openconnect
+plasma-nm-openswan
+plasma-nm-openvpn
+plasma-nm-pptp
+kde-gtk-config
+kde-settings-pulseaudio
+kde-inotify-survey
+kdebugsettings
+kjournald
+colord-kde
+flatpak-kcm
+kde-partitionmanager
+kaccounts-providers
+signon-kwallet-extension
+pam-kwallet
+ksshaskpass
+kio-admin
+kio-gdrive
+audiocd-kio
+kdnssd
+krdp
+krfb
+kdenetwork-filesharing
+# Replaced by Safyre: Discover, Spectacle, Dolphin, Konsole, the password prompt
+plasma-discover
+plasma-discover-notifier
+spectacle
+dolphin
+konsole
+polkit-kde
+# Background helpers that ran under meniscus
+kde-connect
+kdeconnectd
+kf6-baloo-file
+powerdevil
+xwaylandvideobridge
+kunifiedpush
+neochat
+abrt-desktop
+abrt-gui
+# Akonadi and KDE PIM
+akonadi-server
+akonadi-server-mysql
+akonadi-calendar
+kmail
+kontact
+korganizer
+akregator
+kaddressbook
+kleopatra
+# The KDE identity (swapped for -basic first)
+fedora-asahi-remix-release-identity-kde-desktop
