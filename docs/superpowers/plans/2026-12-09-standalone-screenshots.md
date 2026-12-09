@@ -430,3 +430,45 @@ notice "Screenshot saved", and the file in Pictures/Screenshots. Paste into an a
 Super+Shift+4 with a drop focused: a PNG of only the drop, with transparent
 corners. Do the same with Print/Alt+Print on an external keyboard if one is
 around.
+
+### Task 5: Touch Bar screenshot button (safyre-os) — added 2026-12-09 at owner's request
+
+The owner asked for a screenshot button on the Touch Bar as well. tiny-dfr sends
+evdev keys from its config; `Action = "Sysrq"` sends `KEY_SYSRQ` (99), which xkb
+maps to `Print`, so meniscus takes a screen shot (Task 2 wiring). No meniscus
+change.
+
+**Files:**
+- Modify: `config/tiny-dfr/config.toml` (safyre-session)
+- Create: `config/tiny-dfr/screenshot.svg` (our own drawing: white strokes on
+  transparent, 24×24 viewBox like the Material icons beside it — a screen outline
+  with corner brackets; no copied artwork)
+- Modify: `packages/safyre-session/safyre-session.spec` (install the svg to
+  `%{_datadir}/tiny-dfr/screenshot.svg`; Requires stays), lockstep Release bump of
+  the six packages, changelog "Touch Bar: a screenshot button."
+- Test: `tests/package/session.bats`
+
+**Facts:** tiny-dfr 0.3.7 merges `/etc/tiny-dfr/config.toml` over
+`/usr/share/tiny-dfr/config.toml` key by key, so an array key replaces the whole
+array: the Safyre file must list all 13 media buttons. Icons are looked up by name
+in `/usr/share/tiny-dfr/`. Check whether tiny-dfr reloads its config on change; if
+not, `%post` runs `systemctl try-restart tiny-dfr.service` (guarded, never fails the
+transaction).
+
+- [ ] **Step 1: Failing bats test** `"Touch Bar has a screenshot button"`: the
+  config's `MediaLayerKeys` contains `{ Icon = "screenshot", Action = "Sysrq" }`
+  right after the `search` button, still contains all 12 stock media buttons in
+  their order, and `/usr/share/tiny-dfr/screenshot.svg` exists and is valid XML
+  (`xmllint --noout`).
+- [ ] **Step 2: Implement.** Media layer order: brightness_low, brightness_high,
+  mic_off, search, **screenshot**, backlight_low, backlight_high, fast_rewind,
+  play_pause, fast_forward, volume_off, volume_down, volume_up. Keep
+  `MediaLayerDefault = true` and the file's comment header (update it to mention
+  the button).
+- [ ] **Step 3: Run** `bats tests/scripts && make lint && make clean && make
+  test-packages`; expect PASS. Also validate the TOML parses
+  (`python3 -c 'import tomllib,sys;tomllib.load(open(sys.argv[1],"rb"))' config/tiny-dfr/config.toml`).
+- [ ] **Step 4: Commit** "Touch Bar: a screenshot button". Shipped together with
+  Task 4 (controller).
+
+Owner live check: tap the new Touch Bar button → same as Print.
