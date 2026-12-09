@@ -41,10 +41,13 @@ setup() {
   getent passwd greetd
 }
 
-@test "greeter command runs ReGreet with Safyre's config and style" {
+@test "greeter command is safyre-greeter (meniscus, ReGreet as fallback)" {
   run python3 -c 'import tomllib,sys;print(tomllib.load(open(sys.argv[1],"rb"))["default_session"]["command"])' "$CONFIG"
-  [ "$output" = "dbus-run-session cage -s -mlast -d -- regreet --config /usr/share/safyre/regreet/regreet.toml --style /usr/share/safyre/regreet/regreet.css" ]
-  command -v dbus-run-session cage regreet
+  [ "$output" = "/usr/bin/safyre-greeter" ]
+  [ -x /usr/bin/safyre-greeter ]
+  run safyre-greeter --check
+  echo "$output"
+  [ "$status" -eq 0 ]
 }
 
 @test "regreet config parses and uses the Safyre wallpaper" {
