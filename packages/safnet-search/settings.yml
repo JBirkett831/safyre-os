@@ -3,18 +3,20 @@
 # is SearXNG's default (searx/settings.yml upstream).
 use_default_settings:
   engines:
+    # Checked live 2026-12-08: each category has 3 engines that answer
+    # (mojeek sometimes refuses). Google and Qwant answered "access denied"
+    # and Startpage gave parse errors, so they are left out.
     keep_only:
       - bing
-      - google
       - brave
+      - duckduckgo
       - mojeek
-      - qwant
       - bing images
-      - google images
-      - qwant images
+      - brave.images
+      - duckduckgo images
       - bing videos
-      - google videos
-      - qwant videos
+      - brave.videos
+      - duckduckgo videos
 
 general:
   enable_metrics: false
@@ -31,22 +33,35 @@ server:
   image_proxy: false
   public_instance: false
 
-# Upstream turns these off (or doesn't load them) by default; SafNet's tabs
-# use them.
+# This list replaces SearXNG's. Left out: tracker_url_remover, which
+# downloads the ClearURLs rule lists when the service starts.
+plugins:
+  searx.plugins.calculator.SXNGPlugin:
+    active: true
+  searx.plugins.infinite_scroll.SXNGPlugin:
+    active: false
+  searx.plugins.hash_plugin.SXNGPlugin:
+    active: true
+  searx.plugins.self_info.SXNGPlugin:
+    active: true
+  searx.plugins.unit_converter.SXNGPlugin:
+    active: true
+  searx.plugins.ahmia_filter.SXNGPlugin:
+    active: true
+  searx.plugins.hostnames.SXNGPlugin:
+    active: true
+  searx.plugins.time_zone.SXNGPlugin:
+    active: true
+  searx.plugins.oa_doi_rewrite.SXNGPlugin:
+    active: false
+  searx.plugins.tor_check.SXNGPlugin:
+    active: false
+
+# Upstream turns these off (or doesn't load them) by default.
 engines:
   - name: bing
-    disabled: false
-  - name: google
     disabled: false
   - name: brave
     disabled: false
   - name: mojeek
     inactive: false
-  - name: qwant
-    disabled: false
-  - name: google images
-    disabled: false
-  - name: qwant images
-    disabled: false
-  - name: qwant videos
-    disabled: false

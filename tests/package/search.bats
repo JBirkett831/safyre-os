@@ -82,6 +82,40 @@ EOF
   [ "$output" = 403 ]
 }
 
+@test "the tracker_url_remover plugin is off (it downloads rule lists at start)" {
+  start_service
+  curl -fsS --unix-socket "$sock" http://l/config >"$BATS_TEST_TMPDIR/config.json"
+  python3 - "$BATS_TEST_TMPDIR/config.json" <<'EOF2'
+import json, sys
+plugins = {p["name"]: p["enabled"] for p in json.load(open(sys.argv[1]))["plugins"]}
+assert "calculator" in plugins, plugins  # the list is really there
+assert "tracker_url_remover" not in plugins, plugins
+EOF2
+}
+
+@test "starting makes no network connection (only a search does)" {
+  # Every outgoing request goes to a local proxy that counts connections.
+  port_file=$BATS_TEST_TMPDIR/port count_file=$BATS_TEST_TMPDIR/count
+  python3 -c '
+import socket, sys
+s = socket.socket(); s.bind(("127.0.0.1", 0)); s.listen()
+open(sys.argv[1], "w").write(str(s.getsockname()[1]))
+n = 0
+while True:
+    c, _ = s.accept(); c.close(); n += 1
+    open(sys.argv[2], "w").write(str(n))
+' "$port_file" "$count_file" 3>&- &
+proxy_pid=$!
+  for _ in $(seq 20); do [ -s "$port_file" ] && break; sleep 0.2; done
+  proxy=http://127.0.0.1:$(cat "$port_file")
+  https_proxy=$proxy http_proxy=$proxy HTTPS_PROXY=$proxy HTTP_PROXY=$proxy ALL_PROXY=$proxy \
+    start_service || { kill "$proxy_pid"; false; }
+  sleep 3
+  count=$(cat "$count_file" 2>/dev/null || echo 0)
+  kill "$proxy_pid"
+  [ "$count" -eq 0 ]
+}
+
 @test "it listens on its socket, private to the user, and opens no TCP port" {
   before=$(tcp_listeners)
   start_service
