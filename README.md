@@ -82,7 +82,7 @@ back. On a PC, Plasma is not removed.
 
 If the Safyre session won't start, open the **Session** list on the login screen
 and pick **Safyre (Niri)**. If the login screen itself fails, use a text login
-with **Ctrl+Alt+F2** (on a Mac keyboard: Control+Option+fn+F2).
+with **Ctrl+Alt+F3** (on a Mac keyboard: Control+Option+fn+F3).
 
 ## Uninstall
 

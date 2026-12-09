@@ -224,7 +224,7 @@ set_machine() { # <uname -m> <uname -r>
   refute_called 'chown'
 }
 
-@test "install on the Mac ends with the removal step" {
+mac_with_plasma() {
   printf '%s\n' plasma-desktop >"$SAFYRE_DATA_DIR/plasma-remove.list"
   printf '%s\n' okular >"$SAFYRE_DATA_DIR/plasma-keep.list"
   stub_script rpm '
@@ -242,10 +242,23 @@ for a in "$@"; do
   case "$a" in --store=*) mkdir -p "${a#--store=}"
     echo "{\"rpms\":[{\"nevra\":\"plasma-desktop-6-1.fc45.aarch64\",\"action\":\"Remove\"}]}" >"${a#--store=}/transaction.json" ;; esac
 done'
+}
+
+@test "install on the Mac ends with the removal step" {
+  mac_with_plasma
   run "$INSTALL" <<<"n"
   echo "$output"
   [ "$status" -eq 0 ]
   assert_call_order 'plymouth-set-default-theme -R safyre' 'dnf -y -q --setopt=protected_packages= do'
   refute_called 'dnf swap'
   [[ "$output" == *"Plasma is still installed"* ]]
+}
+
+@test "a refusal in the removal step is not reported as a failed step" {
+  mac_with_plasma
+  XDG_CURRENT_DESKTOP=KDE run "$INSTALL" <<<"y"
+  [ "$status" -eq 4 ]
+  [[ "$output" == *"Log in to Safyre first"* ]]
+  [[ "$output" != *"Stopped: the step"* ]]
+  ! grep -q FAILED "$SAFYRE_LOG"
 }

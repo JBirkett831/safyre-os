@@ -498,6 +498,8 @@ PYEOF
 safyre_remove_plasma() {
   local platform=$1 edition dir vr answer name
   local remove=() keep=() to_remove=() installed
+  # Earlier steps finished; a refusal here is not a failure of one of them.
+  SAFYRE_STEP=
   if [ "$platform" != asahi ]; then
     safyre_log "Plasma removal is for the Mac only; skipped"
     return 0

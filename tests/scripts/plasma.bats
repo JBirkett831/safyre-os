@@ -338,3 +338,11 @@ ready() { # a Mac with the KDE edition and every replacement in place
   refute_called 'dnf swap'
   refute_called 'dnf remove'
 }
+
+@test "a re-run merges with the saved list into a sorted union" {
+  ready
+  printf '%s\n' zzz-old konsole >"$SAFYRE_STATE_DIR/removed-packages"
+  run bash -c ". $LIB; safyre_remove_plasma asahi" <<<"y"
+  [ "$status" -eq 0 ]
+  [ "$(cat "$SAFYRE_STATE_DIR/removed-packages")" = "$(printf '%s\n' kf6-kded konsole plasma-desktop zzz-old)" ]
+}
