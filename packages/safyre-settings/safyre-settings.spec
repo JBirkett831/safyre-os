@@ -1,12 +1,12 @@
 # safyre-settings: Safyre's settings app (replaces Plasma's System Settings on
 # meniscus), built from a pinned commit. Rust libraries are bundled (see
 # fetch-sources.sh).
-%global commit 773e4f99f140c2b293c0d43a03b98bd7ad28a98f
+%global commit 6f0dc7aa5f222b8fbb7454dd7c061e2477a2346b
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           safyre-settings
 Version:        0.1.0
-Release:        0.4.20261209git%{shortcommit}%{?dist}
+Release:        0.5.20261209git%{shortcommit}%{?dist}
 Summary:        Safyre's settings app
 
 # safyre-settings itself is MIT. The rest comes from the bundled Rust libraries
@@ -16,9 +16,13 @@ License:        MIT AND Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND ISC AND
 URL:            https://github.com/JBirkett831/safyre-settings
 Source0:        %{name}-%{commit}.tar.gz
 Source1:        %{name}-%{commit}-vendor.tar.xz
+Source2:        safyre-updates@.service
+Source3:        safyre-updates.timer
+Source4:        80-safyre-updates.preset
 
 BuildRequires:  cargo-rpm-macros >= 26
 BuildRequires:  desktop-file-utils
+BuildRequires:  systemd-rpm-macros
 BuildRequires:  pkgconfig(egl)
 BuildRequires:  pkgconfig(xkbcommon)
 BuildRequires:  pkgconfig(wayland-client)
@@ -42,6 +46,12 @@ Requires:       polkit >= 127
 Requires:       xdg-utils
 Requires:       glib2
 Requires:       systemd
+# Updates: PackageKit for system packages (offline, at restart),
+# Flatpak live; notify-send for the notice; curl for the new-version check.
+Requires:       PackageKit
+Requires:       libnotify
+Requires:       curl
+Recommends:     flatpak
 Recommends:     cups-client
 Recommends:     mako
 # Screens, keyboard, touchpad and wallpaper are applied by meniscus.
@@ -52,7 +62,7 @@ Provides:       bundled(crate(safyre-settings)) = %{version}
 Safyre Settings is the settings app for the meniscus drop desktop: Wi-Fi,
 Bluetooth, sound, screens, battery and power, keyboard, touchpad and mouse,
 wallpaper, notifications, users, date and time, language, default and
-startup apps, printers and about. Its pages sit round a ring of beads; type
+startup apps, printers, updates and about. Its pages sit round a ring of beads; type
 anywhere to search.
 
 %prep
@@ -69,6 +79,11 @@ anywhere to search.
 install -Dpm 0755 target/rpm/safyre-settings %{buildroot}%{_bindir}/safyre-settings
 # The password prompt (polkit agent); meniscus starts it.
 install -Dpm 0755 target/rpm/safyre-polkit-agent %{buildroot}%{_libexecdir}/safyre-polkit-agent
+# The updater: Settings runs it; a daily user timer looks for updates.
+install -Dpm 0755 target/rpm/safyre-updates %{buildroot}%{_libexecdir}/safyre-updates
+install -Dpm 0644 %{SOURCE2} %{buildroot}%{_userunitdir}/safyre-updates@.service
+install -Dpm 0644 %{SOURCE3} %{buildroot}%{_userunitdir}/safyre-updates.timer
+install -Dpm 0644 %{SOURCE4} %{buildroot}%{_userpresetdir}/80-safyre-updates.preset
 desktop-file-install --dir=%{buildroot}%{_datadir}/applications safyre-settings.desktop
 
 %check
@@ -76,15 +91,31 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-settings.deskt
 # Page and settings tests (fake system); drawing needs a screen.
 %cargo_test -- --lib
 
+%post
+%systemd_user_post safyre-updates.timer
+
+%preun
+%systemd_user_preun safyre-updates.timer
+
 %files
 %license LICENSE LICENSE.dependencies cargo-vendor.txt
 %doc README.md
 %{_bindir}/safyre-settings
 %{_libexecdir}/safyre-polkit-agent
 %{_datadir}/applications/safyre-settings.desktop
+%{_libexecdir}/safyre-updates
+%{_userunitdir}/safyre-updates@.service
+%{_userunitdir}/safyre-updates.timer
+%{_userpresetdir}/80-safyre-updates.preset
 
 %changelog
-* Wed Dec 09 2026 Safyre OS contributors - 0.1.0-0.4.20261209git773e4f9
+* Wed Dec 09 2026 Safyre OS contributors - 0.1.0-0.5.20261209git6f0dc7a
+- Adds Updates: a page listing system and app updates with Update now and
+  Restart and update, and a once-a-day check that downloads them and says
+  when they are ready. A second Settings start opens the page in the window
+  already open.
+
+* Wed Dec 09 2026 Safyre OS contributors - 0.1.0-0.5.20261209git773e4f9
 - Adds safyre-polkit-agent, Safyre's password prompt: one round drop
   with the request, your name and the password as beads; a wrong
   password ripples, Esc cancels.

@@ -1,0 +1,2 @@
+# Safyre looks for updates once a day.
+enable safyre-updates.timer

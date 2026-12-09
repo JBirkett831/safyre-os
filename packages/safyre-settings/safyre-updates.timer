@@ -1,0 +1,11 @@
+[Unit]
+Description=Look for Safyre updates once a day
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=1h
+Unit=safyre-updates@daily.service
+
+[Install]
+WantedBy=timers.target

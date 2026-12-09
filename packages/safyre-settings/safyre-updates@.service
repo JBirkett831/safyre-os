@@ -1,0 +1,10 @@
+[Unit]
+Description=Safyre updates (%i)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/safyre-updates %i
+Nice=10
+IOSchedulingClass=idle
+# daily waits on the "Updates are ready" notice until it is clicked or closed.
+TimeoutStartSec=20h
