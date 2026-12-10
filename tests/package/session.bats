@@ -39,9 +39,12 @@ setup() {
 
 @test "a polkit agent starts with the session (pkexec asks for the password)" {
   grep -q 'spawn-at-startup "/usr/libexec/safyre-polkit-agent"' /usr/share/safyre/niri/config.kdl
-  ! grep -q 'polkit-kde' /usr/share/safyre/niri/config.kdl
-  ! rpm -q --requires safyre-session | grep -qx polkit-kde
-  rpm -q --requires safyre-session | grep -q '^safyre-settings >= 0.1.0-0.4'
+  run grep -q 'polkit-kde' /usr/share/safyre/niri/config.kdl
+  [ "$status" -eq 1 ]
+  requires=$(rpm -q --requires safyre-session)
+  run grep -qx polkit-kde <<<"$requires"
+  [ "$status" -eq 1 ]
+  grep -q '^safyre-settings >= 0.1.0-0.4' <<<"$requires"
   [ -x /usr/libexec/safyre-polkit-agent ]
 }
 

@@ -124,8 +124,8 @@ setup() {
 
 @test "marks kept apps as user-installed so dnf does not auto-remove them" {
   run "$UNINSTALL"
-  assert_called 'dnf mark user kitty blender niri greetd'
-  assert_call_order 'dnf mark user' "$REMOVE"
+  assert_called 'dnf mark user -y kitty blender niri greetd'
+  assert_call_order 'dnf mark user -y' "$REMOVE"
 }
 
 @test "refuses root" {

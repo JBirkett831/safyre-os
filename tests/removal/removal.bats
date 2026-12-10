@@ -37,11 +37,12 @@ removed() { grep -qx "$1" "$SAFYRE_REMOVED_LIST"; }
 }
 
 @test "Plasma is gone and Safyre is intact" {
-  ! rpm -q plasma-desktop
-  ! rpm -q plasma-login-manager
-  ! rpm -q polkit-kde
+  run ! rpm -q plasma-desktop
+  run ! rpm -q plasma-login-manager
+  run ! rpm -q polkit-kde
   rpm -q fedora-asahi-remix-release-identity-basic safyre-desktop meniscus regreet greetd
-  ! ls /etc/xdg/autostart | grep -E 'kdeconnect|kalendarac|kunifiedpush|xwaylandvideobridge|problems'
+  autostarts=$(ls /etc/xdg/autostart)
+  run ! grep -E 'kdeconnect|kalendarac|kunifiedpush|xwaylandvideobridge|problems' <<<"$autostarts"
   [ ! -e /usr/share/wayland-sessions/plasma.desktop ]
 }
 
@@ -49,6 +50,7 @@ removed() { grep -qx "$1" "$SAFYRE_REMOVED_LIST"; }
   [ "$(rpm -E %fedora)" = 45 ]
   grep -qx 'VERSION_ID=45' /usr/lib/os-release
   run dnf --assumeno upgrade
+  [ "$status" -le 1 ]
   [[ "$output" != *"Failed to resolve"* ]]
   run dnf --assumeno remove meniscus
   [[ "$output" == *protected* ]]
@@ -58,13 +60,14 @@ removed() { grep -qx "$1" "$SAFYRE_REMOVED_LIST"; }
   safyre_restore_plasma
   rpm -q plasma-desktop plasma-login-manager fedora-asahi-remix-release-identity-kde-desktop
   run dnf --assumeno upgrade
+  [ "$status" -le 1 ]
   [[ "$output" != *"Failed to resolve"* ]]
 }
 
 @test "uninstall can then remove Safyre" {
-  # The container has no Safyre COPR, so that one call is skipped. There is no
-  # terminal here, so dnf's own questions (dnf mark asks one) are answered yes.
-  dnf() { if [ "$1" = copr ]; then return 0; fi; command dnf -y "$@"; }
+  # The container has no Safyre COPR, so that one call is skipped; everything
+  # else is the lib as it ships.
+  dnf() { if [ "$1" = copr ]; then return 0; fi; command dnf "$@"; }
   safyre_remove_packages
   ! rpm -q safyre-desktop
 }

@@ -334,7 +334,7 @@ safyre_remove_packages() {
     if rpm -q --quiet "$pkg"; then keep+=("$pkg"); fi
   done
   if [ ${#keep[@]} -gt 0 ]; then
-    safyre_root dnf mark user "${keep[@]}"
+    safyre_root dnf mark user -y "${keep[@]}"
   fi
   # safyre-desktop protects itself from dnf; lift that or the removal is refused.
   safyre_root rm -f "$SAFYRE_PROTECTED_CONF"
@@ -567,7 +567,7 @@ safyre_remove_plasma() {
   { [ ! -f "$SAFYRE_REMOVED_LIST" ] || cat "$SAFYRE_REMOVED_LIST"; printf '%s\n' "${remove[@]}"; } |
     LC_ALL=C sort -u | safyre_root tee "$SAFYRE_REMOVED_LIST" >/dev/null
   if [ "${#keep[@]}" -gt 0 ]; then
-    safyre_root dnf mark user "${keep[@]}"
+    safyre_root dnf mark user -y "${keep[@]}"
   fi
   if [ "$edition" = kde ]; then
     safyre_root dnf swap -y "$SAFYRE_IDENTITY_KDE" "$SAFYRE_IDENTITY_BASIC-$vr"

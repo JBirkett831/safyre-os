@@ -242,7 +242,7 @@ ready() { # a Mac with the KDE edition and every replacement in place
   [ "$status" -eq 0 ]
   [[ "$output" == *"These 3 packages will be removed"* ]]
   [[ "$output" == *"These stay: okular"* ]]
-  assert_call_order 'dnf mark user okular' 'dnf swap -y fedora-asahi-remix-release-identity-kde-desktop fedora-asahi-remix-release-identity-basic-45-0.17'
+  assert_call_order 'dnf mark user -y okular' 'dnf swap -y fedora-asahi-remix-release-identity-kde-desktop fedora-asahi-remix-release-identity-basic-45-0.17'
   assert_call_order 'dnf swap -y' 'dnf group remove -y --no-packages kde-desktop kde-pim'
   assert_call_order 'dnf group remove' 'dnf remove -y --no-autoremove kf6-kded konsole plasma-desktop'
   [ "$(cat "$SAFYRE_STATE_DIR/removed-packages")" = "$(printf '%s\n' kf6-kded konsole plasma-desktop)" ]
