@@ -37,7 +37,8 @@ setup() {
   stub dnf 0
   stub flatpak 0
   stub systemctl 0
-  stub rpm 0
+  # everything is installed except Safyre's identity (those tests say so)
+  stub_script rpm 'case "$*" in "-q --quiet safyre-release-identity") exit 1 ;; esac; exit 0'
   stub chown 0
   stub readlink 0 /usr/lib/systemd/system/greetd.service
   stub plymouth-set-default-theme 0 safyre
@@ -214,7 +215,7 @@ setup() {
 
 @test "a Plasma that cannot be reinstalled stops the uninstall before the login screen changes" {
   printf '%s\n' konsole >"$SAFYRE_STATE_DIR/removed-packages"
-  stub_script rpm 'case "$*" in *--qf*) printf 45-0.17 ;; "-q --quiet plasma-desktop"*) exit 1 ;; esac; exit 0'
+  stub_script rpm 'case "$*" in "-q --quiet safyre-release-identity") exit 1 ;; *--qf*) printf 45-0.17 ;; "-q --quiet plasma-desktop"*) exit 1 ;; esac; exit 0'
   run "$UNINSTALL"
   [ "$status" -ne 0 ]
   grep -q 'FAILED at step restore_plasma' "$SAFYRE_LOG"
@@ -290,9 +291,18 @@ exit 0'
 
 @test "a PC uninstall never touches the identity" {
   stub_script uname 'case "$1" in -m) echo x86_64 ;; -r) echo 6.17.1-300.fc45.x86_64 ;; esac'
-  identity_rpm "$SAFYRE"
+  identity_rpm "$BASIC"
   run "$UNINSTALL"
   [ "$status" -eq 0 ]
   refute_called 'dnf swap'
   [[ "$output" != *identity* ]]
+}
+
+@test "platform detection saying other, but our identity installed: still restored" {
+  stub_script uname 'case "$1" in -m) echo x86_64 ;; -r) echo 6.17.1-300.fc45.x86_64 ;; esac'
+  identity_rpm "$SAFYRE"
+  run "$UNINSTALL"
+  echo "$output"
+  [ "$status" -eq 0 ]
+  assert_called "dnf swap -y $SAFYRE $BASIC-45-0.17"
 }

@@ -43,7 +43,7 @@ if [ "$mode" = identity ]; then
     # shellcheck source=/dev/null
     . /src/packages/safyre-release-identity/upstream.env
     local fedora arch url key spec repos=/work/repos rpm
-    fedora=$(rpm -E %fedora)
+    fedora=$UPSTREAM_FEDORA
     arch=$(uname -m)
     url=${UPSTREAM_REPO//\$FEDORA/$fedora}
     url=${url//\$ARCH/$arch}

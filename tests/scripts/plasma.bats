@@ -503,18 +503,15 @@ case "$*" in "remove "*) exit 1 ;; esac'
 
 @test "restore: Safyre's identity goes back to -basic at the installed release" {
   INSTALLED="$SAFYRE"
-  run safyre_restore_identity asahi
+  run safyre_restore_identity
   echo "$output"
   [ "$status" -eq 0 ]
   assert_called "dnf swap -y $SAFYRE $BASIC-45-0.17"
 }
 
-@test "restore: nothing to do without Safyre's identity or off the Mac" {
+@test "restore: nothing to do without Safyre's identity" {
   INSTALLED="$BASIC"
-  run safyre_restore_identity asahi
-  [ "$status" -eq 0 ]
-  INSTALLED="$SAFYRE"
-  run safyre_restore_identity x86_64
+  run safyre_restore_identity
   [ "$status" -eq 0 ]
   refute_called 'dnf'
 }
@@ -522,7 +519,7 @@ case "$*" in "remove "*) exit 1 ;; esac'
 @test "restore: a swap back that changes nothing fails loudly" {
   INSTALLED="$SAFYRE"
   stub_script dnf "${DNF_STUB/stub_record_swap \"\$@\"/:}"
-  run safyre_restore_identity asahi
+  run safyre_restore_identity
   echo "$output"
   [ "$status" -ne 0 ]
   [[ "$output" == *"$BASIC"* ]]

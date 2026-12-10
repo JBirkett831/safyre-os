@@ -17,7 +17,7 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 dnf=${SAFYRE_DNF:-dnf}
 # The identity is noarch; read it from the aarch64 repos.
-FEDORA=${FEDORA:-$(rpm -E %fedora)}
+FEDORA=${FEDORA:-$UPSTREAM_FEDORA}
 ARCH=aarch64
 sub() { local u=${1//\$FEDORA/$FEDORA}; printf '%s' "${u//\$ARCH/$ARCH}"; }
 

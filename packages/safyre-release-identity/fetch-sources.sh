@@ -26,7 +26,7 @@ if [ -n "${SAFYRE_IDENTITY_UPSTREAM_RPM:-}" ]; then
   [ -f "$rpm" ] || { echo "fetch-sources: no such rpm: $rpm" >&2; exit 1; }
 else
   # The identity is noarch; read it from the aarch64 repo on any builder.
-  FEDORA=$(rpm -E %fedora)
+  FEDORA=${FEDORA:-$UPSTREAM_FEDORA}
   ARCH=aarch64
   url=${UPSTREAM_REPO//\$FEDORA/$FEDORA}
   url=${url//\$ARCH/$ARCH}

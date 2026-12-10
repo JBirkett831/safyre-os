@@ -689,11 +689,11 @@ safyre_adopt_identity() {
   safyre_log "the system is now named Safyre OS (boot menu too)"
 }
 
-# Uninstall, the Mac only: swaps Safyre's identity back for Asahi's -basic at
-# the installed release. Restoring Plasma then swaps -basic for the KDE one.
+# Uninstall: if Safyre's identity is installed (only ever on the Mac), swaps it
+# back for Asahi's -basic at the installed release; platform detection is not
+# consulted. Restoring Plasma then swaps -basic for the KDE one.
 safyre_restore_identity() {
-  [ "$1" = asahi ] || return 0
-  [ "$(safyre_plasma_edition)" = safyre ] || return 0
+  rpm -q --quiet "$SAFYRE_IDENTITY_SAFYRE" || return 0
   safyre_step restore_identity
   safyre_swap_identity "$SAFYRE_IDENTITY_SAFYRE" "$SAFYRE_IDENTITY_BASIC" "$(safyre_release_vr)" || return 1
   safyre_log "the system name is Asahi's again"

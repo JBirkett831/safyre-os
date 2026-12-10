@@ -23,13 +23,12 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 trap safyre_on_exit EXIT
 
 safyre_require_not_root
-# Only the Mac has Safyre's identity; anything else is left as it is.
-platform=$(safyre_detect_platform 2>/dev/null) || platform=other
 
 if [ -n "$SAFYRE_SUDO" ]; then "$SAFYRE_SUDO" -v; fi
 safyre_log "Safyre uninstall starting"
 
-safyre_restore_identity "$platform"
+# Restores the identity only where ours is installed (the Mac).
+safyre_restore_identity
 safyre_restore_plasma
 safyre_restore_dm
 safyre_restore_plymouth

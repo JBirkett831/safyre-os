@@ -84,7 +84,7 @@ os_name() { (. /usr/lib/os-release && printf '%s\n' "$NAME"); }
 }
 
 @test "uninstall's identity step puts Asahi's -basic back" {
-  safyre_restore_identity asahi
+  safyre_restore_identity
   rpm -q fedora-asahi-remix-release-identity-basic
   run rpm -q safyre-release-identity
   [ "$status" -ne 0 ]
@@ -101,7 +101,7 @@ os_name() { (. /usr/lib/os-release && printf '%s\n' "$NAME"); }
 
 @test "uninstall brings Plasma and the KDE identity back" {
   # in uninstall.sh's order: identity first, then Plasma
-  safyre_restore_identity asahi
+  safyre_restore_identity
   safyre_restore_plasma
   run rpm -q safyre-release-identity fedora-asahi-remix-release-identity-basic
   [ "$status" -eq 2 ]

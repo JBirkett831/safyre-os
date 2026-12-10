@@ -89,7 +89,7 @@ assert_safyre() {
   [ "$(rpm -q --qf '%{VERSION}' safyre-test-dummy)" = 2 ]
 }
 
-@test "(c) our 0.18 arrives" {
+@test "(c) our rebuild for the next release arrives" {
   add_repo safyre-bump
   run dnf -y upgrade
   echo "$output"
