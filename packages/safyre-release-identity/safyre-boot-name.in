@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# safyre-boot-name set|restore
+#
+# set:     boot menu says "Safyre OS (<kernel>)" instead of Asahi's name.
+# restore: puts Asahi's name back (used when safyre-release-identity is removed).
+# Edits /etc/default/grub and the BLS entries in /boot/loader/entries.
+# SAFYRE_BOOT_ROOT (default /) prefixes both paths, for tests.
+# Always exits 0; problems are logged to stderr.
+#
+# @UPSTREAM_NAME@ and @UPSTREAM_VERSION@ are filled in by fetch-sources.sh.
+
+UP_NAME='@UPSTREAM_NAME@'
+UP_VERSION='@UPSTREAM_VERSION@'
+OWN_NAME='Safyre OS'
+
+root=${SAFYRE_BOOT_ROOT:-}
+root=${root%/}
+action=${1:-}
+
+# rewrite <file> <awk-program>: edits via temp file + mv in the same dir.
+rewrite() {
+  local f=$1 prog=$2 tmp
+  [ -f "$f" ] || return 0
+  tmp=$(mktemp "$f.XXXXXX") || { echo "safyre-boot-name: cannot edit $f" >&2; return 0; }
+  if FROM_NAME=$FROM_NAME TO_NAME=$TO_NAME UP_VERSION=$UP_VERSION \
+    awk "$prog" "$f" >"$tmp" && [ -s "$tmp" ]; then
+    if cmp -s "$f" "$tmp"; then
+      rm -f "$tmp"
+    else
+      chmod --reference="$f" "$tmp" 2>/dev/null
+      mv -f "$tmp" "$f" || { rm -f "$tmp"; echo "safyre-boot-name: cannot replace $f" >&2; }
+    fi
+  else
+    rm -f "$tmp"
+    echo "safyre-boot-name: failed on $f; left unchanged" >&2
+  fi
+  return 0
+}
+
+# shellcheck disable=SC2016  # awk programs, not shell
+# Titles: "title <FROM> (<kernel>)<rest>" -> "title <TO> (<kernel>)<tail>".
+# set drops a leading " <upstream version>" from rest; restore adds it back.
+AWK_SET='BEGIN { p = "title " ENVIRON["FROM_NAME"] " ("; v = " " ENVIRON["UP_VERSION"] }
+index($0, p) == 1 {
+  i = index($0, ")")
+  if (i > length(p)) {
+    rest = substr($0, i + 1)
+    if (index(rest, v) == 1) rest = substr(rest, length(v) + 1)
+    print "title " ENVIRON["TO_NAME"] " (" substr($0, length(p) + 1, i - length(p)) rest
+    next
+  }
+}
+{ print }'
+# shellcheck disable=SC2016
+AWK_RESTORE='BEGIN { p = "title " ENVIRON["FROM_NAME"] " ("; v = " " ENVIRON["UP_VERSION"] }
+index($0, p) == 1 {
+  i = index($0, ")")
+  if (i > length(p)) {
+    print "title " ENVIRON["TO_NAME"] " (" substr($0, length(p) + 1, i - length(p)) v substr($0, i + 1)
+    next
+  }
+}
+{ print }'
+
+case $action in
+  set)     FROM_NAME=$UP_NAME;  TO_NAME=$OWN_NAME; prog=$AWK_SET ;;
+  restore) FROM_NAME=$OWN_NAME; TO_NAME=$UP_NAME;  prog=$AWK_RESTORE ;;
+  *) echo "usage: safyre-boot-name set|restore" >&2; exit 0 ;;
+esac
+
+# GRUB_DISTRIBUTOR (the value is a plain name, no quotes inside).
+grub_prog='/^GRUB_DISTRIBUTOR=/ { print "GRUB_DISTRIBUTOR=\"" ENVIRON["TO_NAME"] "\""; next } { print }'
+rewrite "$root/etc/default/grub" "$grub_prog"
+
+for e in "$root"/boot/loader/entries/*.conf; do
+  [ -e "$e" ] || continue
+  rewrite "$e" "$prog"
+done
+exit 0

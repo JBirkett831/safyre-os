@@ -4,7 +4,7 @@ FEDORA ?= $(shell rpm -E %fedora)
 IMAGE  ?= registry.fedoraproject.org/fedora:$(FEDORA)
 OUT    ?= $(CURDIR)/build/srpms
 SPECS  := $(wildcard packages/*/*.spec)
-SHELL_FILES := $(wildcard scripts/*.sh scripts/lib/*.sh scripts/session/* tests/*.sh tests/helpers/*.bash packages/*/*.sh packages/safnet-search/safnet-search-check)
+SHELL_FILES := $(wildcard scripts/*.sh scripts/lib/*.sh scripts/session/* tests/*.sh tests/helpers/*.bash packages/*/*.sh packages/safnet-search/safnet-search-check packages/safyre-release-identity/safyre-boot-name.in)
 
 .PHONY: help lint test-scripts test-packages test-removal availability srpms clean
 

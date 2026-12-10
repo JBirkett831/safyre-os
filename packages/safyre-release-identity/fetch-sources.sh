@@ -47,7 +47,20 @@ cp "$root/art/logo.svg" "$work/safyre-logo-icon.svg"
 cp "$root/LICENSE" "$work/LICENSE"
 printf '%s\n' "$vr" >"$work/upstream-vr"
 
+# The boot-menu script restores Asahi's name from values baked in here.
+# shellcheck source=/dev/null
+up_name=$(. "$work/x/usr/lib/os-release" && printf '%s' "${NAME:-}")
+# shellcheck source=/dev/null
+up_version=$(. "$work/x/usr/lib/os-release" && printf '%s' "${VERSION:-}")
+[ -n "$up_name" ] && [ -n "$up_version" ] || {
+  echo "fetch-sources: upstream os-release has no NAME/VERSION" >&2; exit 1; }
+tpl=$(cat "$here/safyre-boot-name.in")
+tpl=${tpl//@UPSTREAM_NAME@/$up_name}
+tpl=${tpl//@UPSTREAM_VERSION@/$up_version}
+printf '%s\n' "$tpl" >"$work/safyre-boot-name"
+chmod 0755 "$work/safyre-boot-name"
+
 mkdir -p "$out"
-for f in os-release safyre-logo-icon.svg LICENSE upstream-vr; do
+for f in os-release safyre-logo-icon.svg LICENSE upstream-vr safyre-boot-name; do
   cp "$work/$f" "$out/$f"
 done

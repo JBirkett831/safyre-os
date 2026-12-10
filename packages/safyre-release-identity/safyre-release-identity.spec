@@ -29,6 +29,7 @@ Source0:        os-release
 Source1:        safyre-logo-icon.svg
 Source2:        upstream-vr
 Source3:        LICENSE
+Source4:        safyre-boot-name
 BuildArch:      noarch
 
 Provides:       fedora-asahi-remix-release-identity = %{upstream_vr}
@@ -48,10 +49,20 @@ cp -p %{SOURCE3} LICENSE
 %install
 install -Dpm 0644 %{SOURCE0} %{buildroot}%{_prefix}/lib/os-release
 install -Dpm 0644 %{SOURCE1} %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/safyre-logo-icon.svg
+install -Dpm 0755 %{SOURCE4} %{buildroot}%{_libexecdir}/safyre-boot-name
+
+%posttrans
+%{_libexecdir}/safyre-boot-name set || :
+
+%preun
+if [ $1 -eq 0 ]; then
+  %{_libexecdir}/safyre-boot-name restore || :
+fi
 
 %files
 %license LICENSE
 %{_prefix}/lib/os-release
+%{_libexecdir}/safyre-boot-name
 %{_datadir}/icons/hicolor/scalable/apps/safyre-logo-icon.svg
 
 %changelog
