@@ -28,6 +28,8 @@ elisa-player
 plasma-breeze
 breeze-icon-theme
 kwalletmanager5
+pipewire-pulseaudio
+pipewire-alsa
 PackageKit
 PackageKit-command-not-found
 qt6-qtwayland

@@ -22,6 +22,7 @@ removed() { grep -qx "$1" "$SAFYRE_REMOVED_LIST"; }
 
 @test "the shown list is the Plasma desktop and nothing Safyre needs" {
   run bash -c 'echo y | { source /work/scripts/lib/safyre.sh; safyre_missing_replacements() { :; }; safyre_remove_plasma asahi; }'
+  echo "$output"
   [ "$status" -eq 0 ]
   [ -s "$SAFYRE_REMOVED_LIST" ]
   echo "removed packages: $(wc -l <"$SAFYRE_REMOVED_LIST")" >&3

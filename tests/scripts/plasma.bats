@@ -369,3 +369,8 @@ case "$*" in "remove "*) exit 1 ;; esac'
   [ "$status" -ne 0 ]
   [[ "$output" == *"Run install.sh again to finish removing Plasma, or uninstall.sh to put it back."* ]]
 }
+
+@test "the real keep list holds the audio shims Plasma pulled in" {
+  grep -qx pipewire-pulseaudio "$BATS_TEST_DIRNAME/../../scripts/plasma-keep.list"
+  grep -qx pipewire-alsa "$BATS_TEST_DIRNAME/../../scripts/plasma-keep.list"
+}
