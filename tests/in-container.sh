@@ -6,6 +6,9 @@
 # 3. Installs all of them, the way `dnf install safyre-desktop` would.
 # 4. Runs the package tests in tests/package/ against the installed result.
 #
+# Modes: packages (default), removal (see `make test-removal`) and identity
+# (see `make test-identity`: Asahi's basic identity -> Safyre's, upgrade paths).
+#
 # Nothing here touches the host: the container is deleted afterwards.
 set -euo pipefail
 
@@ -22,6 +25,67 @@ dnf_install rpm-build rpmdevtools make tar gzip xz curl cargo bats file findutil
   desktop-file-utils python3 iproute systemd 'dnf5-command(builddep)' \
   selinux-policy-targeted policycoreutils libselinux-utils
 
+if [ "$mode" = identity ]; then
+  run_identity_tests() {
+    # Upstream facts (repo, package names) live only in upstream.env.
+    # shellcheck source=/dev/null
+    . /src/packages/safyre-release-identity/upstream.env
+    local fedora arch url key owner spec repos=/work/repos rpm
+    fedora=$(rpm -E %fedora)
+    arch=$(uname -m)
+    url=${UPSTREAM_REPO//\$FEDORA/$fedora}
+    url=${url//\$ARCH/$arch}
+    key="${UPSTREAM_REPO%%fedora-\$FEDORA*}pubkey.gpg"
+
+    step "Becoming Fedora Asahi Remix with the basic identity, like the Mac"
+    dnf_install createrepo_c cpio PackageKit dbus-daemon
+    printf '[asahi-branding]\nname=Asahi branding\nbaseurl=%s\ngpgcheck=1\ngpgkey=%s\n' \
+      "$url" "$key" >/etc/yum.repos.d/asahi-branding.repo
+    dnf -y --setopt=keepcache=True install --allowerasing "$UPSTREAM_COMMON" "$UPSTREAM_IDENTITY"
+    rpm -q "$UPSTREAM_COMMON" "$UPSTREAM_IDENTITY"
+
+    step "Copying the repo to /work"
+    mkdir -p /work
+    cp -a /src/. /work/
+    cd /work
+
+    # Our builds carry the vendor the Safyre COPR gives them, so dnf's vendor
+    # policy (Fedora: allow_vendor_change=False) sees what the Mac sees.
+    owner=${SAFYRE_REPO#*/results/}
+    owner=${owner%%/*}
+    if [ "${owner#@}" != "$owner" ]; then owner="group $owner"; else owner="user $owner"; fi
+    printf '%%vendor Fedora Copr - %s\n' "$owner" >/root/.rpmmacros
+
+    step "Building safyre-release-identity and the test dummy"
+    spec=packages/safyre-release-identity/safyre-release-identity.spec
+    make srpms SPECS="$spec" OUT=/work/build/srpms
+    rpmbuild --rebuild --quiet --define "_rpmdir /work/build/rpms" \
+      /work/build/srpms/safyre-release-identity-*.src.rpm
+    for v in 1 2; do
+      rpmbuild -bb --quiet --define "dummy_version $v" --define "_rpmdir /work/build/dummy$v" \
+        tests/identity/safyre-test-dummy.spec
+    done
+
+    step "Making the test repos (not enabled yet; the tests add them)"
+    # safyre-local: ours as built now + dummy 1. asahi-bump: Asahi one release
+    # up + dummy 2. safyre-bump: ours rebuilt for Asahi's next release.
+    mkdir -p "$repos/safyre-local" "$repos/asahi-bump" "$repos/safyre-bump"
+    cp /work/build/rpms/noarch/*.rpm /work/build/dummy1/noarch/*.rpm "$repos/safyre-local/"
+    tests/identity/fake-asahi-bump.sh "$repos/asahi-bump"
+    cp /work/build/dummy2/noarch/*.rpm "$repos/asahi-bump/"
+    tests/identity/fake-asahi-bump.sh --safyre /work/build/sources "$spec" "$repos/safyre-bump"
+    for rpm in safyre-local asahi-bump safyre-bump; do createrepo_c -q "$repos/$rpm"; done
+
+    step "Installing safyre-test-dummy 1 (the update the tests watch for)"
+    dnf -y -q install "$repos"/safyre-local/safyre-test-dummy-1-*.rpm
+
+    step "Running identity tests"
+    bats --show-output-of-passing-tests tests/identity
+  }
+  run_identity_tests
+  exit
+fi
+
 if [ "$mode" = removal ]; then
   # Become a Fedora Asahi Remix KDE install, like the Mac, before Safyre goes on.
   step "Becoming Fedora Asahi Remix KDE"
@@ -35,7 +99,7 @@ fi
 
 # The greeter test checks that Plasma stays selectable. On the Mac, Plasma is
 # installed before Safyre, so it is installed first here too.
-if [ "$mode" != removal ] && [ -f /src/tests/package/greeter.bats ]; then
+if [ "$mode" = packages ] && [ -f /src/tests/package/greeter.bats ]; then
   step "Installing plasma-workspace (already present on the Mac)"
   dnf_install plasma-workspace
 fi
@@ -61,7 +125,14 @@ else
     rpmbuild --rebuild --quiet --define "_rpmdir /work/build/rpms" "$srpm"
   done
 
-  rpms=(/work/build/rpms/*/*.rpm)
+  # Skip safyre-release-identity: it would replace the system's identity
+  # (here Fedora's, in removal mode Asahi's KDE one: both own os-release).
+  # tests/identity covers it.
+  rpms=()
+  for rpm in /work/build/rpms/*/*.rpm; do
+    case ${rpm##*/} in safyre-release-identity-*) continue ;; esac
+    rpms+=("$rpm")
+  done
   step "Installing ${#rpms[@]} Safyre RPMs (plus their Fedora dependencies)"
   dnf_install "${rpms[@]}"
   rpm -qa 'safyre-*' | sort
