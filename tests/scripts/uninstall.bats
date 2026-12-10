@@ -20,6 +20,8 @@ setup() {
   mkdir -p "${SAFYRE_REGREET_STATE%/*}"
   export SAFYRE_GREETER_STATE="$BATS_TEST_TMPDIR/safyre-greeter/state.toml"
   mkdir -p "${SAFYRE_GREETER_STATE%/*}"
+  # never the real /etc file (on a Safyre machine it exists)
+  export SAFYRE_PROTECTED_CONF="$BATS_TEST_TMPDIR/protected.conf"
   export HOME="$BATS_TEST_TMPDIR/home"
   mkdir -p "$SAFYRE_STATE_DIR" "$SAFYRE_REPO_DIR" "$SAFYRE_DATA_DIR" "$HOME/.config"
   echo marker >"$HOME/.config/marker"
@@ -190,7 +192,7 @@ setup() {
 # Review Focus 4
 @test "after a removal, Plasma comes back before its login screen is switched on" {
   printf '%s\n' konsole plasma-desktop fedora-asahi-remix-release-identity-kde-desktop >"$SAFYRE_STATE_DIR/removed-packages"
-  stub_script rpm 'case "$*" in *--qf*) printf 45-0.17 ;; esac; exit 0'
+  identity_rpm fedora-asahi-remix-release-identity-basic
   run "$UNINSTALL"
   echo "$output"
   [ "$status" -eq 0 ]
@@ -229,4 +231,68 @@ setup() {
   [ ! -e "$SAFYRE_PROTECTED_CONF" ]
   assert_called "$REMOVE"
   ! grep -q protected-still-there "$STUB_LOG"
+}
+
+# ---- Safyre OS identity ----
+
+BASIC=fedora-asahi-remix-release-identity-basic
+KDE=fedora-asahi-remix-release-identity-kde-desktop
+SAFYRE=safyre-release-identity
+
+# identity_rpm "<installed names>": rpm answers from these names and sees dnf
+# swaps; Plasma's packages count as installed.
+identity_rpm() {
+  INSTALLED=$1
+  export INSTALLED
+  stub_script rpm '
+. "$STUB_HELPERS"; INSTALLED=$(stub_installed "$INSTALLED")
+case "$*" in
+  *--qf*release-common) printf "45-0.17" ;;
+  "-q --quiet plasma-desktop plasma-login-manager") exit 0 ;;
+  "-q --quiet"*) shift 2; for p in "$@"; do [[ " $INSTALLED " == *" $p "* ]] || exit 1; done ;;
+esac
+exit 0'
+  stub_script dnf '. "$STUB_HELPERS"; stub_record_swap "$@"'
+}
+
+@test "Safyre's identity goes back to Asahi's -basic, named by version, first" {
+  identity_rpm "$SAFYRE"
+  run "$UNINSTALL"
+  echo "$output"
+  [ "$status" -eq 0 ]
+  assert_called "dnf swap -y $SAFYRE $BASIC-45-0.17"
+  assert_call_order "dnf swap -y $SAFYRE" 'systemctl disable greetd.service'
+  assert_call_order "dnf swap -y $SAFYRE" "$REMOVE"
+  [[ "$(. "$STUB_HELPERS"; stub_installed "$INSTALLED")" == " $BASIC " ]]
+}
+
+@test "with Plasma to restore, Safyre's identity ends as the KDE one" {
+  identity_rpm "$SAFYRE"
+  printf '%s\n' konsole "$KDE" >"$SAFYRE_STATE_DIR/removed-packages"
+  run "$UNINSTALL"
+  echo "$output"
+  [ "$status" -eq 0 ]
+  assert_call_order "dnf swap -y $SAFYRE $BASIC-45-0.17" "dnf swap -y $BASIC $KDE-45-0.17"
+  assert_call_order "dnf swap -y $BASIC $KDE-45-0.17" 'dnf group install -y'
+  [[ "$(. "$STUB_HELPERS"; stub_installed "$INSTALLED")" == " $KDE " ]]
+}
+
+@test "a swap back that changes nothing stops the uninstall loudly" {
+  identity_rpm "$SAFYRE"
+  stub dnf 0
+  run "$UNINSTALL"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"did not replace $SAFYRE"* ]]
+  grep -q 'FAILED at step restore_identity' "$SAFYRE_LOG"
+  refute_called 'systemctl'
+  refute_called "$REMOVE"
+}
+
+@test "a PC uninstall never touches the identity" {
+  stub_script uname 'case "$1" in -m) echo x86_64 ;; -r) echo 6.17.1-300.fc45.x86_64 ;; esac'
+  identity_rpm "$SAFYRE"
+  run "$UNINSTALL"
+  [ "$status" -eq 0 ]
+  refute_called 'dnf swap'
+  [[ "$output" != *identity* ]]
 }

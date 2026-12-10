@@ -10,7 +10,8 @@
 stubs_init() {
   STUB_BIN="$BATS_TEST_TMPDIR/bin"
   STUB_LOG="$BATS_TEST_TMPDIR/stub.log"
-  export STUB_BIN STUB_LOG
+  STUB_HELPERS="${BASH_SOURCE[0]}"
+  export STUB_BIN STUB_LOG STUB_HELPERS
   mkdir -p "$STUB_BIN"
   : >"$STUB_LOG"
   case ":$PATH:" in
@@ -96,4 +97,32 @@ assert_call_order() {
     _stub_show_log
     return 1
   fi
+}
+
+# ---- dnf swap that rpm sees ---------------------------------------------------
+# A dnf stub and an rpm stub are separate processes. For code that checks with
+# rpm what a `dnf swap` did, the dnf stub records each swap and the rpm stub
+# applies them to its list of installed names:
+#   dnf stub body:  . "$STUB_HELPERS"; stub_record_swap "$@"
+#   rpm stub body:  . "$STUB_HELPERS"; INSTALLED=$(stub_installed "$INSTALLED")
+
+# stub_record_swap <dnf args>: for "swap -y <from> <to>", remembers that <from>
+# went and <to> (its name, version dropped) came. Other calls are ignored.
+stub_record_swap() {
+  [ "${1-}" = swap ] || return 0
+  local to=${4-}
+  to=$(sed -E 's/-[0-9][^-]*-[^-]+$//' <<<"$to")
+  printf '%s %s\n' "$3" "$to" >>"$STUB_BIN/.swaps"
+}
+
+# stub_installed "<names>": prints the names with the recorded swaps applied.
+stub_installed() {
+  local inst=" $1 " from to
+  if [ -f "$STUB_BIN/.swaps" ]; then
+    while read -r from to; do
+      inst=${inst// $from / }
+      [[ "$inst" == *" $to "* ]] || inst="$inst$to "
+    done <"$STUB_BIN/.swaps"
+  fi
+  printf '%s\n' "$inst"
 }

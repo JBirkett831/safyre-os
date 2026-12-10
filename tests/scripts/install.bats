@@ -276,3 +276,77 @@ done'
   [[ "$output" != *"Stopped: the step"* ]]
   ! grep -q FAILED "$SAFYRE_LOG"
 }
+
+# ---- Safyre OS identity ----
+
+BASIC=fedora-asahi-remix-release-identity-basic
+SAFYRE=safyre-release-identity
+
+# mac_identity "<installed names>" "<available Safyre identity versions>"
+# rpm answers from the installed names (and sees dnf swaps); dnf lists the
+# available versions of Safyre's identity.
+mac_identity() {
+  printf '%s\n' plasma-desktop konsole >"$SAFYRE_DATA_DIR/plasma-remove.list"
+  : >"$SAFYRE_DATA_DIR/plasma-keep.list"
+  INSTALLED=$1 AVAILABLE=$2
+  export INSTALLED AVAILABLE
+  stub_script rpm '
+. "$STUB_HELPERS"; INSTALLED=$(stub_installed "$INSTALLED")
+case "$*" in
+  *--qf*release-common) printf "45-0.17" ;;
+  "-q --quiet"*) shift 2; for p in "$@"; do [[ " $INSTALLED " == *" $p "* ]] || exit 1; done ;;
+  "-q "*) exit 1 ;;
+esac'
+  stub_script dnf '
+. "$STUB_HELPERS"; stub_record_swap "$@"
+case "$*" in *"list --available"*safyre-release-identity*)
+  [ -n "$AVAILABLE" ] || exit 1
+  echo "Available packages"
+  for v in $AVAILABLE; do echo "safyre-release-identity.noarch $v safyre"; done ;;
+esac'
+}
+
+@test "the owner's Mac (-basic, Plasma gone) is swapped to Safyre's identity" {
+  mac_identity "$BASIC" "45-0.17.s1"
+  run "$INSTALL"
+  echo "$output"
+  [ "$status" -eq 0 ]
+  assert_called "dnf swap -y $BASIC $SAFYRE-45-0.17.s1"
+  assert_call_order 'plymouth-set-default-theme -R safyre' "dnf swap -y $BASIC"
+  grep -q 'step: identity' "$SAFYRE_LOG"
+  [[ "$output" == *"Plasma is already removed"* ]]
+  [[ "$output" == *"The system is now named Safyre OS"* ]]
+  [[ "$output" == *"Reboot to start Safyre"* ]]
+}
+
+@test "the Mac keeps -basic when Safyre's identity is not built for its release yet" {
+  mac_identity "$BASIC" "45-0.16.s1"
+  run "$INSTALL"
+  [ "$status" -eq 0 ]
+  refute_called 'dnf swap'
+  [[ "$output" != *"Safyre OS"* ]]
+  [[ "$output" == *"Reboot to start Safyre"* ]]
+}
+
+@test "a second run on the Mac with Safyre's identity swaps nothing" {
+  mac_identity "$SAFYRE" "45-0.17.s1"
+  run "$INSTALL"
+  [ "$status" -eq 0 ]
+  refute_called 'dnf swap'
+  [[ "$output" == *"The system is now named Safyre OS"* ]]
+}
+
+@test "a PC install never mentions or touches the identity" {
+  printf '%s\n' "$FEDORA_OS_RELEASE" >"$SAFYRE_OS_RELEASE"
+  set_machine x86_64 6.17.1-300.fc45.x86_64
+  mac_identity "$BASIC" "45-0.17.s1"
+  run "$INSTALL"
+  [ "$status" -eq 0 ]
+  refute_called 'dnf swap'
+  refute_called 'dnf -q list'
+  refute_called 'rpm -q'
+  [[ "$output" != *identity* ]]
+  [[ "$output" != *"Safyre OS"* ]]
+  run grep -ci identity "$SAFYRE_LOG"
+  [ "$output" = 0 ]
+}

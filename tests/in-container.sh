@@ -20,6 +20,18 @@ dnf_install() {
   dnf -y -q --setopt=keepcache=True --setopt=install_weak_deps=False install "$@"
 }
 
+# Our builds carry the vendor the Safyre COPR gives them, so dnf's vendor
+# policy (Fedora: allow_vendor_change=False) sees what the Mac sees.
+use_safyre_vendor() {
+  local owner
+  # shellcheck source=/dev/null
+  . /src/packages/safyre-release-identity/upstream.env
+  owner=${SAFYRE_REPO#*/results/}
+  owner=${owner%%/*}
+  if [ "${owner#@}" != "$owner" ]; then owner="group $owner"; else owner="user $owner"; fi
+  printf '%%vendor Fedora Copr - %s\n' "$owner" >/root/.rpmmacros
+}
+
 step "Installing build and test tools"
 dnf_install rpm-build rpmdevtools make tar gzip xz curl cargo bats file findutils \
   desktop-file-utils python3 iproute systemd 'dnf5-command(builddep)' \
@@ -30,7 +42,7 @@ if [ "$mode" = identity ]; then
     # Upstream facts (repo, package names) live only in upstream.env.
     # shellcheck source=/dev/null
     . /src/packages/safyre-release-identity/upstream.env
-    local fedora arch url key owner spec repos=/work/repos rpm
+    local fedora arch url key spec repos=/work/repos rpm
     fedora=$(rpm -E %fedora)
     arch=$(uname -m)
     url=${UPSTREAM_REPO//\$FEDORA/$fedora}
@@ -54,12 +66,7 @@ if [ "$mode" = identity ]; then
     cp -a /src/. /work/
     cd /work
 
-    # Our builds carry the vendor the Safyre COPR gives them, so dnf's vendor
-    # policy (Fedora: allow_vendor_change=False) sees what the Mac sees.
-    owner=${SAFYRE_REPO#*/results/}
-    owner=${owner%%/*}
-    if [ "${owner#@}" != "$owner" ]; then owner="group $owner"; else owner="user $owner"; fi
-    printf '%%vendor Fedora Copr - %s\n' "$owner" >/root/.rpmmacros
+    use_safyre_vendor
 
     step "Building safyre-release-identity and the test dummy"
     spec=packages/safyre-release-identity/safyre-release-identity.spec
@@ -94,7 +101,7 @@ fi
 if [ "$mode" = removal ]; then
   # Become a Fedora Asahi Remix KDE install, like the Mac, before Safyre goes on.
   step "Becoming Fedora Asahi Remix KDE"
-  dnf_install 'dnf5-command(copr)'
+  dnf_install 'dnf5-command(copr)' createrepo_c
   dnf copr enable -y @asahi/fedora-remix-branding
   dnf -y install --allowerasing fedora-asahi-remix-release-kde-desktop \
     fedora-asahi-remix-release-identity-kde-desktop
@@ -126,6 +133,7 @@ else
   dnf -y -q --setopt=keepcache=True builddep "${srpms[@]}"
 
   step "Building binary RPMs"
+  [ "$mode" != removal ] || use_safyre_vendor
   for srpm in "${srpms[@]}"; do
     rpmbuild --rebuild --quiet --define "_rpmdir /work/build/rpms" "$srpm"
   done
@@ -144,6 +152,14 @@ else
 fi
 
 if [ "$mode" = removal ]; then
+  # install.sh swaps to safyre-release-identity when the repos offer it for
+  # the installed Asahi release; here a local repo offers it, as the COPR does.
+  step "Offering safyre-release-identity from a local repo"
+  mkdir -p /work/repos/safyre-identity
+  cp /work/build/rpms/noarch/safyre-release-identity-*.rpm /work/repos/safyre-identity/
+  createrepo_c -q /work/repos/safyre-identity
+  printf '[safyre-identity]\nname=safyre-identity\nbaseurl=file:///work/repos/safyre-identity\ngpgcheck=0\n' \
+    >/etc/yum.repos.d/safyre-identity.repo
   step "Running removal tests"
   bats tests/removal
   exit

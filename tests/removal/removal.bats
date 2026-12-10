@@ -20,6 +20,8 @@ setup() {
 
 removed() { grep -qx "$1" "$SAFYRE_REMOVED_LIST"; }
 
+os_name() { (. /usr/lib/os-release && printf '%s\n' "$NAME"); }
+
 @test "the shown list is the Plasma desktop and nothing Safyre needs" {
   run bash -c 'echo y | { source /work/scripts/lib/safyre.sh; safyre_missing_replacements() { :; }; safyre_remove_plasma asahi; }'
   echo "$output"
@@ -41,10 +43,20 @@ removed() { grep -qx "$1" "$SAFYRE_REMOVED_LIST"; }
   run ! rpm -q plasma-desktop
   run ! rpm -q plasma-login-manager
   run ! rpm -q polkit-kde
-  rpm -q fedora-asahi-remix-release-identity-basic safyre-desktop meniscus regreet greetd
+  rpm -q safyre-desktop meniscus regreet greetd
   autostarts=$(ls /etc/xdg/autostart)
   run ! grep -E 'kdeconnect|kalendarac|kunifiedpush|xwaylandvideobridge|problems' <<<"$autostarts"
   [ ! -e /usr/share/wayland-sessions/plasma.desktop ]
+}
+
+@test "the KDE identity went straight to Safyre's: the system is Safyre OS" {
+  # tests/in-container.sh offers safyre-release-identity from a local repo.
+  rpm -q safyre-release-identity
+  run rpm -q fedora-asahi-remix-release-identity-kde-desktop
+  [ "$status" -ne 0 ]
+  run rpm -q fedora-asahi-remix-release-identity-basic
+  [ "$status" -ne 0 ]
+  [ "$(os_name)" = "Safyre OS" ]
 }
 
 @test "dnf still works: release 45, upgrade resolves, Safyre protected" {
@@ -71,8 +83,29 @@ removed() { grep -qx "$1" "$SAFYRE_REMOVED_LIST"; }
   done
 }
 
+@test "uninstall's identity step puts Asahi's -basic back" {
+  safyre_restore_identity asahi
+  rpm -q fedora-asahi-remix-release-identity-basic
+  run rpm -q safyre-release-identity
+  [ "$status" -ne 0 ]
+  [ "$(os_name)" != "Safyre OS" ]
+}
+
+@test "the owner's Mac (-basic, Plasma gone): install.sh's step swaps to Safyre OS" {
+  safyre_adopt_identity asahi
+  rpm -q safyre-release-identity
+  run rpm -q fedora-asahi-remix-release-identity-basic
+  [ "$status" -ne 0 ]
+  [ "$(os_name)" = "Safyre OS" ]
+}
+
 @test "uninstall brings Plasma and the KDE identity back" {
+  # in uninstall.sh's order: identity first, then Plasma
+  safyre_restore_identity asahi
   safyre_restore_plasma
+  run rpm -q safyre-release-identity fedora-asahi-remix-release-identity-basic
+  [ "$status" -eq 2 ]
+  [ "$(os_name)" != "Safyre OS" ]
   rpm -q plasma-desktop plasma-login-manager fedora-asahi-remix-release-identity-kde-desktop
   run dnf --assumeno upgrade
   [ "$status" -le 1 ]

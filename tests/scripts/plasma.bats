@@ -5,6 +5,7 @@
 bats_require_minimum_version 1.5.0
 KDE=fedora-asahi-remix-release-identity-kde-desktop
 BASIC=fedora-asahi-remix-release-identity-basic
+SAFYRE=safyre-release-identity
 
 setup() {
   load ../helpers/stubs
@@ -20,7 +21,8 @@ setup() {
   source "$BATS_TEST_DIRNAME/../../scripts/lib/safyre.sh"
   INSTALLED=
   FAKE_TX=
-  export INSTALLED FAKE_TX
+  AVAILABLE=
+  export INSTALLED FAKE_TX AVAILABLE
   export XDG_CURRENT_DESKTOP=meniscus
   LIB="$BATS_TEST_DIRNAME/../../scripts/lib/safyre.sh"
   export SAFYRE_SUDO SAFYRE_STATE_DIR SAFYRE_LOG SAFYRE_DATA_DIR
@@ -29,7 +31,9 @@ setup() {
   echo marker >"$HOME/.config/marker"
   export HOME
   # rpm: version query, installed check against $INSTALLED, requires of safyre-session
+  # dnf swaps are seen by rpm (see stub_record_swap)
   stub_script rpm '
+. "$STUB_HELPERS"; INSTALLED=$(stub_installed "$INSTALLED")
 case "$*" in
   *--qf*release-common) printf "45-0.17" ;;
   "-q --requires safyre-session") printf "%s\n" ${REQUIRES:-meniscus} ;;
@@ -38,11 +42,22 @@ case "$*" in
     shift 2
     for p in "$@"; do [[ " $INSTALLED " == *" $p "* ]] || exit 1; done ;;
 esac'
-  stub_script dnf '
+  # dnf: records swaps, lists $AVAILABLE as the Safyre identity versions in the
+  # repos, and stores $FAKE_TX as the dry run's transaction.
+  stub_script dnf "$DNF_STUB"
+}
+
+DNF_STUB='
+. "$STUB_HELPERS"; stub_record_swap "$@"
+case "$*" in *"list --available"*safyre-release-identity*)
+  [ -n "$AVAILABLE" ] || { echo "No matching packages to list" >&2; exit 1; }
+  echo "Available packages"
+  for v in $AVAILABLE; do echo "safyre-release-identity.noarch $v safyre"; done ;;
+esac
 for a in "$@"; do
   case "$a" in --store=*) mkdir -p "${a#--store=}"; printf "%s" "$FAKE_TX" >"${a#--store=}/transaction.json" ;; esac
 done'
-}
+
 
 tx() { # tx <nevra> <action>...
   local out='{"rpms":[' sep= n a
@@ -60,8 +75,22 @@ tx() { # tx <nevra> <action>...
   [ "$(safyre_plasma_edition)" = kde ]
   INSTALLED="$BASIC"
   [ "$(safyre_plasma_edition)" = basic ]
+  INSTALLED="$SAFYRE"
+  [ "$(safyre_plasma_edition)" = safyre ]
   INSTALLED="something"
   [ "$(safyre_plasma_edition)" = other ]
+}
+
+@test "the Safyre identity is found only for the installed Asahi release" {
+  AVAILABLE="45-0.16.s1 45-0.17.s1 45-0.17.s2 45-0.18.s1 45-0.17.x1"
+  [ "$(safyre_identity_safyre_vr 45-0.17)" = 45-0.17.s2 ]
+  run safyre_identity_safyre_vr 45-0.19
+  [ "$status" -ne 0 ]
+  [ -z "$output" ]
+  AVAILABLE=
+  run safyre_identity_safyre_vr 45-0.17
+  [ "$status" -ne 0 ]
+  [ -z "$output" ]
 }
 
 @test "installed_from prints only installed names, skipping comments and blanks" {
@@ -242,11 +271,39 @@ ready() { # a Mac with the KDE edition and every replacement in place
   [ "$status" -eq 0 ]
   [[ "$output" == *"These 3 packages will be removed"* ]]
   [[ "$output" == *"These stay: okular"* ]]
+  [[ "$output" == *"to plain Fedora Asahi Remix"* ]]
+  [[ "$output" != *"Safyre OS"* ]]
   assert_call_order 'dnf mark user -y okular' 'dnf swap -y fedora-asahi-remix-release-identity-kde-desktop fedora-asahi-remix-release-identity-basic-45-0.17'
   assert_call_order 'dnf swap -y' 'dnf group remove -y --no-packages kde-desktop kde-pim'
   assert_call_order 'dnf group remove' 'dnf remove -y --no-autoremove kf6-kded konsole plasma-desktop'
   [ "$(cat "$SAFYRE_STATE_DIR/removed-packages")" = "$(printf '%s\n' kf6-kded konsole plasma-desktop)" ]
   [ "$(cat "$HOME/.config/marker")" = marker ]
+}
+
+@test "y with Safyre's identity built for this release swaps KDE straight to it" {
+  ready
+  AVAILABLE="45-0.17.s1 45-0.18.s1"
+  run bash -c ". $LIB; safyre_remove_plasma asahi" <<<"y"
+  echo "$output"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"The system name changes to Safyre OS."* ]]
+  [[ "$output" != *"plain Fedora Asahi Remix"* ]]
+  assert_call_order 'dnf mark user -y okular' "dnf swap -y $KDE $SAFYRE-45-0.17.s1"
+  assert_call_order 'dnf swap -y' 'dnf remove -y --no-autoremove kf6-kded konsole plasma-desktop'
+  refute_called "dnf swap -y $KDE $BASIC"
+}
+
+@test "a swap that changes nothing stops the removal loudly" {
+  ready
+  AVAILABLE="45-0.17.s1"
+  # dnf exits 0 on the swap but nothing changes (as a name-only swap can)
+  stub_script dnf "${DNF_STUB/stub_record_swap \"\$@\"/:}"
+  run bash -c ". $LIB; safyre_remove_plasma asahi" <<<"y"
+  echo "$output"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"$SAFYRE"* ]]
+  [[ "$output" == *"Run install.sh again"* ]]
+  refute_called 'dnf remove'
 }
 
 @test "the shown list and the saved list include the KDE identity; dnf remove does not" {
@@ -330,6 +387,25 @@ ready() { # a Mac with the KDE edition and every replacement in place
   assert_called 'dnf remove -y --no-autoremove konsole'
 }
 
+@test "re-run with Safyre's identity: nothing to do, or a returned package without a swap" {
+  INSTALLED="$SAFYRE"
+  run bash -c ". $LIB; safyre_remove_plasma asahi" <<<"y"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Plasma is already removed"* ]]
+  refute_called 'dnf'
+  ready
+  INSTALLED="$SAFYRE konsole okular $ALL_OK"
+  tx "konsole-26-1.fc45.aarch64" Remove
+  run bash -c ". $LIB; safyre_remove_plasma asahi" <<<"y"
+  echo "$output"
+  [ "$status" -eq 0 ]
+  refute_called 'dnf swap'
+  # the dry run keeps the installed identity instead of asking for -basic
+  run grep -c -- "--action=install $BASIC" "$STUB_LOG"
+  [ "$output" = 0 ]
+  assert_called 'dnf remove -y --no-autoremove konsole'
+}
+
 @test "a refused plan exits 4 and changes nothing" {
   ready
   tx "okular-25-1.fc45.aarch64" Remove
@@ -373,4 +449,99 @@ case "$*" in "remove "*) exit 1 ;; esac'
 @test "the real keep list holds the audio shims Plasma pulled in" {
   grep -qx pipewire-pulseaudio "$BATS_TEST_DIRNAME/../../scripts/plasma-keep.list"
   grep -qx pipewire-alsa "$BATS_TEST_DIRNAME/../../scripts/plasma-keep.list"
+}
+
+# ---- the identity on its own ----
+
+@test "adopt: Mac on -basic with Plasma gone swaps to Safyre's identity" {
+  INSTALLED="$BASIC"
+  AVAILABLE="45-0.17.s1"
+  run safyre_adopt_identity asahi
+  echo "$output"
+  [ "$status" -eq 0 ]
+  assert_called "dnf swap -y $BASIC $SAFYRE-45-0.17.s1"
+  grep -q "Safyre OS" "$SAFYRE_LOG"
+}
+
+@test "adopt: not built for this release yet keeps -basic, says so, succeeds" {
+  INSTALLED="$BASIC"
+  AVAILABLE="45-0.16.s1"
+  run safyre_adopt_identity asahi
+  [ "$status" -eq 0 ]
+  refute_called 'dnf swap'
+  grep -q "not built for 45-0.17 yet" "$SAFYRE_LOG"
+}
+
+@test "adopt: does nothing on a PC, on KDE, with Plasma left, or already Safyre" {
+  AVAILABLE="45-0.17.s1"
+  INSTALLED="$BASIC"
+  run safyre_adopt_identity x86_64
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  refute_called 'rpm'
+  INSTALLED="$KDE plasma-desktop"
+  run safyre_adopt_identity asahi
+  [ "$status" -eq 0 ]
+  INSTALLED="$BASIC konsole"
+  run safyre_adopt_identity asahi
+  [ "$status" -eq 0 ]
+  INSTALLED="$SAFYRE"
+  run safyre_adopt_identity asahi
+  [ "$status" -eq 0 ]
+  refute_called 'dnf swap'
+}
+
+@test "adopt: a swap that changes nothing fails loudly" {
+  INSTALLED="$BASIC"
+  AVAILABLE="45-0.17.s1"
+  stub_script dnf "${DNF_STUB/stub_record_swap \"\$@\"/:}"
+  run safyre_adopt_identity asahi
+  echo "$output"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"$SAFYRE"* ]]
+}
+
+@test "restore: Safyre's identity goes back to -basic at the installed release" {
+  INSTALLED="$SAFYRE"
+  run safyre_restore_identity asahi
+  echo "$output"
+  [ "$status" -eq 0 ]
+  assert_called "dnf swap -y $SAFYRE $BASIC-45-0.17"
+}
+
+@test "restore: nothing to do without Safyre's identity or off the Mac" {
+  INSTALLED="$BASIC"
+  run safyre_restore_identity asahi
+  [ "$status" -eq 0 ]
+  INSTALLED="$SAFYRE"
+  run safyre_restore_identity x86_64
+  [ "$status" -eq 0 ]
+  refute_called 'dnf'
+}
+
+@test "restore: a swap back that changes nothing fails loudly" {
+  INSTALLED="$SAFYRE"
+  stub_script dnf "${DNF_STUB/stub_record_swap \"\$@\"/:}"
+  run safyre_restore_identity asahi
+  echo "$output"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"$BASIC"* ]]
+}
+
+@test "restoring Plasma from Safyre's identity swaps it for the KDE one" {
+  INSTALLED="$SAFYRE"
+  printf '%s\n' konsole >"$SAFYRE_STATE_DIR/removed-packages"
+  export SAFYRE_REMOVED_LIST="$SAFYRE_STATE_DIR/removed-packages"
+  stub_script rpm '
+. "$STUB_HELPERS"; INSTALLED=$(stub_installed "$INSTALLED")
+case "$*" in
+  *--qf*release-common) printf "45-0.17" ;;
+  "-q --quiet plasma-desktop plasma-login-manager") exit 0 ;;
+  "-q --quiet"*) shift 2; for p in "$@"; do [[ " $INSTALLED " == *" $p "* ]] || exit 1; done ;;
+esac'
+  run safyre_restore_plasma
+  echo "$output"
+  [ "$status" -eq 0 ]
+  assert_called "dnf swap -y $SAFYRE $KDE-45-0.17"
+  assert_call_order 'dnf swap -y' 'dnf group install -y'
 }

@@ -35,6 +35,8 @@ SAFYRE_DM_LINK=/etc/systemd/system/display-manager.service
 SAFYRE_FLATHUB_URL=https://dl.flathub.org/repo/flathub.flatpakrepo
 SAFYRE_IDENTITY_KDE=fedora-asahi-remix-release-identity-kde-desktop
 SAFYRE_IDENTITY_BASIC=fedora-asahi-remix-release-identity-basic
+# Safyre's own identity (the name "Safyre OS"), built for each Asahi release.
+SAFYRE_IDENTITY_SAFYRE=safyre-release-identity
 
 # The step currently running. Set only by steps that change the system, so a
 # failure there is logged as "FAILED at step <name>".
@@ -278,6 +280,11 @@ Safyre is installed. What changed:
     $(cat "$SAFYRE_STATE_DIR/previous-plymouth" 2>/dev/null || echo unknown).
   - Your files and settings in your home folder were not touched.
   - $(safyre_plasma_summary_line "$platform")
+EOF
+  if [ "$platform" = asahi ] && [ "$(safyre_plasma_edition)" = safyre ]; then
+    echo "  - The system is now named Safyre OS (also in the boot menu). uninstall.sh puts Asahi's name back."
+  fi
+  cat <<EOF
 
 Log: $SAFYRE_LOG
 
@@ -392,15 +399,44 @@ safyre_release_vr() {
   rpm -q --qf '%{VERSION}-%{RELEASE}' fedora-asahi-remix-release-common
 }
 
-# Prints kde, basic or other, by which identity package is installed.
+# Prints kde, basic, safyre or other, by which identity package is installed.
 safyre_plasma_edition() {
   if rpm -q --quiet "$SAFYRE_IDENTITY_KDE"; then
     echo kde
   elif rpm -q --quiet "$SAFYRE_IDENTITY_BASIC"; then
     echo basic
+  elif rpm -q --quiet "$SAFYRE_IDENTITY_SAFYRE"; then
+    echo safyre
   else
     echo other
   fi
+}
+
+# safyre_identity_safyre_vr <vr>: prints the newest version-release of Safyre's
+# identity in the repos that was built for Asahi's release <vr> (45-0.17 ->
+# 45-0.17.s2). Fails, printing nothing, when there is none yet.
+safyre_identity_safyre_vr() {
+  local list found
+  list=$(dnf -q list --available "$SAFYRE_IDENTITY_SAFYRE" 2>/dev/null) || return 1
+  found=$(awk -v n="$SAFYRE_IDENTITY_SAFYRE.noarch" -v p="$1.s" \
+    '$1 == n && index($2, p) == 1 && substr($2, length(p) + 1) ~ /^[0-9]+$/ { print $2 }' \
+    <<<"$list" | sort -V | tail -n1)
+  [ -n "$found" ] || return 1
+  printf '%s\n' "$found"
+}
+
+# safyre_swap_identity <from> <to-name> <to-version-release>: swaps one
+# identity package for another, then checks with rpm that it really happened.
+# The version is always named: by name alone, dnf can pick Safyre's identity
+# (it obsoletes -basic), reinstall it and report success without swapping.
+safyre_swap_identity() {
+  local from=$1 to=$2 vr=$3
+  safyre_root dnf swap -y "$from" "$to-$vr" || return 1
+  if ! rpm -q --quiet "$to" || rpm -q --quiet "$from"; then
+    echo "dnf did not replace $from with $to-$vr; the system identity is unchanged." >&2
+    return 1
+  fi
+  safyre_log "identity: $from -> $to-$vr"
 }
 
 # Prints the names in a list file (one per line, # comments) that are installed.
@@ -449,9 +485,12 @@ safyre_missing_replacements() {
 # protected_packages is cleared for this dry run only: before the swap the KDE
 # identity protects plasma-desktop. The real removal runs with protection on.
 safyre_plasma_plan() {
-  local dir=$1 vr removes=() keeps=() name dnf_err
+  local dir=$1 vr identity removes=() keeps=() name dnf_err
   mkdir -p "$dir" || return 1
   vr=$(safyre_release_vr) || return 1
+  # Safyre's identity, if already in place, stays; otherwise -basic at $vr.
+  identity=$SAFYRE_IDENTITY_BASIC-$vr
+  if rpm -q --quiet "$SAFYRE_IDENTITY_SAFYRE"; then identity=$SAFYRE_IDENTITY_SAFYRE; fi
   while read -r name; do removes+=("$name"); done \
     < <(safyre_installed_from "$SAFYRE_DATA_DIR/plasma-remove.list")
   while read -r name; do keeps+=("$name"); done \
@@ -461,7 +500,7 @@ safyre_plasma_plan() {
   # dnf prints its whole transaction table on stdout; only the stored file matters.
   if ! dnf_err=$(dnf -y -q --setopt=protected_packages= "do" --store="$dir/tx" \
     --action=remove "${removes[@]}" \
-    --action=install "$SAFYRE_IDENTITY_BASIC-$vr" "${keeps[@]}" 2>&1 >/dev/null); then
+    --action=install "$identity" "${keeps[@]}" 2>&1 >/dev/null); then
     echo "dnf could not work out the removal" >&2
     [ -z "$dnf_err" ] || echo "$dnf_err" >&2
     return 1
@@ -502,12 +541,13 @@ PYEOF
 }
 
 # The last install step, on the Mac only: shows what removing Plasma takes, asks
-# y/N, then swaps the KDE identity for -basic and removes exactly that list.
+# y/N, then swaps the KDE identity for Safyre's (or -basic, when Safyre's is
+# not built for this Asahi release yet) and removes exactly that list.
 # Until the answer is y it changes nothing. Exits 4 when it must not go ahead;
 # inside a Plasma session it only explains and returns 0 (run install.sh again
 # from Safyre).
 safyre_remove_plasma() {
-  local platform=$1 edition dir vr answer name
+  local platform=$1 edition dir vr answer name to_name to_vr
   local remove=() keep=() to_remove=() installed
   # Earlier steps finished; a refusal here is not a failure of one of them.
   SAFYRE_STEP=
@@ -520,7 +560,7 @@ safyre_remove_plasma() {
     safyre_log "not the KDE edition; nothing to remove"
     return 0
   fi
-  if [ "$edition" = basic ]; then
+  if [ "$edition" = basic ] || [ "$edition" = safyre ]; then
     installed=$(safyre_installed_from "$SAFYRE_DATA_DIR/plasma-remove.list")
     if [ -z "$installed" ]; then
       echo "Plasma is already removed."
@@ -557,7 +597,16 @@ safyre_remove_plasma() {
   if [ "${#keep[@]}" -gt 0 ]; then
     echo "These stay: ${keep[*]}" | fold -s -w 78
   fi
-  echo "The system identity changes from Fedora Asahi Remix KDE to plain Fedora Asahi Remix."
+  vr=$(safyre_release_vr) || exit 4
+  to_name=$SAFYRE_IDENTITY_BASIC to_vr=$vr
+  if [ "$edition" = kde ] && to_vr=$(safyre_identity_safyre_vr "$vr"); then
+    to_name=$SAFYRE_IDENTITY_SAFYRE
+    echo "The system name changes to Safyre OS."
+  else
+    to_vr=$vr
+    [ "$edition" != kde ] ||
+      echo "The system identity changes from Fedora Asahi Remix KDE to plain Fedora Asahi Remix."
+  fi
   echo "Your home folder is not touched. uninstall.sh puts Plasma back."
   safyre_log "Plasma removal list (${#remove[@]}): ${remove[*]}"
   read -r -p "Remove Plasma now? [y/N] " answer || answer=
@@ -569,7 +618,6 @@ safyre_remove_plasma() {
       ;;
   esac
   safyre_step remove_plasma
-  vr=$(safyre_release_vr)
   safyre_root mkdir -p "$SAFYRE_STATE_DIR"
   # Merge with an earlier list so a re-run never forgets what uninstall must restore.
   { [ ! -f "$SAFYRE_REMOVED_LIST" ] || cat "$SAFYRE_REMOVED_LIST"; printf '%s\n' "${remove[@]}"; } |
@@ -577,7 +625,7 @@ safyre_remove_plasma() {
   # && chains, not set -e: inside a function a plain list stops only if set -e is on.
   {
     { [ "${#keep[@]}" -eq 0 ] || safyre_root dnf mark user -y "${keep[@]}"; } &&
-      { [ "$edition" != kde ] || safyre_root dnf swap -y "$SAFYRE_IDENTITY_KDE" "$SAFYRE_IDENTITY_BASIC-$vr"; } &&
+      { [ "$edition" != kde ] || safyre_swap_identity "$SAFYRE_IDENTITY_KDE" "$to_name" "$to_vr"; } &&
       safyre_root dnf group remove -y --no-packages kde-desktop kde-pim &&
       {
         for name in "${remove[@]}"; do
@@ -598,9 +646,12 @@ safyre_restore_plasma() {
   local names=() name
   [ -f "$SAFYRE_REMOVED_LIST" ] || return 0
   safyre_step restore_plasma
-  if rpm -q --quiet "$SAFYRE_IDENTITY_BASIC"; then
-    safyre_root dnf swap -y "$SAFYRE_IDENTITY_BASIC" "$SAFYRE_IDENTITY_KDE-$(safyre_release_vr)"
-  fi
+  for name in "$SAFYRE_IDENTITY_BASIC" "$SAFYRE_IDENTITY_SAFYRE"; do
+    if rpm -q --quiet "$name"; then
+      safyre_swap_identity "$name" "$SAFYRE_IDENTITY_KDE" "$(safyre_release_vr)" || return 1
+      break
+    fi
+  done
   safyre_root dnf group install -y --skip-unavailable kde-desktop kde-pim
   while read -r name; do
     case "$name" in '' | "$SAFYRE_IDENTITY_KDE") continue ;; esac
@@ -614,4 +665,36 @@ safyre_restore_plasma() {
     return 1
   }
   safyre_log "Plasma is back"
+}
+
+# ---- Safyre OS identity (the Mac only) --------------------------------------
+
+# On a Mac that already runs without Plasma on Asahi's plain identity (-basic),
+# swaps it for Safyre's, which names the system Safyre OS. dnf never makes this
+# move on its own: the two come from different vendors. Changes nothing when
+# Safyre's identity is not built for this Asahi release yet.
+safyre_adopt_identity() {
+  local vr to_vr
+  SAFYRE_STEP=
+  [ "$1" = asahi ] || return 0
+  [ "$(safyre_plasma_edition)" = basic ] || return 0
+  [ -z "$(safyre_installed_from "$SAFYRE_DATA_DIR/plasma-remove.list")" ] || return 0
+  vr=$(safyre_release_vr) || return 1
+  if ! to_vr=$(safyre_identity_safyre_vr "$vr"); then
+    safyre_log "Safyre's identity is not built for $vr yet; the system keeps its Asahi name"
+    return 0
+  fi
+  safyre_step identity
+  safyre_swap_identity "$SAFYRE_IDENTITY_BASIC" "$SAFYRE_IDENTITY_SAFYRE" "$to_vr" || return 1
+  safyre_log "the system is now named Safyre OS (boot menu too)"
+}
+
+# Uninstall, the Mac only: swaps Safyre's identity back for Asahi's -basic at
+# the installed release. Restoring Plasma then swaps -basic for the KDE one.
+safyre_restore_identity() {
+  [ "$1" = asahi ] || return 0
+  [ "$(safyre_plasma_edition)" = safyre ] || return 0
+  safyre_step restore_identity
+  safyre_swap_identity "$SAFYRE_IDENTITY_SAFYRE" "$SAFYRE_IDENTITY_BASIC" "$(safyre_release_vr)" || return 1
+  safyre_log "the system name is Asahi's again"
 }

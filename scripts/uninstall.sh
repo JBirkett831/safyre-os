@@ -6,7 +6,8 @@
 #
 # Steps, in order. If any step fails, the script stops there and the log
 # (/var/log/safyre-install.log) says which one. It is safe to run it again.
-#   1. If install.sh removed Plasma, put Plasma and the KDE identity back.
+#   1. On the Mac: put Asahi's name back (Safyre's identity -> Asahi's).
+#      If install.sh removed Plasma, put Plasma and the KDE identity back.
 #   2. Turn Safyre's login screen off and the old one back on.
 #   3. Put the old boot splash back.
 #   4. Remove Safyre's packages and Safyre's package source (COPR).
@@ -22,10 +23,13 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 trap safyre_on_exit EXIT
 
 safyre_require_not_root
+# Only the Mac has Safyre's identity; anything else is left as it is.
+platform=$(safyre_detect_platform 2>/dev/null) || platform=other
 
 if [ -n "$SAFYRE_SUDO" ]; then "$SAFYRE_SUDO" -v; fi
 safyre_log "Safyre uninstall starting"
 
+safyre_restore_identity "$platform"
 safyre_restore_plasma
 safyre_restore_dm
 safyre_restore_plymouth
