@@ -1,0 +1,30 @@
+name: identity-rebuild
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    container: registry.fedoraproject.org/fedora:45
+    steps:
+      - name: Install tools
+        run: dnf -y install git-core
+      - uses: actions/checkout@v4
+      - name: Rebuild if Asahi moved ahead
+        env:
+          COPR_WEBHOOK: ${{ secrets.COPR_IDENTITY_WEBHOOK }}
+        run: |
+          set -eu
+          rc=0
+          result=$(scripts/identity-needs-rebuild.sh) || rc=$?
+          if [ "$rc" -ne 0 ]; then
+            echo "check failed (exit $rc)" >&2
+            exit "$rc"
+          fi
+          echo "$result"
+          case $result in
+            rebuild*) curl -fsS -X POST "$COPR_WEBHOOK" ;;
+          esac
