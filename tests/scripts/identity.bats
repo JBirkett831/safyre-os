@@ -30,8 +30,8 @@ FIXTURE="$BATS_TEST_DIRNAME/fixtures/asahi-os-release"
 @test "make-os-release drops VERSION and VERSION_CODENAME" {
   run "$DIR/make-os-release.sh" "$FIXTURE"
   [ "$status" -eq 0 ]
-  ! echo "$output" | grep -q '^VERSION='
-  ! echo "$output" | grep -q '^VERSION_CODENAME='
+  if echo "$output" | grep -q '^VERSION='; then return 1; fi
+  if echo "$output" | grep -q '^VERSION_CODENAME='; then return 1; fi
 }
 
 @test "no visible line mentions Fedora" {

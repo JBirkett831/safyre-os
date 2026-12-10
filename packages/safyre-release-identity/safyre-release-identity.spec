@@ -12,12 +12,16 @@ if not vr or vr == "" then
   error("upstream-vr missing or empty in %{_sourcedir}; run fetch-sources.sh")
 end
 rpm.define("upstream_vr " .. vr)
+local v, r = vr:match("^([^-]+)-(.+)$")
+if not v then error("upstream-vr is not VERSION-RELEASE: " .. vr) end
+rpm.define("upstream_v " .. v)
+rpm.define("upstream_r " .. r)
 }
 %global safyre_rev 1
 
 Name:           safyre-release-identity
-Version:        45
-Release:        0.17.s%{safyre_rev}
+Version:        %{upstream_v}
+Release:        %{upstream_r}.s%{safyre_rev}
 Summary:        Names the system Safyre OS
 License:        MIT
 URL:            https://github.com/JBirkett831/safyre-os
@@ -51,5 +55,5 @@ install -Dpm 0644 %{SOURCE1} %{buildroot}%{_datadir}/icons/hicolor/scalable/apps
 %{_datadir}/icons/hicolor/scalable/apps/safyre-logo-icon.svg
 
 %changelog
-* Thu Dec 10 2026 Safyre <safyre@localhost> - 45-0.17.s1
+* Thu Dec 10 2026 Safyre OS contributors - 45-0.17.s1
 - Initial package
