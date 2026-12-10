@@ -12,7 +12,7 @@
 
 Name:           safnet-search
 Version:        2026.12.6
-Release:        1.git%{shortcommit}%{?dist}
+Release:        2.git%{shortcommit}%{?dist}
 Summary:        Local search service for SafNet (SearXNG)
 
 # SearXNG is AGPL-3.0-or-later. curl_cffi is MIT; its library bundles
@@ -123,5 +123,8 @@ PYTHONPATH=vendor %{python3} -c 'import curl_cffi'
 %{_userpresetdir}/80-safnet-search.preset
 
 %changelog
+* Thu Dec 10 2026 Safyre OS contributors - 2026.12.6-2.git4101794
+- Place searches (OpenStreetMap, Photon) for SafNet Maps.
+
 * Tue Dec 08 2026 Safyre OS contributors - 2026.12.6-1.git4101794
 - First release: SearXNG 41017942 on a user socket, for SafNet search.

@@ -17,9 +17,16 @@ use_default_settings:
       - bing videos
       - brave.videos
       - duckduckgo videos
+      # Places (the map category, for SafNet Maps). Checked live 2026-12-10:
+      # both answer (openstreetmap needs general.contact_url below).
+      - openstreetmap
+      - photon
 
 general:
   enable_metrics: false
+  # The OpenStreetMap engine will not load without a contact address
+  # (Nominatim's usage policy); this is SafNet's project page.
+  contact_url: https://github.com/JBirkett831/safnet
 
 search:
   safe_search: 0
@@ -65,3 +72,5 @@ engines:
     disabled: false
   - name: mojeek
     inactive: false
+  - name: photon
+    disabled: false

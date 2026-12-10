@@ -67,6 +67,19 @@ assert got == want, f"enabled {got}, wanted {want}"
 EOF
 }
 
+@test "place search engines (openstreetmap, photon) are on, in category map" {
+  start_service
+  curl -fsS --unix-socket "$sock" http://l/config >"$BATS_TEST_TMPDIR/config.json"
+  python3 - "$BATS_TEST_TMPDIR/config.json" <<'EOF2'
+import json, sys
+engines = {e["name"]: e for e in json.load(open(sys.argv[1]))["engines"]}
+for name in ("openstreetmap", "photon"):
+    assert engines[name]["enabled"], name
+    assert "map" in engines[name]["categories"], (name, engines[name]["categories"])
+EOF2
+  grep -q 'map' /usr/bin/safnet-search-check
+}
+
 @test "it only answers JSON, single-user settings" {
   start_service
   curl -fsS --unix-socket "$sock" http://l/config >"$BATS_TEST_TMPDIR/config.json"
