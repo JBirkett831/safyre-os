@@ -125,6 +125,7 @@ fi
 - Rebuilt in step with safyre-desktop (Plasma removal groundwork).
 - The password prompt is Safyre's in niri too; polkit-kde is no longer needed.
   The geoclue demo agent no longer starts under meniscus.
+- Requires what Safyre used to get from Plasma: ppd-service, qt6-qtwayland, xdg-user-dirs.
 
 * Wed Dec 09 2026 Safyre OS contributors - 0.1.0-10
 - Rebuilt in step with safyre-greeter (meniscus login screen).

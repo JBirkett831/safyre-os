@@ -40,4 +40,4 @@ safyre_preselect_session
 safyre_switch_dm
 safyre_set_plymouth
 safyre_remove_plasma "$platform"
-safyre_install_summary
+safyre_install_summary "$platform"

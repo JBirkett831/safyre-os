@@ -54,6 +54,20 @@ removed() { grep -qx "$1" "$SAFYRE_REMOVED_LIST"; }
   [[ "$output" != *"Failed to resolve"* ]]
   run dnf --assumeno remove meniscus
   [[ "$output" == *protected* ]]
+  # A later autoremove must not sweep what was kept (group reason is dropped
+  # by `group remove --no-packages`) or anything Safyre needs.
+  run dnf --assumeno autoremove
+  echo "$output"
+  [ "$status" -le 1 ]
+  while read -r name; do
+    case "$name" in '' | '#'*) continue ;; esac
+    ! rpm -q --quiet "$name" || ! grep -Eq "(^|[[:space:]])$name([[:space:]]|-[0-9])" <<<"$output" ||
+      { echo "autoremove would sweep kept app: $name"; false; }
+  done </work/scripts/plasma-keep.list
+  for name in safyre-desktop meniscus regreet greetd gnome-keyring; do
+    ! grep -Eq "(^|[[:space:]])$name([[:space:]]|-[0-9])" <<<"$output" ||
+      { echo "autoremove would sweep: $name"; false; }
+  done
 }
 
 @test "uninstall brings Plasma and the KDE identity back" {

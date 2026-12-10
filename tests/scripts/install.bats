@@ -254,11 +254,25 @@ done'
   [[ "$output" == *"Plasma is still installed"* ]]
 }
 
-@test "a refusal in the removal step is not reported as a failed step" {
+@test "inside Plasma the install finishes, prints the summary and says how to remove Plasma" {
   mac_with_plasma
   XDG_CURRENT_DESKTOP=KDE run "$INSTALL" <<<"y"
-  [ "$status" -eq 4 ]
+  echo "$output"
+  [ "$status" -eq 0 ]
   [[ "$output" == *"Log in to Safyre first"* ]]
+  [[ "$output" == *"Reboot to start Safyre"* ]]
+  [[ "$output" == *"Reboot, log in to Safyre and run install.sh again to remove it"* ]]
+  refute_called 'dnf -y -q'
+  refute_called 'dnf swap'
+  refute_called 'dnf remove'
+}
+
+@test "a refusal in the removal step is not reported as a failed step" {
+  mac_with_plasma
+  stub safyre-greeter 1
+  run "$INSTALL" <<<"y"
+  [ "$status" -eq 4 ]
+  [[ "$output" == *"Plasma stays installed until these are in place"* ]]
   [[ "$output" != *"Stopped: the step"* ]]
   ! grep -q FAILED "$SAFYRE_LOG"
 }

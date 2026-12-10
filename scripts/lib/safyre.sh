@@ -15,6 +15,7 @@
 #   SAFYRE_REGREET_STATE  the login screen's memory    (/var/lib/regreet/state.toml)
 #   SAFYRE_GREETER_STATE  meniscus login screen memory (/var/lib/safyre-greeter/state.toml)
 #   SAFYRE_REMOVED_LIST   names removed with Plasma     ($SAFYRE_STATE_DIR/removed-packages)
+#   SAFYRE_PROTECTED_CONF dnf protected-packages file   (/etc/dnf/protected.d/safyre.conf)
 
 SAFYRE_LIB_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
@@ -254,12 +255,15 @@ safyre_set_plymouth() {
 safyre_plasma_summary_line() {
   if [ -s "$SAFYRE_REMOVED_LIST" ]; then
     echo "Plasma was removed ($(wc -l <"$SAFYRE_REMOVED_LIST" | tr -d ' ') packages). uninstall.sh puts it back."
+  elif [ "$1" = asahi ] && [ "$(safyre_plasma_edition)" = kde ]; then
+    echo "Plasma is still installed. Reboot, log in to Safyre and run install.sh again to remove it (Plasma stays on the login screen until then)."
   else
     echo "Plasma is still installed: pick it on the login screen if you need it."
   fi
 }
 
 safyre_install_summary() {
+  local platform=${1:-}
   SAFYRE_STEP=
   safyre_log "install finished"
   cat <<EOF
@@ -273,7 +277,7 @@ Safyre is installed. What changed:
   - The boot splash is now Safyre's drop. The old one was
     $(cat "$SAFYRE_STATE_DIR/previous-plymouth" 2>/dev/null || echo unknown).
   - Your files and settings in your home folder were not touched.
-  - $(safyre_plasma_summary_line)
+  - $(safyre_plasma_summary_line "$platform")
 
 Log: $SAFYRE_LOG
 
@@ -468,8 +472,9 @@ import fnmatch, json, sys
 tx, keepfile, basic, out = sys.argv[1:5]
 keep = set(open(keepfile).read().split())
 protected = ("safyre-*", "meniscus", "regreet", "greetd", "cage", "gnome-keyring*",
-             "PackageKit*", "NetworkManager", "polkit", "sudo", "systemd",
-             "systemd-*", "dnf5*", "kernel*")
+             "PackageKit*", "NetworkManager*", "polkit", "sudo", "systemd",
+             "systemd-*", "dnf5*", "kernel*", "wpa_supplicant", "iwd", "pipewire*",
+             "wireplumber*", "tiny-dfr", "flatpak")
 try:
     rpms = json.load(open(tx))["rpms"]
 except (OSError, ValueError, KeyError, TypeError):
@@ -498,7 +503,9 @@ PYEOF
 
 # The last install step, on the Mac only: shows what removing Plasma takes, asks
 # y/N, then swaps the KDE identity for -basic and removes exactly that list.
-# Until the answer is y it changes nothing. Exits 4 when it must not go ahead.
+# Until the answer is y it changes nothing. Exits 4 when it must not go ahead;
+# inside a Plasma session it only explains and returns 0 (run install.sh again
+# from Safyre).
 safyre_remove_plasma() {
   local platform=$1 edition dir vr answer name
   local remove=() keep=() to_remove=() installed
@@ -522,8 +529,9 @@ safyre_remove_plasma() {
     fi
   fi
   if [[ "${XDG_CURRENT_DESKTOP:-}" == *KDE* ]]; then
-    echo "Log in to Safyre first, then run install.sh again." >&2
-    exit 4
+    echo "Plasma is still installed. Log in to Safyre first, then run install.sh again to remove it." >&2
+    safyre_log "inside Plasma; removal left for the next run"
+    return 0
   fi
   installed=$(safyre_missing_replacements)
   if [ -n "$installed" ]; then
@@ -566,19 +574,21 @@ safyre_remove_plasma() {
   # Merge with an earlier list so a re-run never forgets what uninstall must restore.
   { [ ! -f "$SAFYRE_REMOVED_LIST" ] || cat "$SAFYRE_REMOVED_LIST"; printf '%s\n' "${remove[@]}"; } |
     LC_ALL=C sort -u | safyre_root tee "$SAFYRE_REMOVED_LIST" >/dev/null
-  if [ "${#keep[@]}" -gt 0 ]; then
-    safyre_root dnf mark user -y "${keep[@]}"
-  fi
-  if [ "$edition" = kde ]; then
-    safyre_root dnf swap -y "$SAFYRE_IDENTITY_KDE" "$SAFYRE_IDENTITY_BASIC-$vr"
-  fi
-  safyre_root dnf group remove -y --no-packages kde-desktop kde-pim
-  for name in "${remove[@]}"; do
-    [ "$name" = "$SAFYRE_IDENTITY_KDE" ] || to_remove+=("$name")
-  done
-  if [ "${#to_remove[@]}" -gt 0 ]; then
-    safyre_root dnf remove -y --no-autoremove "${to_remove[@]}"
-  fi
+  # && chains, not set -e: inside a function a plain list stops only if set -e is on.
+  {
+    { [ "${#keep[@]}" -eq 0 ] || safyre_root dnf mark user -y "${keep[@]}"; } &&
+      { [ "$edition" != kde ] || safyre_root dnf swap -y "$SAFYRE_IDENTITY_KDE" "$SAFYRE_IDENTITY_BASIC-$vr"; } &&
+      safyre_root dnf group remove -y --no-packages kde-desktop kde-pim &&
+      {
+        for name in "${remove[@]}"; do
+          [ "$name" = "$SAFYRE_IDENTITY_KDE" ] || to_remove+=("$name")
+        done
+        [ "${#to_remove[@]}" -eq 0 ] || safyre_root dnf remove -y --no-autoremove "${to_remove[@]}"
+      }
+  } || {
+    echo "Run install.sh again to finish removing Plasma, or uninstall.sh to put it back." >&2
+    return 1
+  }
   safyre_log "Plasma removed (${#remove[@]} packages)"
 }
 

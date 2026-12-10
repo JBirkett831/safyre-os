@@ -48,9 +48,13 @@ Running it a second time is safe.
    `/var/lib/safyre/previous-dm`, so uninstall can bring it back.
 4. **Switches the boot splash** to Safyre's drop and rebuilds the boot image with
    Fedora's own tool. The old splash is remembered in `/var/lib/safyre/previous-plymouth`.
+5. **Offers to remove Plasma (Mac only):** after showing the list and asking `[y/N]`.
+   `uninstall.sh` puts it back.
 
 It does **not** touch: the kernel, the Asahi boot chain (m1n1, U-Boot), firmware,
-any `asahi-*` package, macOS, `/etc/os-release`, or anything in your home folder.
+any `asahi-*` package, macOS, `/etc/os-release` (unless you agree to remove
+Plasma on the Mac, which switches to the plain Fedora Asahi Remix identity), or
+anything in your home folder.
 Every step is written to `/var/log/safyre-install.log`. If a step fails, the
 script stops there, and the log says which step it was.
 
@@ -78,7 +82,9 @@ drop desktop, pick **Safyre (Niri)** on the login screen instead.
 On the Mac, the installer's last step shows the list of Plasma packages it would
 remove and asks `[y/N]`. Nothing is removed unless you answer y, and your home
 folder is never touched. After a y, Plasma is gone and `uninstall.sh` brings it
-back. On a PC, Plasma is not removed.
+back. On a PC, Plasma is not removed. The first install normally runs inside
+Plasma, so the removal is offered when you run `install.sh` again from the
+Safyre session.
 
 If the Safyre session won't start, open the **Session** list on the login screen
 and pick **Safyre (Niri)**. If the login screen itself fails, use a text login
@@ -90,9 +96,11 @@ with **Ctrl+Alt+F3** (on a Mac keyboard: Control+Option+fn+F3).
 ./scripts/uninstall.sh
 ```
 
-If install.sh removed Plasma on the Mac, it first puts Plasma and the KDE identity back. It turns the old login screen and boot splash back on, removes Safyre's packages
-(including the ReGreet login screen) and the Safyre repo, then lists the apps it kept (VS Code, Vivaldi, the Flatpaks,
-kitty, Blender, niri, greetd) with the command to remove each one. It never
+If install.sh removed Plasma on the Mac, it first puts Plasma and the KDE
+identity back. It turns the old login screen and boot splash back on, removes
+Safyre's packages (including the ReGreet login screen) and the Safyre repo, then
+lists the apps it kept (VS Code, Vivaldi, the Flatpaks, kitty, Blender, niri,
+greetd) with the command to remove each one. It never
 touches your files. Reboot afterwards.
 
 ## Apps that can't run on Linux arm64

@@ -298,11 +298,12 @@ ready() { # a Mac with the KDE edition and every replacement in place
   refute_called 'dnf -y -q'
 }
 
-@test "refuses from inside Plasma" {
+@test "inside Plasma it explains and returns 0 without changing anything" {
   ready
   XDG_CURRENT_DESKTOP="KDE" run bash -c ". $LIB; safyre_remove_plasma asahi" <<<"y"
-  [ "$status" -eq 4 ]
-  [[ "$output" == *"Log in to Safyre first, then run install.sh again."* ]]
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Log in to Safyre first"* ]]
+  [[ "$output" == *"run install.sh again"* ]]
   refute_called 'dnf'
 }
 
@@ -345,4 +346,26 @@ ready() { # a Mac with the KDE edition and every replacement in place
   run bash -c ". $LIB; safyre_remove_plasma asahi" <<<"y"
   [ "$status" -eq 0 ]
   [ "$(cat "$SAFYRE_STATE_DIR/removed-packages")" = "$(printf '%s\n' kf6-kded konsole plasma-desktop zzz-old)" ]
+}
+
+@test "a protected name in the plan is refused, naming it" {
+  INSTALLED="plasma-desktop"
+  for n in pipewire-pulseaudio wireplumber iwd wpa_supplicant tiny-dfr flatpak NetworkManager-wifi; do
+    tx "$n-1-1.fc45.aarch64" Remove
+    run --separate-stderr safyre_plasma_plan "$BATS_TEST_TMPDIR/p"
+    [ "$status" -eq 1 ]
+    [[ "$stderr" == *"$n (would be removed)"* ]]
+  done
+}
+
+@test "a failing dnf remove after the swap says how to recover and fails" {
+  ready
+  stub_script dnf '
+for a in "$@"; do
+  case "$a" in --store=*) mkdir -p "${a#--store=}"; printf "%s" "$FAKE_TX" >"${a#--store=}/transaction.json" ;; esac
+done
+case "$*" in "remove "*) exit 1 ;; esac'
+  run bash -c ". $LIB; safyre_remove_plasma asahi" <<<"y"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"Run install.sh again to finish removing Plasma, or uninstall.sh to put it back."* ]]
 }
