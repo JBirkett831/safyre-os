@@ -19,7 +19,7 @@ help:
 lint:
 	shellcheck -x $(SHELL_FILES)
 ifneq ($(SPECS),)
-	rpmlint -c rpmlint.toml $(SPECS)
+	SAFYRE_SPEC_LINT=1 rpmlint -c rpmlint.toml $(SPECS)
 endif
 
 test-scripts:
@@ -53,10 +53,12 @@ srpms:
 	@mkdir -p "$(OUT)" build/sources
 	@set -e; for spec in $(SPECS); do \
 	  dir=$$(dirname "$$spec"); \
-	  name=$$(rpmspec -q --srpm --qf '%{name}' "$$spec"); \
-	  ver=$$(rpmspec -q --srpm --qf '%{version}' "$$spec"); \
 	  if [ -x "$$dir/fetch-sources.sh" ]; then \
 	    "$$dir/fetch-sources.sh" "$(CURDIR)/build/sources"; \
+	  fi; \
+	  name=$$(rpmspec -q --srpm --define "_sourcedir $(CURDIR)/build/sources" --qf '%{name}' "$$spec"); \
+	  ver=$$(rpmspec -q --srpm --define "_sourcedir $(CURDIR)/build/sources" --qf '%{version}' "$$spec"); \
+	  if [ -x "$$dir/fetch-sources.sh" ]; then \
 	    find "$$dir" -maxdepth 1 -type f ! -name '*.spec' ! -name fetch-sources.sh \
 	      -exec cp -p {} build/sources/ \; ; \
 	  else \

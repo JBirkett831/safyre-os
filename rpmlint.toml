@@ -5,4 +5,8 @@ Filters = [
     'invalid-url Source[0-9]',
     # These packages ship configs and art only; their tests live in tests/package.
     'no-%check-section',
+    # safyre-release-identity reads upstream-vr from the source folder.
+    'use-of-RPM_SOURCE_DIR',
+    # It replaces Asahi's identity package whatever version that is.
+    'unversioned-explicit-obsoletes',
 ]
