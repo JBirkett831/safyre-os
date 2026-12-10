@@ -1,0 +1,70 @@
+#!/usr/bin/env bats
+# The real Plasma removal, restore and Safyre removal (see `make test-removal`).
+# Runs as root in a throwaway Fedora Asahi Remix KDE container. The tests share
+# the container and run in file order: the first one does the removal.
+
+bats_require_minimum_version 1.5.0
+
+setup() {
+  export SAFYRE_SUDO=
+  export SAFYRE_STATE_DIR=/var/lib/safyre-removal-test
+  export SAFYRE_LOG=/tmp/safyre-removal-test.log
+  export SAFYRE_DATA_DIR=/work/scripts
+  export XDG_CURRENT_DESKTOP=
+  # shellcheck source=/dev/null
+  source /work/scripts/lib/safyre.sh
+  # The replacements are checked by tests/scripts/plasma.bats; this container
+  # has no owner session to prove them.
+  safyre_missing_replacements() { :; }
+}
+
+removed() { grep -qx "$1" "$SAFYRE_REMOVED_LIST"; }
+
+@test "the shown list is the Plasma desktop and nothing Safyre needs" {
+  run bash -c 'echo y | { source /work/scripts/lib/safyre.sh; safyre_missing_replacements() { :; }; safyre_remove_plasma asahi; }'
+  [ "$status" -eq 0 ]
+  [ -s "$SAFYRE_REMOVED_LIST" ]
+  echo "removed packages: $(wc -l <"$SAFYRE_REMOVED_LIST")" >&3
+  for name in plasma-desktop plasma-login-manager plasma-discover spectacle dolphin \
+    konsole kdeconnectd akonadi-server kf6-baloo-file powerdevil polkit-kde \
+    xwaylandvideobridge; do
+    removed "$name" || { echo "not in the removed list: $name"; false; }
+  done
+  for name in safyre-desktop meniscus regreet greetd gnome-keyring PackageKit \
+    tuned-ppd qt6-qtwayland NetworkManager geoclue2 systemd sudo dnf5; do
+    ! removed "$name" || { echo "wrongly in the removed list: $name"; false; }
+  done
+}
+
+@test "Plasma is gone and Safyre is intact" {
+  ! rpm -q plasma-desktop
+  ! rpm -q plasma-login-manager
+  ! rpm -q polkit-kde
+  rpm -q fedora-asahi-remix-release-identity-basic safyre-desktop meniscus regreet greetd
+  ! ls /etc/xdg/autostart | grep -E 'kdeconnect|kalendarac|kunifiedpush|xwaylandvideobridge|problems'
+  [ ! -e /usr/share/wayland-sessions/plasma.desktop ]
+}
+
+@test "dnf still works: release 45, upgrade resolves, Safyre protected" {
+  [ "$(rpm -E %fedora)" = 45 ]
+  grep -qx 'VERSION_ID=45' /usr/lib/os-release
+  run dnf --assumeno upgrade
+  [[ "$output" != *"Failed to resolve"* ]]
+  run dnf --assumeno remove meniscus
+  [[ "$output" == *protected* ]]
+}
+
+@test "uninstall brings Plasma and the KDE identity back" {
+  safyre_restore_plasma
+  rpm -q plasma-desktop plasma-login-manager fedora-asahi-remix-release-identity-kde-desktop
+  run dnf --assumeno upgrade
+  [[ "$output" != *"Failed to resolve"* ]]
+}
+
+@test "uninstall can then remove Safyre" {
+  # The container has no Safyre COPR, so that one call is skipped. There is no
+  # terminal here, so dnf's own questions (dnf mark asks one) are answered yes.
+  dnf() { if [ "$1" = copr ]; then return 0; fi; command dnf -y "$@"; }
+  safyre_remove_packages
+  ! rpm -q safyre-desktop
+}

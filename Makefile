@@ -6,12 +6,13 @@ OUT    ?= $(CURDIR)/build/srpms
 SPECS  := $(wildcard packages/*/*.spec)
 SHELL_FILES := $(wildcard scripts/*.sh scripts/lib/*.sh scripts/session/* tests/*.sh tests/helpers/*.bash packages/*/*.sh packages/safnet-search/safnet-search-check)
 
-.PHONY: help lint test-scripts test-packages availability srpms clean
+.PHONY: help lint test-scripts test-packages test-removal availability srpms clean
 
 help:
 	@echo "make lint           ShellCheck on all scripts, rpmlint on all specs"
 	@echo "make test-scripts   bats tests for install/uninstall/session scripts (no root)"
 	@echo "make test-packages  build every RPM in a Fedora $(FEDORA) container, install, test"
+	@echo "make test-removal   (aarch64) remove Plasma, restore it, remove Safyre, in a Fedora Asahi Remix KDE container"
 	@echo "make availability   markdown table of which apps exist for aarch64/x86_64"
 	@echo "make srpms OUT=dir  one source RPM per package (used by COPR)"
 
@@ -29,6 +30,16 @@ test-packages:
 	  -v "$(CURDIR)":/src:ro,z \
 	  -v safyre-dnf-cache:/var/cache/libdnf5:z \
 	  $(IMAGE) /src/tests/in-container.sh
+
+test-removal:
+ifeq ($(shell uname -m),aarch64)
+	podman run --rm --pull=missing \
+	  -v "$(CURDIR)":/src:ro,z \
+	  -v safyre-dnf-cache:/var/cache/libdnf5:z \
+	  $(IMAGE) /src/tests/in-container.sh removal
+else
+	@echo "test-removal needs an aarch64 host (Asahi packages)"
+endif
 
 availability:
 	@scripts/check-availability.sh

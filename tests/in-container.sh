@@ -9,6 +9,8 @@
 # Nothing here touches the host: the container is deleted afterwards.
 set -euo pipefail
 
+mode=${1:-packages}
+
 step() { printf '\n==> %s\n' "$*"; }
 
 dnf_install() {
@@ -20,9 +22,20 @@ dnf_install rpm-build rpmdevtools make tar gzip xz curl cargo bats file findutil
   desktop-file-utils python3 iproute systemd 'dnf5-command(builddep)' \
   selinux-policy-targeted policycoreutils libselinux-utils
 
+if [ "$mode" = removal ]; then
+  # Become a Fedora Asahi Remix KDE install, like the Mac, before Safyre goes on.
+  step "Becoming Fedora Asahi Remix KDE"
+  dnf_install 'dnf5-command(copr)'
+  dnf copr enable -y @asahi/fedora-remix-branding
+  dnf -y install --allowerasing fedora-asahi-remix-release-kde-desktop \
+    fedora-asahi-remix-release-identity-kde-desktop
+  step "Installing the KDE desktop groups"
+  dnf -y --setopt=keepcache=True --setopt=install_weak_deps=False group install kde-desktop kde-pim
+fi
+
 # The greeter test checks that Plasma stays selectable. On the Mac, Plasma is
 # installed before Safyre, so it is installed first here too.
-if [ -f /src/tests/package/greeter.bats ]; then
+if [ "$mode" != removal ] && [ -f /src/tests/package/greeter.bats ]; then
   step "Installing plasma-workspace (already present on the Mac)"
   dnf_install plasma-workspace
 fi
@@ -52,6 +65,12 @@ else
   step "Installing ${#rpms[@]} Safyre RPMs (plus their Fedora dependencies)"
   dnf_install "${rpms[@]}"
   rpm -qa 'safyre-*' | sort
+fi
+
+if [ "$mode" = removal ]; then
+  step "Running removal tests"
+  bats tests/removal
+  exit
 fi
 
 step "Running package tests"
