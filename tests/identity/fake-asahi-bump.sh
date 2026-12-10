@@ -4,6 +4,8 @@
 #   fake-asahi-bump.sh <outdir>
 #       Rebuilds Asahi's release SRPM (the source of $UPSTREAM_COMMON, fetched
 #       with `dnf download --source`) one release up: 45-0.17 -> 45-0.18.
+#   fake-asahi-bump.sh --print-next
+#       Prints that next release (e.g. 45-0.18) and does nothing else.
 #   fake-asahi-bump.sh --safyre <sourcedir> <spec> <outdir>
 #       Rebuilds our identity spec from <sourcedir> (fetch-sources.sh output)
 #       with upstream-vr forced to that same next release.
@@ -22,6 +24,11 @@ next_vr() {
   r=$(rpm -q --qf '%{RELEASE}' "$UPSTREAM_COMMON")
   printf '%s-%s.%s\n' "$v" "${r%.*}" "$((${r##*.} + 1))"
 }
+
+if [ "${1:-}" = --print-next ]; then
+  next_vr
+  exit 0
+fi
 
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT

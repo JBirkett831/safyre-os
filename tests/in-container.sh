@@ -43,6 +43,11 @@ if [ "$mode" = identity ]; then
       "$url" "$key" >/etc/yum.repos.d/asahi-branding.repo
     dnf -y --setopt=keepcache=True install --allowerasing "$UPSTREAM_COMMON" "$UPSTREAM_IDENTITY"
     rpm -q "$UPSTREAM_COMMON" "$UPSTREAM_IDENTITY"
+    # The release the tests start from and the one the fake bump makes.
+    START_VR=$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$UPSTREAM_COMMON")
+    NEXT_VR=$(/src/tests/identity/fake-asahi-bump.sh --print-next)
+    export START_VR NEXT_VR
+    echo "start $START_VR, fake bump $NEXT_VR"
 
     step "Copying the repo to /work"
     mkdir -p /work

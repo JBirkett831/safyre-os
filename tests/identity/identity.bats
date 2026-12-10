@@ -10,7 +10,9 @@ bats_require_minimum_version 1.5.0
 setup() {
   # shellcheck source=/dev/null
   . /work/packages/safyre-release-identity/upstream.env
-  COMMON_VR=$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$UPSTREAM_COMMON")
+  # START_VR (Asahi as installed) and NEXT_VR (the fake bump) come from
+  # tests/in-container.sh.
+  : "${START_VR:?}" "${NEXT_VR:?}"
 }
 
 # add_repo <name>: enables /work/repos/<name>.
@@ -28,9 +30,9 @@ assert_safyre() {
   [ "$(os_name)" = "Safyre OS" ]
 }
 
-@test "start: Asahi's basic identity at 45-0.17" {
-  [ "$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$UPSTREAM_IDENTITY")" = 45-0.17 ]
-  [ "$COMMON_VR" = 45-0.17 ]
+@test "start: Asahi's basic identity at the release-common version" {
+  [ "$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$UPSTREAM_IDENTITY")" = "$START_VR" ]
+  [ "$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$UPSTREAM_COMMON")" = "$START_VR" ]
   [ "$(os_name)" != "Safyre OS" ]
 }
 
@@ -44,7 +46,7 @@ assert_safyre() {
   rpm -q "$UPSTREAM_IDENTITY"
   run rpm -q safyre-release-identity
   [ "$status" -ne 0 ]
-  [ "$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$UPSTREAM_COMMON")" = 45-0.17 ]
+  [ "$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$UPSTREAM_COMMON")" = "$START_VR" ]
   [ "$(os_name)" != "Safyre OS" ]
 }
 
@@ -60,8 +62,8 @@ assert_safyre() {
   run dnf -y upgrade
   echo "$output"
   [ "$status" -eq 0 ]
-  [ "$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$UPSTREAM_COMMON")" = 45-0.17 ]
-  [ "$(rpm -q --qf '%{VERSION}-%{RELEASE}' safyre-release-identity)" = 45-0.17.s1 ]
+  [ "$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$UPSTREAM_COMMON")" = "$START_VR" ]
+  [ "$(rpm -q --qf '%{VERSION}-%{RELEASE}' safyre-release-identity)" = "$START_VR.s1" ]
   assert_safyre
   [ "$(rpm -q --qf '%{VERSION}' safyre-test-dummy)" = 2 ]
 }
@@ -82,7 +84,7 @@ assert_safyre() {
   run pkcon -p -y update
   echo "$output"
   [ "$status" -eq 0 ]
-  [ "$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$UPSTREAM_COMMON")" = 45-0.17 ]
+  [ "$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$UPSTREAM_COMMON")" = "$START_VR" ]
   assert_safyre
   [ "$(rpm -q --qf '%{VERSION}' safyre-test-dummy)" = 2 ]
 }
@@ -92,21 +94,21 @@ assert_safyre() {
   run dnf -y upgrade
   echo "$output"
   [ "$status" -eq 0 ]
-  [ "$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$UPSTREAM_COMMON")" = 45-0.18 ]
-  [ "$(rpm -q --qf '%{VERSION}-%{RELEASE}' safyre-release-identity)" = 45-0.18.s1 ]
+  [ "$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$UPSTREAM_COMMON")" = "$NEXT_VR" ]
+  [ "$(rpm -q --qf '%{VERSION}-%{RELEASE}' safyre-release-identity)" = "$NEXT_VR.s1" ]
   assert_safyre
 }
 
 @test "swap back to basic works" {
   # Name the version: by name alone dnf picks our package instead (it
   # obsoletes basic), reinstalls it and exits 0 without swapping.
-  run dnf -y swap safyre-release-identity "$UPSTREAM_IDENTITY-$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$UPSTREAM_COMMON")"
+  run dnf -y swap safyre-release-identity "$UPSTREAM_IDENTITY-$NEXT_VR"
   echo "$output"
   [ "$status" -eq 0 ]
   run rpm -q safyre-release-identity
   [ "$status" -ne 0 ]
-  [ "$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$UPSTREAM_IDENTITY")" = 45-0.18 ]
-  [ "$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$UPSTREAM_COMMON")" = 45-0.18 ]
+  [ "$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$UPSTREAM_IDENTITY")" = "$NEXT_VR" ]
+  [ "$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$UPSTREAM_COMMON")" = "$NEXT_VR" ]
   [ "$(os_name)" != "Safyre OS" ]
   [[ "$(os_name)" == Fedora* ]]
 }
