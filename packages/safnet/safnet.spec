@@ -1,17 +1,17 @@
 # safnet: Safyre's private web browser, built from a pinned commit. Rust
 # libraries are bundled (see fetch-sources.sh).
-%global commit c1cf152bf01bbf52557bb96bc042c2bfef1ef0da
+%global commit 0158104767f5ed3fb5da9c4ae9ed4b03674929d1
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           safnet
 Version:        0.1.0
-Release:        0.6.20261210git%{shortcommit}%{?dist}
+Release:        0.7.20261210git%{shortcommit}%{?dist}
 Summary:        Safyre's private web browser
 
 # safnet itself is MIT. The rest comes from the bundled Rust libraries
 # (from %%cargo_license_summary; per-library list in LICENSE.dependencies).
 SourceLicense:  MIT
-License:        MIT AND Apache-2.0 AND BSD-3-Clause AND CDLA-Permissive-2.0 AND ISC AND MPL-2.0 AND Unicode-3.0 AND Zlib AND (0BSD OR MIT OR Apache-2.0) AND (Apache-2.0 OR MIT) AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT) AND (MIT OR Apache-2.0 OR Zlib) AND (Unlicense OR MIT)
+License:        MIT AND Apache-2.0 AND BSD-3-Clause AND CDLA-Permissive-2.0 AND ISC AND MPL-2.0 AND Unicode-3.0 AND Zlib AND (0BSD OR MIT OR Apache-2.0) AND (Apache-2.0 OR MIT) AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT) AND (MIT OR Apache-2.0 OR Zlib) AND (Unlicense OR MIT) AND OFL-1.1
 URL:            https://github.com/JBirkett831/safnet
 Source0:        %{name}-%{commit}.tar.gz
 Source1:        %{name}-%{commit}-vendor.tar.xz
@@ -28,7 +28,7 @@ Requires:       glib2
 # xdg-settings, for "make default browser".
 Requires:       xdg-utils
 # SafNet search (the default search) runs on this local service.
-Requires:       safnet-search
+Requires:       safnet-search >= 2026.12.6-2
 Recommends:     meniscus
 # The save picker.
 Recommends:     safyre-files
@@ -60,13 +60,17 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safnet.desktop
 %cargo_test -- --lib
 
 %files
-%license LICENSE LICENSE.dependencies cargo-vendor.txt
+%license LICENSE LICENSE.dependencies cargo-vendor.txt data/maps/LICENSE.maplibre.txt data/maps/LICENSE.noto.txt
 %doc README.md
 %{_bindir}/safnet
 %{_datadir}/applications/safnet.desktop
 %{_datadir}/icons/hicolor/scalable/apps/safnet.svg
 
 %changelog
+* Thu Dec 10 2026 Safyre OS contributors - 0.1.0-0.7.20261210git0158104
+- Maps tab in SafNet search: Paper map, place search, place drops that rise
+  from the map, save a region for offline use.
+
 * Thu Dec 10 2026 Safyre OS contributors - 0.1.0-0.6.20261210gitc1cf152
 - Block list trailing dots, IPv6 addresses, typed-only sign-in, file-share
   links refused, held picker downloads, screen share refused, mic mark count.

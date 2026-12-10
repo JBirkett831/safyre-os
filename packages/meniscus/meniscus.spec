@@ -1,11 +1,11 @@
 # meniscus: Safyre's own Wayland compositor (the drop desktop), built from a
 # pinned commit. Rust libraries are bundled (see fetch-sources.sh).
-%global commit dc686874d1845976f3ff679264b7a292c72f47f9
+%global commit 364e0d8e1d0cd9a4e1d1829c01a95daaa3f3a59b
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           meniscus
 Version:        0.1.0
-Release:        0.29.20261210git%{shortcommit}%{?dist}
+Release:        0.30.20261210git%{shortcommit}%{?dist}
 Summary:        The drop desktop: Safyre's Wayland compositor
 
 # meniscus itself is MIT. The rest comes from the bundled Rust libraries
@@ -69,6 +69,10 @@ install -Dpm 0755 target/rpm/meniscus %{buildroot}%{_bindir}/meniscus
 %{_bindir}/meniscus
 
 %changelog
+* Thu Dec 10 2026 Safyre OS contributors - 0.1.0-0.30.20261210git364e0d8
+- Rise motion: an app's new window can grow out of a point in its opener.
+- A window that asks for a fixed small size gets a small drop.
+
 * Thu Dec 10 2026 Safyre OS contributors - 0.1.0-0.29.20261210gitdc68687
 - Login screen: no longer falls back to ReGreet when nobody touches a key or
   the trackpad in the first 20 s after boot (input devices were only handed
