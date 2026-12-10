@@ -1,11 +1,11 @@
 # safnet: Safyre's private web browser, built from a pinned commit. Rust
 # libraries are bundled (see fetch-sources.sh).
-%global commit ceaeecb18c40c623ce7961f3818985f6bee24456
+%global commit c1cf152bf01bbf52557bb96bc042c2bfef1ef0da
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           safnet
 Version:        0.1.0
-Release:        0.5.20261209git%{shortcommit}%{?dist}
+Release:        0.6.20261210git%{shortcommit}%{?dist}
 Summary:        Safyre's private web browser
 
 # safnet itself is MIT. The rest comes from the bundled Rust libraries
@@ -67,6 +67,10 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safnet.desktop
 %{_datadir}/icons/hicolor/scalable/apps/safnet.svg
 
 %changelog
+* Thu Dec 10 2026 Safyre OS contributors - 0.1.0-0.6.20261210gitc1cf152
+- Block list trailing dots, IPv6 addresses, typed-only sign-in, file-share
+  links refused, held picker downloads, screen share refused, mic mark count.
+
 * Wed Dec 09 2026 Safyre OS contributors - 0.1.0-0.5.20261209gitceaeecb
 - Microphone per site: "Allow microphone" in the dot's panel; sites that
   ask without it are refused and the dot shows "mic".

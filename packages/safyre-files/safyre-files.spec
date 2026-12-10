@@ -1,11 +1,11 @@
 # safyre-files: Safyre's file manager (folders are drops, files are beads),
 # built from a pinned commit. Rust libraries are bundled (see fetch-sources.sh).
-%global commit 7dee85a9f5e70beb09296f36ad4b4792500697fb
+%global commit 54767f0341339d9c139600e05b4697bb7671ef5b
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           safyre-files
 Version:        0.1.0
-Release:        0.8.20261207git%{shortcommit}%{?dist}
+Release:        0.9.20261210git%{shortcommit}%{?dist}
 Summary:        Safyre's drop file manager
 
 # safyre-files itself is MIT. The rest comes from the bundled Rust libraries
@@ -97,6 +97,10 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-files.desktop
 %config(noreplace) %{_sysconfdir}/vivaldi/policies/recommended/safyre-files.json
 
 %changelog
+* Thu Dec 10 2026 Safyre OS contributors - 0.1.0-0.9.20261210git54767f0
+- F1 review leftovers: non-UTF-8 names, Exec escapes, wide labels, failed
+  launches, own process group, symlinked Home, Recent glow by birth.
+
 * Mon Dec 07 2026 Safyre OS contributors - 0.1.0-0.8.20261207git7dee85a
 - Install says plainly when an RPM is made for another kind of computer
   (e.g. an x86_64-only RPM on an ARM Mac), before asking for a password.
