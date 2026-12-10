@@ -9,6 +9,7 @@ Source0:        %{name}-%{version}.tar.gz
 
 BuildArch:      noarch
 BuildRequires:  desktop-file-utils
+BuildRequires:  systemd-rpm-macros
 Requires:       niri
 Requires:       fuzzel
 Requires:       mako
