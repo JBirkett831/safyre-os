@@ -1,11 +1,11 @@
 # saf3d: Safyre's 3D designer (shapes, materials, ray-traced pictures),
 # built from a pinned commit. Rust libraries are bundled (see fetch-sources.sh).
 # Built without the "demo" feature, which is only for timing checks.
-%global commit 6f44716b04a71d6c50206ef79da45577f80b53f2
+%global commit 53a746304a56660ed8583c4988c554b1ae02a095
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           saf3d
-Version:        0.4.0
+Version:        0.5.0
 Release:        0.1.20261211git%{shortcommit}%{?dist}
 Summary:        Safyre's drop 3D designer
 
@@ -72,6 +72,11 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/saf3d.desktop
 %{_datadir}/applications/saf3d.desktop
 
 %changelog
+* Fri Dec 11 2026 Safyre OS contributors - 0.5.0-0.1.20261211git53a7463
+- Picture textures (flat, box, cylinder, sphere mapping), up to four
+  pattern layers per material, smoke and fog inside objects, endless slabs,
+  cloud planes and real 3D sky clouds.
+
 * Fri Dec 11 2026 Safyre OS contributors - 0.4.0-0.1.20261211git6f44716
 - Groups, multi-select, replicate, align and randomize; spot, square and
   area lights with gels; soft shadows, blurred reflections, depth blur and
