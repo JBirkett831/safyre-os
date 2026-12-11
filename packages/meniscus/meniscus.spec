@@ -5,7 +5,7 @@
 
 Name:           meniscus
 Version:        0.1.0
-Release:        0.31.20261210git%{shortcommit}%{?dist}
+Release:        0.32.20261210git%{shortcommit}%{?dist}
 Summary:        The drop desktop: Safyre's Wayland compositor
 
 # meniscus itself is MIT. The rest comes from the bundled Rust libraries
@@ -40,6 +40,8 @@ Recommends:     safyre-settings
 Recommends:     safyre-terminal
 # Safyre's image editor.
 Recommends:     safyre-image
+# Safyre's 3D designer.
+Recommends:     saf3d
 Provides:       bundled(crate(meniscus)) = %{version}
 
 %description
@@ -71,6 +73,9 @@ install -Dpm 0755 target/rpm/meniscus %{buildroot}%{_bindir}/meniscus
 %{_bindir}/meniscus
 
 %changelog
+* Fri Dec 11 2026 Safyre OS contributors - 0.1.0-0.32.20261210git364e0d8
+- Recommends saf3d, Safyre's 3D designer.
+
 * Thu Dec 10 2026 Safyre OS contributors - 0.1.0-0.31.20261210git364e0d8
 - Recommends safyre-image, Safyre's image editor.
 
