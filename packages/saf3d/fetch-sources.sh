@@ -14,8 +14,11 @@
 # Usage: fetch-sources.sh <output-dir>
 set -euo pipefail
 
-commit=59fb7dac870a2c31d0ca486730e60cb1c6db08d9
+commit=ae2eb92a76edaef4e8a6126a77d435fe426a37d7
 # Checksum of the GitHub archive of the pinned commit.
+# PLACEHOLDER: the GitHub repo isn't published yet, so this archive doesn't
+# exist. Fill in its real sha256 when the commit is pushed, before any
+# COPR build (only SAF3D_LOCAL_SRC builds work until then).
 sha256=0000000000000000000000000000000000000000000000000000000000000000
 out=${1:?usage: fetch-sources.sh <output-dir>}
 tarball="$out/saf3d-$commit.tar.gz"

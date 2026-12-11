@@ -1,7 +1,7 @@
 # saf3d: Safyre's 3D designer (shapes, materials, ray-traced pictures),
 # built from a pinned commit. Rust libraries are bundled (see fetch-sources.sh).
 # Built without the "demo" feature, which is only for timing checks.
-%global commit 59fb7dac870a2c31d0ca486730e60cb1c6db08d9
+%global commit ae2eb92a76edaef4e8a6126a77d435fe426a37d7
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           saf3d
@@ -68,6 +68,6 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/saf3d.desktop
 %{_datadir}/applications/saf3d.desktop
 
 %changelog
-* Fri Dec 11 2026 Safyre OS contributors - 0.1.0-0.1.20261211git59fb7da
+* Fri Dec 11 2026 Safyre OS contributors - 0.1.0-0.1.20261211gitae2eb92
 - First version: shapes, materials, sky, camera, ray-traced pictures, PNG
   saving, kept scenes.
