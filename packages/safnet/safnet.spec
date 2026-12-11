@@ -1,11 +1,11 @@
 # safnet: Safyre's private web browser, built from a pinned commit. Rust
 # libraries are bundled (see fetch-sources.sh).
-%global commit 0158104767f5ed3fb5da9c4ae9ed4b03674929d1
+%global commit 9f6a23fb02453de5e5287dca54c73c1910c4ee9a
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           safnet
 Version:        0.1.0
-Release:        0.7.20261210git%{shortcommit}%{?dist}
+Release:        0.8.20261210git%{shortcommit}%{?dist}
 Summary:        Safyre's private web browser
 
 # safnet itself is MIT. The rest comes from the bundled Rust libraries
@@ -67,6 +67,9 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safnet.desktop
 %{_datadir}/icons/hicolor/scalable/apps/safnet.svg
 
 %changelog
+* Thu Dec 10 2026 Safyre OS contributors - 0.1.0-0.8.20261210git9f6a23f
+- Shopping tab removed from SafNet search (no reliable prices).
+
 * Thu Dec 10 2026 Safyre OS contributors - 0.1.0-0.7.20261210git0158104
 - Maps tab in SafNet search: Paper map, place search, place drops that rise
   from the map, save a region for offline use.
