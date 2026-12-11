@@ -1,7 +1,7 @@
-# Safyre Scene — design
+# Saf3D — design
 
-_2026-12-10. Owner-requested; approach and staging agreed in brainstorming.
-Working name "Safyre Scene" is Claude's call (owner may rename)._
+_2026-12-10. Owner-requested and approved; approach and staging agreed in brainstorming.
+Name "Saf3D" chosen by the owner (crate, binary and app id `saf3d`)._
 
 ## Why
 The owner likes the look and results of renders made with Bryce (the
@@ -123,7 +123,7 @@ Each stage ships something usable.
 - M2 MacBook Pro: 8 cores, 8 GB RAM, Asahi OpenGL 4.6 (compute shaders
   available).
 - Packaged in safyre-os, built in the owner's COPR; public GitHub repo
-  JBirkett831/safyre-scene only with owner OK.
+  JBirkett831/saf3d only with owner OK.
 
 ## Approaches (owner handed Claude the how; Claude picked B)
 - **Renderer style (owner chose A of: classic ray tracer / modern path
