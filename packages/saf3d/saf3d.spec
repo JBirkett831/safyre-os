@@ -1,11 +1,11 @@
 # saf3d: Safyre's 3D designer (shapes, materials, ray-traced pictures),
 # built from a pinned commit. Rust libraries are bundled (see fetch-sources.sh).
 # Built without the "demo" feature, which is only for timing checks.
-%global commit ff38b5467f11888e162e2ea4090836bf11612abd
+%global commit b592e852baee652b8757444db382fda713c46dce
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           saf3d
-Version:        0.2.0
+Version:        0.3.0
 Release:        0.1.20261211git%{shortcommit}%{?dist}
 Summary:        Safyre's drop 3D designer
 
@@ -43,7 +43,7 @@ Saf3D is Safyre's 3D designer: build a scene from simple shapes, give them
 materials like chrome, glass, water and wood, set the sky and the camera,
 and render it with a ray tracer (mirror reflections, glass that bends light,
 sharp shadows). Add 3D text in any installed font with bevelled edges, SVG
-logos and pictures. Saves PNG, exports models as OBJ or glTF, and keeps
+logos and pictures, and shape terrains with brushes and erosion. Saves PNG, exports models as OBJ or glTF, and keeps
 every scene by itself.
 
 %prep
@@ -72,6 +72,11 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/saf3d.desktop
 %{_datadir}/applications/saf3d.desktop
 
 %changelog
+* Fri Dec 11 2026 Safyre OS contributors - 0.3.0-0.1.20261211gitb592e85
+- Terrains: six fractal styles, sculpt brushes (raise, lower, smooth,
+  flatten, roughen), water and thermal erosion, heightmap import, a choice
+  of resolution, and grass, rock and snow that follow height and slope.
+
 * Fri Dec 11 2026 Safyre OS contributors - 0.2.0-0.1.20261211gitff38b54
 - 3D text in any installed font with front and back bevels, SVG logos,
   picture objects with see-through parts cut out, and model export as OBJ
