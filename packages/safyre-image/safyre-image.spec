@@ -1,6 +1,6 @@
 # safyre-image: Safyre's image editor (layers, magic wand, recolour, text),
 # built from a pinned commit. Rust libraries are bundled (see fetch-sources.sh).
-%global commit 41e6ae8a1d4d403c7a9b02f3b9d2b9870f2a5cab
+%global commit 9a9ae036a2c2ec9453eff0bba4e5abec44ab438b
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           safyre-image
@@ -71,7 +71,7 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-image.desktop
 %{_datadir}/applications/safyre-image.desktop
 
 %changelog
-* Thu Dec 10 2026 Safyre OS contributors - 0.1.0-0.1.20261210git41e6ae8
+* Thu Dec 10 2026 Safyre OS contributors - 0.1.0-0.1.20261210git9a9ae03
 - First version: layers, magic wand (solid backgrounds and fake
   checkerboards), lasso, brush, eraser, recolour, text, transform, undo,
   PNG and JPEG, kept pictures.

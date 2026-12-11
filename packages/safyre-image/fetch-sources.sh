@@ -14,7 +14,7 @@
 # Usage: fetch-sources.sh <output-dir>
 set -euo pipefail
 
-commit=41e6ae8a1d4d403c7a9b02f3b9d2b9870f2a5cab
+commit=9a9ae036a2c2ec9453eff0bba4e5abec44ab438b
 # Checksum of the GitHub archive of the pinned commit (set when published).
 sha256=unpublished
 out=${1:?usage: fetch-sources.sh <output-dir>}
