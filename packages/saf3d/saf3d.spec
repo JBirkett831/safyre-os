@@ -12,7 +12,7 @@ Summary:        Safyre's drop 3D designer
 # saf3d itself is MIT. The rest comes from the bundled Rust libraries
 # (from %%cargo_license_summary; per-library list in LICENSE.dependencies).
 SourceLicense:  MIT
-License:        MIT
+License:        MIT AND Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND ISC AND Zlib AND Unicode-3.0 AND (0BSD OR MIT OR Apache-2.0) AND (Apache-2.0 OR MIT) AND (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT) AND (BSD-2-Clause OR Apache-2.0 OR MIT) AND (MIT OR Apache-2.0 OR Zlib) AND (Unlicense OR MIT)
 URL:            https://github.com/JBirkett831/saf3d
 Source0:        %{name}-%{commit}.tar.gz
 Source1:        %{name}-%{commit}-vendor.tar.xz
@@ -58,6 +58,7 @@ desktop-file-install --dir=%{buildroot}%{_datadir}/applications saf3d.desktop
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/saf3d.desktop
+# The scene and renderer unit tests; drawing needs a screen.
 %cargo_test -- --lib
 
 %files
