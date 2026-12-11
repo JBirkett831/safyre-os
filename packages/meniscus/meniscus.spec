@@ -5,7 +5,7 @@
 
 Name:           meniscus
 Version:        0.1.0
-Release:        0.30.20261210git%{shortcommit}%{?dist}
+Release:        0.31.20261210git%{shortcommit}%{?dist}
 Summary:        The drop desktop: Safyre's Wayland compositor
 
 # meniscus itself is MIT. The rest comes from the bundled Rust libraries
@@ -38,6 +38,8 @@ Recommends:     safyre-battery
 Recommends:     safyre-settings
 # Safyre's terminal (Super+Enter opens it when installed, else plain kitty).
 Recommends:     safyre-terminal
+# Safyre's image editor.
+Recommends:     safyre-image
 Provides:       bundled(crate(meniscus)) = %{version}
 
 %description
@@ -69,6 +71,9 @@ install -Dpm 0755 target/rpm/meniscus %{buildroot}%{_bindir}/meniscus
 %{_bindir}/meniscus
 
 %changelog
+* Thu Dec 10 2026 Safyre OS contributors - 0.1.0-0.31.20261210git364e0d8
+- Recommends safyre-image, Safyre's image editor.
+
 * Thu Dec 10 2026 Safyre OS contributors - 0.1.0-0.30.20261210git364e0d8
 - Rise motion: an app's new window can grow out of a point in its opener.
 - A window that asks for a fixed small size gets a small drop.
