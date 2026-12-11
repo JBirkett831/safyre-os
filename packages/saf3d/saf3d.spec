@@ -1,18 +1,18 @@
 # saf3d: Safyre's 3D designer (shapes, materials, ray-traced pictures),
 # built from a pinned commit. Rust libraries are bundled (see fetch-sources.sh).
 # Built without the "demo" feature, which is only for timing checks.
-%global commit e355bd2ae0a53e3505d9bf1f8a2b9112d1280f32
+%global commit ff38b5467f11888e162e2ea4090836bf11612abd
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           saf3d
-Version:        0.1.0
+Version:        0.2.0
 Release:        0.1.20261211git%{shortcommit}%{?dist}
 Summary:        Safyre's drop 3D designer
 
 # saf3d itself is MIT. The rest comes from the bundled Rust libraries
 # (from %%cargo_license_summary; per-library list in LICENSE.dependencies).
 SourceLicense:  MIT
-License:        MIT AND Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND ISC AND Zlib AND Unicode-3.0 AND (0BSD OR MIT OR Apache-2.0) AND (Apache-2.0 OR MIT) AND (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT) AND (BSD-2-Clause OR Apache-2.0 OR MIT) AND (MIT OR Apache-2.0 OR Zlib) AND (Unlicense OR MIT)
+License:        MIT AND Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND ISC AND Zlib AND Unicode-3.0 AND (0BSD OR MIT OR Apache-2.0) AND (Apache-2.0 OR MIT) AND (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT) AND (BSD-2-Clause OR Apache-2.0 OR MIT) AND (BSD-3-Clause OR MIT OR Apache-2.0) AND (MIT OR Apache-2.0 OR LGPL-2.1-or-later) AND (MIT OR Apache-2.0 OR Zlib) AND (Unlicense OR MIT)
 URL:            https://github.com/JBirkett831/saf3d
 Source0:        %{name}-%{commit}.tar.gz
 Source1:        %{name}-%{commit}-vendor.tar.xz
@@ -30,6 +30,8 @@ BuildRequires:  rsms-inter-fonts
 Requires:       rsms-inter-fonts
 # The Save PNG picker.
 Requires:       xdg-desktop-portal
+# Finds the default font family (runs fc-match).
+Requires:       fontconfig
 # winit loads these at run time.
 Requires:       libxkbcommon
 Requires:       libwayland-client
@@ -40,7 +42,9 @@ Provides:       bundled(crate(saf3d)) = %{version}
 Saf3D is Safyre's 3D designer: build a scene from simple shapes, give them
 materials like chrome, glass, water and wood, set the sky and the camera,
 and render it with a ray tracer (mirror reflections, glass that bends light,
-sharp shadows). Saves PNG and keeps every scene by itself.
+sharp shadows). Add 3D text in any installed font with bevelled edges, SVG
+logos and pictures. Saves PNG, exports models as OBJ or glTF, and keeps
+every scene by itself.
 
 %prep
 %autosetup -n %{name}-%{commit} -a1
@@ -68,6 +72,11 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/saf3d.desktop
 %{_datadir}/applications/saf3d.desktop
 
 %changelog
+* Fri Dec 11 2026 Safyre OS contributors - 0.2.0-0.1.20261211gitff38b54
+- 3D text in any installed font with front and back bevels, SVG logos,
+  picture objects with see-through parts cut out, and model export as OBJ
+  or glTF (.glb).
+
 * Fri Dec 11 2026 Safyre OS contributors - 0.1.0-0.1.20261211gite355bd2
 - First version: shapes, materials, sky, camera, ray-traced pictures, PNG
   saving, kept scenes, scene names.
