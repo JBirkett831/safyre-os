@@ -1,10 +1,10 @@
 # safyre-image: Safyre's image editor (layers, magic wand, recolour, text),
 # built from a pinned commit. Rust libraries are bundled (see fetch-sources.sh).
-%global commit 9a9ae036a2c2ec9453eff0bba4e5abec44ab438b
+%global commit ce1910ba05dedd7cefe098bb9dab3798cf099618
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           safyre-image
-Version:        0.1.0
+Version:        0.2.0
 Release:        0.1.20261210git%{shortcommit}%{?dist}
 Summary:        Safyre's drop image editor
 
@@ -71,6 +71,13 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-image.desktop
 %{_datadir}/applications/safyre-image.desktop
 
 %changelog
+* Thu Dec 10 2026 Safyre OS contributors - 0.2.0-0.1.20261210gitce1910b
+- Select tool (choose, move and resize layers by their dotted edges; type
+  X and Y), Back to gallery, New picture of any size, Picture size (scale
+  or change canvas), exact typed numbers, color wheel, Remove tint, font
+  search, Change text, Backspace deletes the layer when nothing is
+  selected, Esc puts the tool down, clicking a bead again closes its pill.
+
 * Thu Dec 10 2026 Safyre OS contributors - 0.1.0-0.1.20261210git9a9ae03
 - First version: layers, magic wand (solid backgrounds and fake
   checkerboards), lasso, brush, eraser, recolour, text, transform, undo,
