@@ -6,7 +6,8 @@
 # 3. Installs all of them, the way `dnf install safyre-desktop` would.
 # 4. Runs the package tests in tests/package/ against the installed result.
 #
-# Modes: packages (default), removal (see `make test-removal`) and identity
+# Modes: packages (default), install (safyre-settings + safyre-install only, built
+# from git by images/local-repo.sh; see `make test-install-package`), removal (see `make test-removal`) and identity
 # (see `make test-identity`: Asahi's basic identity -> Safyre's, upgrade paths).
 #
 # Nothing here touches the host: the container is deleted afterwards.
@@ -36,6 +37,26 @@ step "Installing build and test tools"
 dnf_install rpm-build rpmdevtools make tar gzip xz curl cargo bats file findutils \
   desktop-file-utils python3 iproute systemd 'dnf5-command(builddep)' \
   selinux-policy-targeted policycoreutils libselinux-utils
+
+if [ "$mode" = install ]; then
+  # The pin in packages/safyre-settings/fetch-sources.sh predates the installer,
+  # so build safyre-settings from SAFYRE_SETTINGS_GIT/REF (see images/local-repo.sh).
+  step "Building safyre-settings and safyre-install from git"
+  SAFYRE_LOCAL_ONLY=settings /src/images/local-repo.sh /work/repo
+  step "Installing safyre-install (plus Anaconda and the rest from Fedora)"
+  dnf_install /work/repo/safyre-settings-[0-9]*.rpm /work/repo/safyre-install-[0-9]*.rpm
+  rpm -qa 'safyre-*' | sort
+  step "Starting polkitd (pkaction needs it)"
+  dnf_install dbus-daemon
+  mkdir -p /run/dbus
+  dbus-daemon --system --fork
+  /usr/lib/polkit-1/polkitd --no-debug &
+  sleep 3
+  step "Running safyre-install tests"
+  cd /src
+  bats tests/install-pkg
+  exit
+fi
 
 if [ "$mode" = identity ]; then
   run_identity_tests() {

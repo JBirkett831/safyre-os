@@ -19,6 +19,7 @@ Source1:        %{name}-%{commit}-vendor.tar.xz
 Source2:        safyre-updates@.service
 Source3:        safyre-updates.timer
 Source4:        80-safyre-updates.preset
+Source5:        org.safyre.install.policy
 
 BuildRequires:  cargo-rpm-macros >= 26
 BuildRequires:  desktop-file-utils
@@ -65,6 +66,24 @@ wallpaper, notifications, users, date and time, language, default and
 startup apps, printers, updates and about. Its pages sit round a ring of beads; type
 anywhere to search.
 
+%package -n safyre-install
+Summary:        Safyre's Install drop (live ISO)
+Requires:       %{name}%{?_isa} = %{version}-%{release}
+Requires:       polkit
+Requires:       systemd
+Requires:       util-linux
+Requires:       xdg-utils
+# The installer behind the drop: Anaconda runs without a screen, from a
+# kickstart the helper writes. Missing rsync is a late install failure.
+Requires:       anaconda-core
+Requires:       anaconda-tui
+Requires:       rsync
+
+%description -n safyre-install
+The Install drop for the Safyre OS live ISO, and the root helper it asks (through
+polkit) to put Safyre on one whole disk with Anaconda. Installed systems do not
+have it: the installer removes it when it is done.
+
 %prep
 %autosetup -n %{name}-%{commit} -a1
 %cargo_prep -v vendor
@@ -85,9 +104,17 @@ install -Dpm 0644 %{SOURCE2} %{buildroot}%{_userunitdir}/safyre-updates@.service
 install -Dpm 0644 %{SOURCE3} %{buildroot}%{_userunitdir}/safyre-updates.timer
 install -Dpm 0644 %{SOURCE4} %{buildroot}%{_userpresetdir}/80-safyre-updates.preset
 desktop-file-install --dir=%{buildroot}%{_datadir}/applications safyre-settings.desktop
+# The Install drop (live ISO): the drop, its root helper, its polkit action and
+# the shim that keeps Anaconda from rebooting the live system.
+install -Dpm 0755 target/rpm/safyre-install %{buildroot}%{_bindir}/safyre-install
+install -Dpm 0755 target/rpm/safyre-install-helper %{buildroot}%{_libexecdir}/safyre-install-helper
+install -Dpm 0755 data/install/systemctl %{buildroot}%{_libexecdir}/safyre-install/bin/systemctl
+install -Dpm 0644 %{SOURCE5} %{buildroot}%{_datadir}/polkit-1/actions/org.safyre.install.policy
+desktop-file-install --dir=%{buildroot}%{_datadir}/applications safyre-install.desktop
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-settings.desktop
+desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-install.desktop
 # Page and settings tests (fake system); drawing needs a screen.
 %cargo_test -- --lib
 
@@ -112,6 +139,15 @@ systemctl --no-reload --global preset safyre-updates.timer >/dev/null 2>&1 || :
 %{_userunitdir}/safyre-updates@.service
 %{_userunitdir}/safyre-updates.timer
 %{_userpresetdir}/80-safyre-updates.preset
+
+%files -n safyre-install
+%{_bindir}/safyre-install
+%{_libexecdir}/safyre-install-helper
+%dir %{_libexecdir}/safyre-install
+%dir %{_libexecdir}/safyre-install/bin
+%{_libexecdir}/safyre-install/bin/systemctl
+%{_datadir}/applications/safyre-install.desktop
+%{_datadir}/polkit-1/actions/org.safyre.install.policy
 
 %changelog
 * Thu Dec 10 2026 Safyre OS contributors - 0.1.0-0.7.20261210git8fe416b

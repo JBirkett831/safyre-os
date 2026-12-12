@@ -4,14 +4,15 @@ FEDORA ?= $(shell rpm -E %fedora)
 IMAGE  ?= registry.fedoraproject.org/fedora:$(FEDORA)
 OUT    ?= $(CURDIR)/build/srpms
 SPECS  := $(wildcard packages/*/*.spec)
-SHELL_FILES := $(wildcard scripts/*.sh scripts/lib/*.sh scripts/session/* tests/*.sh tests/identity/*.sh tests/vm/*.sh tests/helpers/*.bash packages/*/*.sh packages/safnet-search/safnet-search-check packages/safyre-release-identity/safyre-boot-name.in packages/safyre-release-identity-fedora/upstream.env)
+SHELL_FILES := $(wildcard scripts/*.sh scripts/lib/*.sh scripts/session/* tests/*.sh tests/identity/*.sh tests/vm/*.sh tests/helpers/*.bash images/local-repo.sh images/root/usr/libexec/safyre-install-post packages/*/*.sh packages/safnet-search/safnet-search-check packages/safyre-release-identity/safyre-boot-name.in packages/safyre-release-identity-fedora/upstream.env)
 
-.PHONY: help lint test-scripts test-packages test-removal test-identity availability srpms clean
+.PHONY: help lint test-scripts test-packages test-install-package test-removal test-identity availability srpms clean
 
 help:
 	@echo "make lint           ShellCheck on all scripts, rpmlint on all specs"
-	@echo "make test-scripts   bats tests for install/uninstall/session scripts (no root)"
+	@echo "make test-scripts   bats tests for install/uninstall/session scripts and the ISO overlay (no root)"
 	@echo "make test-packages  build every RPM in a Fedora $(FEDORA) container, install, test"
+	@echo "make test-install-package  build safyre-settings + safyre-install from git (SAFYRE_SETTINGS_SRC, _REF), install, check"
 	@echo "make test-removal   (aarch64) remove Plasma, restore it, remove Safyre, in a Fedora Asahi Remix KDE container"
 	@echo "make test-identity  (aarch64) Asahi basic identity -> Safyre's, upgrade paths (dnf + PackageKit)"
 	@echo "make availability   markdown table of which apps exist for aarch64/x86_64"
@@ -24,13 +25,32 @@ ifneq ($(SPECS),)
 endif
 
 test-scripts:
-	bats tests/scripts
+	bats tests/scripts tests/images
 
 test-packages:
 	podman run --rm --pull=missing \
 	  -v "$(CURDIR)":/src:ro,z \
 	  -v safyre-dnf-cache:/var/cache/libdnf5:z \
 	  $(IMAGE) /src/tests/in-container.sh
+
+# safyre-install is built from git (images/local-repo.sh), not the pinned
+# commit, until Task 8 re-pins. SAFYRE_SETTINGS_SRC: a local checkout (its
+# committed branch SAFYRE_SETTINGS_REF) or a git URL.
+SAFYRE_SETTINGS_SRC ?= https://github.com/JBirkett831/safyre-settings
+SAFYRE_SETTINGS_REF ?= iso
+# A local checkout may be a git worktree (its .git points outside), so it is
+# cloned to build/settings.git (committed state only) and read from there.
+test-install-package:
+ifneq ($(wildcard $(SAFYRE_SETTINGS_SRC)/.),)
+	rm -rf build/settings.git
+	git clone -q --bare "$(SAFYRE_SETTINGS_SRC)" build/settings.git
+endif
+	podman run --rm --pull=missing \
+	  -v "$(CURDIR)":/src:ro,z \
+	  -e SAFYRE_SETTINGS_GIT=$(if $(wildcard $(SAFYRE_SETTINGS_SRC)/.),/src/build/settings.git,$(SAFYRE_SETTINGS_SRC)) \
+	  -e SAFYRE_SETTINGS_REF=$(SAFYRE_SETTINGS_REF) \
+	  -v safyre-dnf-cache:/var/cache/libdnf5:z \
+	  $(IMAGE) /src/tests/in-container.sh install
 
 test-removal:
 ifeq ($(shell uname -m),aarch64)
