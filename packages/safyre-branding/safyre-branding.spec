@@ -1,6 +1,6 @@
 Name:           safyre-branding
 Version:        0.1.0
-Release:        12%{?dist}
+Release:        13%{?dist}
 Summary:        Safyre OS wallpaper, logo and fastfetch branding
 
 # Config files are MIT; the logo and wallpaper are CC BY-SA 4.0.
@@ -38,6 +38,9 @@ install -Dpm 0644 config/fastfetch/logo.txt %{buildroot}%{_datadir}/safyre/fastf
 %{_datadir}/safyre/fastfetch/
 
 %changelog
+* Fri Dec 11 2026 Safyre OS contributors - 0.1.0-13
+- Lockstep 0.1.0-13.
+
 * Fri Dec 11 2026 Safyre OS contributors - 0.1.0-12
 - Lockstep 0.1.0-12.
 

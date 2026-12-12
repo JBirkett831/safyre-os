@@ -67,6 +67,13 @@ set_machine() { # <uname -m> <uname -r>
   [[ "$output" == *"Reboot to start Safyre"* ]]
 }
 
+@test "install step installs kitty, blender and firefox explicitly" {
+  run "$INSTALL"
+  echo "$output"
+  [ "$status" -eq 0 ]
+  assert_called 'dnf install -y safyre-desktop code vivaldi-stable kitty blender firefox'
+}
+
 @test "writes the VS Code and Vivaldi repos and imports their keys" {
   run "$INSTALL"
   [ "$status" -eq 0 ]

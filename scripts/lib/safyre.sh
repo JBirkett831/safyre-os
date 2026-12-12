@@ -169,10 +169,11 @@ gpgkey=https://repo.vivaldi.com/archive/linux_signing_key.pub'
   safyre_log "repos ready: copr $SAFYRE_COPR, flathub, vscode, vivaldi"
 }
 
-# Installs Safyre (safyre-desktop pulls in everything) plus VS Code and Vivaldi.
+# Installs Safyre (safyre-desktop pulls in all of Safyre's own packages) plus
+# VS Code, Vivaldi, kitty, Blender and Firefox, which the ISOs leave out.
 safyre_install_packages() {
   safyre_step install_packages
-  safyre_root dnf install -y safyre-desktop code vivaldi-stable
+  safyre_root dnf install -y safyre-desktop code vivaldi-stable kitty blender firefox
   safyre_log "packages installed"
 }
 

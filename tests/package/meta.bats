@@ -8,10 +8,10 @@
   done
 }
 
-@test "meta pulls the default Fedora apps" {
+@test "meta pulls no apps that Safyre did not build" {
   run rpm -qR safyre-desktop
   for p in kitty blender firefox; do
-    [[ "$output" == *"$p"* ]] || { echo "missing: $p"; false; }
+    [[ "$output" != *"$p"* ]] || { echo "unexpected: $p"; false; }
   done
 }
 
@@ -19,7 +19,7 @@
   run dnf -y -q install safyre-desktop
   echo "$output"
   [ "$status" -eq 0 ]
-  rpm -q safyre-desktop kitty blender firefox
+  rpm -q safyre-desktop
 }
 
 @test "a preset keeps greetd on and Plasma Login Manager off" {

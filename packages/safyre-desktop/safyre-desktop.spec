@@ -1,6 +1,6 @@
 Name:           safyre-desktop
 Version:        0.1.0
-Release:        12%{?dist}
+Release:        13%{?dist}
 Summary:        Safyre OS: everything for the Safyre desktop in one package
 
 License:        MIT
@@ -17,15 +17,11 @@ Requires:       safyre-theme = %{version}-%{release}
 Requires:       safyre-session = %{version}-%{release}
 Requires:       safyre-greeter = %{version}-%{release}
 
-# Default apps from Fedora's own repos (aarch64 and x86_64).
-Requires:       kitty
-Requires:       blender
-Requires:       firefox
-
 %description
 Installs all of Safyre OS on top of Fedora: the branding, the boot splash, the
-theme, the Safyre session and the login screen, plus the default apps that
-Fedora packages (kitty, Blender, Firefox).
+theme, the Safyre session and the login screen. Only Safyre's own apps come
+with it; Safyre's install.sh adds kitty, Blender and Firefox on existing
+machines.
 
 It also keeps the login screen (greetd) switched on after system presets are
 applied, and stops dnf from removing Safyre by accident (uninstall.sh lifts
@@ -50,6 +46,9 @@ install -Dpm 0644 config/system/safyre-protected.conf %{buildroot}%{_sysconfdir}
 %{_sysconfdir}/dnf/protected.d/safyre.conf
 
 %changelog
+* Fri Dec 11 2026 Safyre OS contributors - 0.1.0-13
+- Only Safyre's own apps; install.sh adds kitty, Blender, Firefox on existing machines.
+
 * Fri Dec 11 2026 Safyre OS contributors - 0.1.0-12
 - Lockstep 0.1.0-12.
 
