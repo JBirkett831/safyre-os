@@ -110,7 +110,21 @@ the kernel command line.
 
 ## Sizes
 
-SIZES_PLACEHOLDER
+CI run <https://github.com/JBirkett831/safyre-os/actions/runs/48962314340>
+(commit 4e074a0, 2026-12-12), both arches built and passed
+`check-image.sh`:
+
+| Arch | ISO bytes | of the 2 GiB cap | live root (erofs) | initrd | kernel | packages |
+|---|---|---|---|---|---|---|
+| aarch64 | 1,810,294,784 | 84.2 % | 1,630,605,312 | 110,876,094 | 17,652,072 | 957 |
+| x86_64 | 1,646,278,656 | 76.6 % | 1,500,311,552 | 65,186,814 | 19,274,088 | |
+
+Against the spike (aarch64 89.6 %, x86_64 82.2 %) this adds every Safyre app,
+safyre-install and rsync, and saves with `glibc-langpack-en` (not all
+langpacks) and the live-only dracut config (aarch64 initrd 289 → 111 MB). No
+firmware was trimmed. Biggest packages left: kernel-core, qcom-firmware
+(aarch64), llvm-libs, mesa-vulkan-drivers, nvidia-gpu-firmware, webkitgtk6.0.
+
 
 ## Findings (spike, 2026-12-12)
 
