@@ -18,6 +18,8 @@ setup() {
   export SAFYRE_GREETER_STOP_GRACE=1
   export SAFYRE_GREETER_USE_REGREET="$BATS_TEST_TMPDIR/no-such-marker"
   export SAFYRE_GREETER_SETUP="$STUB_BIN/safyre-setup-helper"
+  export SAFYRE_GREETER_XKB_CONF="$BATS_TEST_TMPDIR/no-such-keyboard.conf"
+  unset XKB_DEFAULT_LAYOUT XKB_DEFAULT_VARIANT XKB_DEFAULT_OPTIONS XKB_DEFAULT_MODEL
   COUNT="$BATS_TEST_TMPDIR/runs"
   : >"$COUNT"
   # Shared stub prelude: find the FIFO after --ready, count the run.
@@ -181,8 +183,62 @@ echo ready >"$f"; echo started >"$f"; exit 0'
   stub stty 0
   run "$WRAPPER"
   [ "$status" -eq 0 ]
-  assert_call_order "safyre-setup-helper --text" "stty sane"
-  assert_call_order "stty sane" "$REGREET_LINE"
+  # The call right after the prompt is stty sane, then ReGreet.
+  [ "$(grep -A2 -x 'safyre-setup-helper --text' "$STUB_LOG" | tail -n 2)" = "stty sane
+$REGREET_LINE" ]
+}
+
+@test "the text setup starts with stty sane too (typing may be hidden from a killed run)" {
+  stub_script meniscus "$PRELUDE"'exit 1'
+  stub safyre-setup-helper 0 0
+  stub stty 0
+  run "$WRAPPER"
+  [ "$status" -eq 0 ]
+  assert_call_order "stty sane" "safyre-setup-helper --text"
+}
+
+@test "Ctrl-C during the text setup: the terminal is put back before the wrapper exits" {
+  stub_script meniscus "$PRELUDE"'exit 1'
+  # --people answers 0; --text sends the wrapper SIGINT, as Ctrl-C would.
+  stub_script safyre-setup-helper 'case $1 in --people) echo 0 ;; --text) kill -INT "$PPID" ;; esac; exit 0'
+  stub stty 0
+  run "$WRAPPER"
+  [ "$status" -eq 0 ]
+  refute_called dbus-run-session
+  # One before the prompt, one from the signal handler after it.
+  [ "$(grep -c '^stty sane$' "$STUB_LOG")" -eq 2 ]
+  [ "$(sed -n '$p' "$STUB_LOG")" = "stty sane" ]
+}
+
+@test "ReGreet gets the system keyboard (layout, variant, options, model) from 00-keyboard.conf" {
+  stub_script meniscus "$PRELUDE"'exit 2'
+  stub_script dbus-run-session 'echo "XKB=${XKB_DEFAULT_LAYOUT-unset}|${XKB_DEFAULT_VARIANT-unset}|${XKB_DEFAULT_OPTIONS-unset}|${XKB_DEFAULT_MODEL-unset}" >>"$STUB_LOG"'
+  cat >"$SAFYRE_GREETER_XKB_CONF" <<'CONF'
+# Written by systemd-localed(8), read by systemd-localed and Xorg. It's
+# probably wise not to edit this file manually.
+Section "InputClass"
+        Identifier "system-keyboard"
+        MatchIsKeyboard "on"
+        Option "XkbLayout" "de,us"
+        Option "XkbModel" "pc105"
+        Option "XkbVariant" "nodeadkeys,"
+        Option "XkbOptions" "grp:alt_shift_toggle"
+EndSection
+CONF
+  run "$WRAPPER"
+  assert_called "XKB=de,us|nodeadkeys,|grp:alt_shift_toggle|pc105"
+}
+
+@test "only the keyboard values in the file are set; no file: none set, ReGreet still runs" {
+  stub_script meniscus "$PRELUDE"'exit 2'
+  stub_script dbus-run-session 'echo "XKB=${XKB_DEFAULT_LAYOUT-unset}|${XKB_DEFAULT_VARIANT-unset}|${XKB_DEFAULT_OPTIONS-unset}|${XKB_DEFAULT_MODEL-unset}" >>"$STUB_LOG"'
+  run "$WRAPPER"
+  [ "$status" -eq 0 ]
+  assert_called "XKB=unset|unset|unset|unset"
+  : >"$STUB_LOG"
+  printf 'Section "InputClass"\n  Option "XkbLayout" "fr"\n  Option "XkbVariant" ""\nEndSection\n' >"$SAFYRE_GREETER_XKB_CONF"
+  run "$WRAPPER"
+  assert_called "XKB=fr|unset|unset|unset"
 }
 
 @test "--people says something other than 0 or fails: ReGreet only, no --text" {

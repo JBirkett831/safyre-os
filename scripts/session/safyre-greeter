@@ -24,6 +24,7 @@ STOP_GRACE=${SAFYRE_GREETER_STOP_GRACE:-5}
 USE_REGREET=${SAFYRE_GREETER_USE_REGREET:-/etc/safyre/greeter-use-regreet}
 SETUP=${SAFYRE_GREETER_SETUP:-/usr/libexec/safyre-setup-helper}
 REGREET_DIR=${SAFYRE_GREETER_REGREET_DIR:-/usr/share/safyre/regreet}
+XKB_CONF=${SAFYRE_GREETER_XKB_CONF:-/etc/X11/xorg.conf.d/00-keyboard.conf}
 
 if [ "${1:-}" = "--check" ]; then
   missing=
@@ -53,6 +54,25 @@ cleanup() {
   dir=
 }
 
+# xkb_option <name>: the value of `Option "<name>" "..."` in the system
+# keyboard file (what localectl writes), or nothing.
+xkb_option() {
+  [ -r "$XKB_CONF" ] || return 0
+  sed -n 's/^[[:space:]]*Option[[:space:]]*"'"$1"'"[[:space:]]*"\([^"]*\)".*/\1/p' "$XKB_CONF" 2>/dev/null | head -n 1
+}
+
+# ReGreet (inside cage) takes its keyboard from XKB_DEFAULT_*: give it the
+# system layout, so a password is typed the same way as in setup.
+use_system_keyboard() {
+  local name var value
+  for name in Layout Variant Options Model; do
+    value=$(xkb_option "Xkb$name")
+    [ -n "$value" ] || continue
+    var=XKB_DEFAULT_${name^^}
+    export "$var=$value"
+  done
+}
+
 fallback() {
   cleanup
   logger -t safyre-greeter "$1; starting ReGreet"
@@ -60,10 +80,13 @@ fallback() {
   # this screen first. Anything but a clean 0 (or a failed prompt) goes on to
   # ReGreet, so the fallback is never blocked.
   if [ -x "$SETUP" ] && [ "$("$SETUP" --people 2>/dev/null)" = "0" ]; then
+    # A greeter killed mid-prompt last time can leave typing hidden.
+    stty sane 2>/dev/null || true
     "$SETUP" --text || true
     # Ctrl-C or a signal can leave the screen with typing hidden: put it back.
     stty sane 2>/dev/null || true
   fi
+  use_system_keyboard
   exec dbus-run-session cage -s -mlast -d -- regreet --config "$REGREET_DIR/regreet.toml" --style "$REGREET_DIR/regreet.css"
 }
 
@@ -85,6 +108,8 @@ stop_child() {
 on_signal() {
   [ -n "$pid" ] && stop_child "$STOP_GRACE"
   cleanup
+  # Stopped during the text setup: never leave typing hidden for the next run.
+  stty sane 2>/dev/null || true
   exit 0
 }
 trap on_signal TERM INT HUP
