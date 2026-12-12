@@ -1,6 +1,6 @@
 Name:           safyre-desktop
 Version:        0.1.0
-Release:        11%{?dist}
+Release:        12%{?dist}
 Summary:        Safyre OS: everything for the Safyre desktop in one package
 
 License:        MIT
@@ -50,6 +50,9 @@ install -Dpm 0644 config/system/safyre-protected.conf %{buildroot}%{_sysconfdir}
 %{_sysconfdir}/dnf/protected.d/safyre.conf
 
 %changelog
+* Fri Dec 11 2026 Safyre OS contributors - 0.1.0-12
+- Lockstep 0.1.0-12.
+
 * Wed Dec 09 2026 Safyre OS contributors - 0.1.0-11
 - Keeps greetd on, Plasma Login Manager off, and protects Safyre from removal.
 

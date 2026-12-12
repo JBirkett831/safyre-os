@@ -1,11 +1,11 @@
 # meniscus: Safyre's own Wayland compositor (the drop desktop), built from a
 # pinned commit. Rust libraries are bundled (see fetch-sources.sh).
-%global commit 364e0d8e1d0cd9a4e1d1829c01a95daaa3f3a59b
+%global commit d69434694e39465c9c37faadca2d871676229a1f
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           meniscus
 Version:        0.1.0
-Release:        0.33.20261210git%{shortcommit}%{?dist}
+Release:        0.34.20261211git%{shortcommit}%{?dist}
 Summary:        The drop desktop: Safyre's Wayland compositor
 
 # meniscus itself is MIT. The rest comes from the bundled Rust libraries
@@ -78,6 +78,11 @@ install -Dpm 0755 target/rpm/safyre-setup-helper %{buildroot}%{_libexecdir}/safy
 %{_libexecdir}/safyre-setup-helper
 
 %changelog
+* Fri Dec 11 2026 Safyre OS contributors - 0.1.0-0.34.20261211gitd694346
+- First-start setup: a fresh Safyre with no accounts shows one drop (Wi-Fi
+  only if offline, then name and password) and logs straight in; the
+  safyre-setup-helper root helper; the keyboard follows the system layout.
+
 * Fri Dec 11 2026 Safyre OS contributors - 0.1.0-0.33.20261210git364e0d8
 - Recommends safyre-voice, Safyre's live voice changer.
 

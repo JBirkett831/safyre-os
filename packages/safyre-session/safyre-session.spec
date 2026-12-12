@@ -1,6 +1,6 @@
 Name:           safyre-session
 Version:        0.1.0
-Release:        11%{?dist}
+Release:        12%{?dist}
 Summary:        The Safyre desktop sessions (meniscus, and niri as fallback)
 
 License:        MIT
@@ -122,6 +122,9 @@ fi
 %{_userunitdir}/app-geoclue*demo*agent@autostart.service.d/
 
 %changelog
+* Fri Dec 11 2026 Safyre OS contributors - 0.1.0-12
+- Lockstep 0.1.0-12.
+
 * Wed Dec 09 2026 Safyre OS contributors - 0.1.0-11
 - Rebuilt in step with safyre-desktop (Plasma removal groundwork).
 - The password prompt is Safyre's in niri too; polkit-kde is no longer needed.
