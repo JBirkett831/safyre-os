@@ -1,18 +1,18 @@
 # saf3d: Safyre's 3D designer (shapes, materials, ray-traced pictures),
 # built from a pinned commit. Rust libraries are bundled (see fetch-sources.sh).
 # Built without the "demo" feature, which is only for timing checks.
-%global commit 53a746304a56660ed8583c4988c554b1ae02a095
+%global commit 08dc1e43cc47afbc9f98eb26489845c15d1c973c
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           saf3d
-Version:        0.5.0
+Version:        0.6.0
 Release:        0.1.20261211git%{shortcommit}%{?dist}
 Summary:        Safyre's drop 3D designer
 
 # saf3d itself is MIT. The rest comes from the bundled Rust libraries
 # (from %%cargo_license_summary; per-library list in LICENSE.dependencies).
 SourceLicense:  MIT
-License:        MIT AND Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND ISC AND Zlib AND Unicode-3.0 AND (0BSD OR MIT OR Apache-2.0) AND (Apache-2.0 OR MIT) AND (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT) AND (BSD-2-Clause OR Apache-2.0 OR MIT) AND (BSD-3-Clause OR MIT OR Apache-2.0) AND (MIT OR Apache-2.0 OR LGPL-2.1-or-later) AND (MIT OR Apache-2.0 OR Zlib) AND (Unlicense OR MIT)
+License:        MIT AND Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND ISC AND Zlib AND Unicode-3.0 AND (0BSD OR MIT OR Apache-2.0) AND (Apache-2.0 OR MIT) AND (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT) AND (BSD-2-Clause OR Apache-2.0 OR MIT) AND (BSD-3-Clause OR MIT OR Apache-2.0) AND (MIT OR Apache-2.0 OR LGPL-2.1-or-later) AND (MIT OR Apache-2.0 OR Zlib) AND (Unlicense OR MIT) AND IJG
 URL:            https://github.com/JBirkett831/saf3d
 Source0:        %{name}-%{commit}.tar.gz
 Source1:        %{name}-%{commit}-vendor.tar.xz
@@ -43,7 +43,7 @@ Saf3D is Safyre's 3D designer: build a scene from simple shapes, give them
 materials like chrome, glass, water and wood, set the sky and the camera,
 and render it with a ray tracer (mirror reflections, glass that bends light,
 sharp shadows). Add 3D text in any installed font with bevelled edges, SVG
-logos and pictures, shape terrains with brushes and erosion, and import OBJ and glTF models. Saves PNG, exports models as OBJ or glTF, and keeps
+logos and pictures, shape terrains with brushes and erosion, import OBJ and glTF models, cut and join shapes, and grow rocks and trees. Saves PNG or JPEG, exports models as OBJ or glTF, and keeps
 every scene by itself.
 
 %prep
@@ -72,6 +72,11 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/saf3d.desktop
 %{_datadir}/applications/saf3d.desktop
 
 %changelog
+* Fri Dec 11 2026 Safyre OS contributors - 0.6.0-0.1.20261211git08dc1e4
+- Booleans (cuts, joins, keeps overlap), metaball blobs, rock and tree
+  makers, symmetric lattices, JPEG saving, and drag a bead onto another to
+  group. Completes the design's goals list.
+
 * Fri Dec 11 2026 Safyre OS contributors - 0.5.0-0.1.20261211git53a7463
 - Picture textures (flat, box, cylinder, sphere mapping), up to four
   pattern layers per material, smoke and fog inside objects, endless slabs,
