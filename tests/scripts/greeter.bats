@@ -175,6 +175,25 @@ echo ready >"$f"; echo started >"$f"; exit 0'
   assert_call_order "safyre-setup-helper --text" "$REGREET_LINE"
 }
 
+@test "after the text setup the terminal is put back with stty sane, before ReGreet" {
+  stub_script meniscus "$PRELUDE"'exit 1'
+  stub safyre-setup-helper 1 0
+  stub stty 0
+  run "$WRAPPER"
+  [ "$status" -eq 0 ]
+  assert_call_order "safyre-setup-helper --text" "stty sane"
+  assert_call_order "stty sane" "$REGREET_LINE"
+}
+
+@test "--people says something other than 0 or fails: ReGreet only, no --text" {
+  stub_script meniscus "$PRELUDE"'exit 1'
+  stub safyre-setup-helper 1 3
+  run "$WRAPPER"
+  [ "$status" -eq 0 ]
+  refute_called "safyre-setup-helper --text"
+  assert_called "$REGREET_LINE"
+}
+
 @test "people exist + meniscus fails: ReGreet only" {
   stub_script meniscus "$PRELUDE"'exit 1'
   stub safyre-setup-helper 0 2

@@ -61,6 +61,8 @@ fallback() {
   # ReGreet, so the fallback is never blocked.
   if [ -x "$SETUP" ] && [ "$("$SETUP" --people 2>/dev/null)" = "0" ]; then
     "$SETUP" --text || true
+    # Ctrl-C or a signal can leave the screen with typing hidden: put it back.
+    stty sane 2>/dev/null || true
   fi
   exec dbus-run-session cage -s -mlast -d -- regreet --config "$REGREET_DIR/regreet.toml" --style "$REGREET_DIR/regreet.css"
 }
