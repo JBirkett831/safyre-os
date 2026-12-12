@@ -22,10 +22,14 @@ check for setup, and later for the ISO work.
 ## Run
 
     tests/vm/make-vm.sh            # with network: name drop first
-    tests/vm/make-vm.sh --no-net   # no network: Wi-Fi list first
+    tests/vm/make-vm.sh --no-net   # no network: name drop first too (no Wi-Fi device)
 
 With `--no-net` it is two boots: the install boot has a network (dnf needs it),
 the guest powers off when done, then the script starts it again with no network.
+The VM has no Wi-Fi device (`-nic none` means no network card at all), so the
+Wi-Fi list is empty and setup goes straight to the name drop. The Wi-Fi drops
+can only be checked on real hardware (or a VM with a passed-through Wi-Fi
+device).
 
 On first boot cloud-init installs the RPMs, sets `graphical.target`, enables
 greetd, deletes the `fedora` cloud user and reboots (a few minutes; progress is
@@ -56,7 +60,8 @@ Record what works.
 Type a name and password, press Enter, reach the desktop. Then, from the serial
 console (needs `--debug`) or a terminal in the session:
 
-- [ ] Name drop first (with network), Wi-Fi list first (`--no-net`).
+- [ ] Name drop first, with network and with `--no-net` (no Wi-Fi device in
+      the VM; check the Wi-Fi drops on real hardware).
 - [ ] `id <account>` shows `wheel`.
 - [ ] `getent passwd <account>` GECOS is the display name.
 - [ ] `timedatectl`: geo time zone when online, UTC when offline.
@@ -67,3 +72,7 @@ console (needs `--debug`) or a terminal in the session:
       on the VT, then ReGreet login with the new account works.
 - [ ] `sudo ausearch -m avc -ts recent`: collect denials; widen
       `config/setup/safyre-setup.cil` only to what was denied.
+      Expected and harmless: one `process2 { nnp_transition }` denial for
+      `chpasswd` (`unconfined_service_t` -> `passwd_t`). The helper runs with
+      `NoNewPrivileges=yes`, so the domain change is refused and `chpasswd`
+      still runs, in `unconfined_service_t`. Do not widen the CIL for it.
