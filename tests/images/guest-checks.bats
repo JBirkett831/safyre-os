@@ -63,6 +63,39 @@ setup() {
   [[ "$output" == *"FAIL  greetd config has no live auto-login"* ]]
 }
 
+@test "installer logs and kickstarts, livesys links and the flatpak mask fail" {
+  mkdir -p "$R/var/log/anaconda" "$R/root" "$R/etc/systemd/system/sysinit.target.wants"
+  : >"$R/root/original-ks.cfg"
+  ln -s /usr/lib/systemd/system/livesys.service "$R/etc/systemd/system/sysinit.target.wants/livesys.service"
+  ln -s /dev/null "$R/etc/systemd/system/flatpak-add-fedora-repos.service"
+  run "$CHECKS" "$R"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"FAIL  absent: /var/log/anaconda"* ]]
+  [[ "$output" == *"FAIL  absent: /root/original-ks.cfg"* ]]
+  [[ "$output" == *"FAIL  absent: /etc/systemd/system/flatpak-add-fedora-repos.service"* ]]
+  [[ "$output" == *"FAIL  no livesys service links: sysinit.target.wants/livesys.service"* ]]
+}
+
+@test "an unreadable passwd or a missing greetd config is not a pass" {
+  rm "$R/etc/passwd" "$R/usr/share/safyre/greetd/config.toml"
+  run "$CHECKS" "$R"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"FAIL  no people"* ]]
+  [[ "$output" == *"FAIL  no liveuser"* ]]
+  [[ "$output" == *"FAIL  greetd config has no live auto-login"* ]]
+}
+
+@test "--disk: a subvolume that won't mount fails" {
+  export GUEST_CHECKS_MNT="$R"
+  printf 'UUID=abc / btrfs subvol=root 0 0\nUUID=abc /var btrfs subvol=var 0 0\n' >"$R/etc/fstab"
+  stub_script blkid 'case "$*" in *UUID*) echo abc ;; *) echo /dev/vdz3 ;; esac'
+  stub_script mount 'case "$*" in *subvol=var*) exit 32 ;; esac'
+  run "$CHECKS" --disk /dev/vdz
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"PASS  mounted /dev/vdz3 (subvol=root)"* ]]
+  [[ "$output" == *"FAIL  mount subvol var at /var"* ]]
+}
+
 @test "an extra repo, no setup line, no vconsole.conf and a text target fail" {
   stub dnf5 0 "$(printf 'repo id   repo name\nfedora  F\nupdates  U\ncopr:copr.fedorainfracloud.org:safyre:safyre  C\nflathub  Flathub')"
   stub_script systemctl 'case "$*" in *get-default*) echo multi-user.target ;; *is-enabled*) echo disabled ;; esac'

@@ -174,6 +174,12 @@ workflow file) worked and is what ran the build.
 PATH=<dir with a systemctl shim>:$PATH anaconda --cmdline --kickstart /path/ks.cfg </dev/null
 ```
 
+(The shipped helper adds `--nosave=all`: Anaconda copies its logs to
+`/var/log/anaconda` and the kickstart to `/root/original-ks.cfg` *after*
+`%post`, so the post script can't remove them. The kickstart's post section
+is `%post --erroronfail`: a failing `safyre-install-post` fails the install;
+without it Anaconda only logs the failure and says `Complete!`.)
+
 with this payload line in the kickstart (the live-payload constant for Task 3):
 
 ```

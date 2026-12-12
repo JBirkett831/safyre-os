@@ -81,8 +81,9 @@ build_settings() {
   find "$src/packages/safyre-settings" -maxdepth 1 -type f ! -name fetch-sources.sh \
     -exec cp -p {} "$dir/" \;
   spec=$dir/safyre-settings.spec
-  # Our build wins over the COPR's older one (its release is higher).
-  sed -i -E "s/^(%global commit ).*/\1$sha/; s/^Release:.*/Release:        0.999.$(date +%Y%m%d)git%{shortcommit}%{?dist}/" "$spec"
+  # A low release: kiwi takes it over the COPR's by repo priority, and an
+  # installed system still updates to the next COPR build (never stuck on it).
+  sed -i -E "s/^(%global commit ).*/\1$sha/; s/^Release:.*/Release:        0.0.local.$(date +%Y%m%d)git%{shortcommit}%{?dist}/" "$spec"
   git -C "$repo" archive --format=tar.gz --prefix="safyre-settings-$sha/" \
     -o "$dir/safyre-settings-$sha.tar.gz" HEAD
   mkdir "$work/vendoring"

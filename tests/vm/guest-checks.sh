@@ -38,7 +38,7 @@ finish() { say "END fails=$fails"; [ "$fails" -eq 0 ]; exit $?; }
 
 # ---- mount the installed root ---------------------------------------------
 if [ -n "$disk" ]; then
-  root=/run/guest-checks/sys
+  root=${GUEST_CHECKS_MNT:-/run/guest-checks/sys}
   mkdir -p "$root"
   part=$(blkid -t TYPE=btrfs -o device "$disk"* 2>/dev/null | head -n1)
   if [ -z "$part" ] || ! mount -o subvol=root "$part" "$root"; then
@@ -52,8 +52,12 @@ if [ -n "$disk" ]; then
     [ "$type" = btrfs ] && [ "$mnt" != / ] || continue
     [ "$spec" = "UUID=$uuid" ] || continue
     sub=$(tr ',' '\n' <<<"$opts" | sed -n 's/^subvol=//p')
-    [ -n "$sub" ] && mount -o "subvol=$sub" "$part" "$root$mnt" &&
+    [ -n "$sub" ] || continue
+    if mount -o "subvol=$sub" "$part" "$root$mnt"; then
       pass "mounted subvol $sub at $mnt"
+    else
+      fail "mount subvol $sub at $mnt"
+    fi
   done < <(grep -v '^[[:space:]]*#' "$root/etc/fstab" 2>/dev/null)
 fi
 [ -n "$root" ] && [ -d "$root/etc" ] || { fail "installed root ${root:-(none given)} has /etc"; finish; }
@@ -62,15 +66,22 @@ f() { printf '%s/%s' "$root" "${1#/}"; }
 absent() { [ ! -e "$(f "$1")" ] && [ ! -L "$(f "$1")" ]; }
 not_installed() { ! rpm --root "$root" -q "$1" >/dev/null 2>&1; }
 installed() { rpm --root "$root" -q "$1" >/dev/null 2>&1; }
+# A file that must be there and readable for a "has no ..." check to pass.
+lacks() { [ -r "$2" ] && ! grep -q "$1" "$2"; }
 enabled() { [ "$(systemctl --root="$root" is-enabled "$1" 2>/dev/null)" = enabled ]; }
 
 # ---- what it is -------------------------------------------------------------
 check "os-release NAME is Safyre OS" grep -qx 'NAME="Safyre OS"' "$(f /usr/lib/os-release)"
 
 # ---- accounts ---------------------------------------------------------------
-people=$(awk -F: '$3 >= 1000 && $3 < 60000 { print $1 }' "$(f /etc/passwd)" | paste -sd' ')
-check "no people (UID 1000-59999)${people:+: $people}" test -z "$people"
-check "no liveuser" not grep -q '^liveuser:' "$(f /etc/passwd)"
+passwd=$(f /etc/passwd)
+if [ -r "$passwd" ]; then
+  people=$(awk -F: '$3 >= 1000 && $3 < 60000 { print $1 }' "$passwd" | paste -sd' ')
+  check "no people (UID 1000-59999)${people:+: $people}" test -z "$people"
+else
+  fail "no people (UID 1000-59999): /etc/passwd not readable"
+fi
+check "no liveuser" lacks '^liveuser:' "$passwd"
 root_pw=$(awk -F: '$1 == "root" { print $2 }' "$(f /etc/shadow)")
 check "root is locked" grep -Eq '^[!*]' <<<"$root_pw"
 
@@ -90,7 +101,7 @@ check "display manager is greetd ($dm)" test "${dm##*/}" = greetd.service
 target=$(systemctl --root="$root" get-default 2>/dev/null)
 check "default target is graphical ($target)" test "$target" = graphical.target
 check "greetd config has no live auto-login" \
-  not grep -q initial_session "$(f /usr/share/safyre/greetd/config.toml)"
+  lacks initial_session "$(f /usr/share/safyre/greetd/config.toml)"
 check "/etc/vconsole.conf present ($(tr '\n' ' ' <"$(f /etc/vconsole.conf)" 2>/dev/null))" \
   test -s "$(f /etc/vconsole.conf)"
 tz=$(readlink "$(f /etc/localtime)")
@@ -101,13 +112,20 @@ for p in /etc/polkit-1/rules.d/49-safyre-live-install.rules \
   /etc/xdg/autostart/safyre-install.desktop \
   /usr/libexec/livesys/sessions.d/livesys-safyre \
   /etc/sysconfig/livesys \
-  /etc/systemd/system/greetd.service.d/safyre-live.conf \
+  /etc/systemd/system/flatpak-add-fedora-repos.service \
   /usr/libexec/safyre-install-post \
   /usr/libexec/safyre-install-helper \
   /root/anaconda-ks.cfg \
+  /root/original-ks.cfg \
+  /var/log/anaconda \
   /var/lib/flatpak; do
   check "absent: $p" absent "$p"
 done
+
+units=$(f /etc/systemd/system)
+links=$(find "$units" -name 'livesys*' -printf '%P ' 2>/dev/null)
+links=${links% }
+check "no livesys service links${links:+: $links}" test -d "$units" -a -z "$links"
 
 # ---- repositories -----------------------------------------------------------
 want="copr:copr.fedorainfracloud.org:safyre:safyre fedora updates"

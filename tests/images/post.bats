@@ -11,7 +11,7 @@ setup() {
   mkdir -p "$R/etc/polkit-1/rules.d" "$R/etc/xdg/autostart" "$R/etc/sysconfig" \
     "$R/usr/libexec/livesys/sessions.d" "$R/usr/local/share/applications" \
     "$R/root" "$R/var/log/anaconda" "$R/var/lib/flatpak/repo" "$R/etc/flatpak/remotes.d" \
-    "$R/etc/systemd/system/greetd.service.d"
+    "$R/etc/systemd/system/sysinit.target.wants" "$R/etc/systemd/system/multi-user.target.wants"
   : >"$R/etc/polkit-1/rules.d/49-safyre-live-install.rules"
   : >"$R/etc/xdg/autostart/safyre-install.desktop"
   : >"$R/etc/xdg/mimeapps.list"
@@ -20,7 +20,11 @@ setup() {
   : >"$R/usr/local/share/applications/kitty.desktop"
   : >"$R/root/anaconda-ks.cfg"
   : >"$R/etc/flatpak/remotes.d/fedora.flatpakrepo"
-  : >"$R/etc/systemd/system/greetd.service.d/safyre-live.conf"
+  # What images/config.sh enabled and masked for the live session.
+  ln -s /usr/lib/systemd/system/livesys.service "$R/etc/systemd/system/sysinit.target.wants/livesys.service"
+  ln -s /usr/lib/systemd/system/livesys-late.service "$R/etc/systemd/system/multi-user.target.wants/livesys-late.service"
+  ln -s /dev/null "$R/etc/systemd/system/flatpak-add-fedora-repos.service"
+  ln -s /usr/lib/systemd/system/greetd.service "$R/etc/systemd/system/multi-user.target.wants/greetd.service"
   mkdir -p "$R/usr/libexec"
   cp "$POST" "$R/usr/libexec/safyre-install-post"
   printf 'root:x:0:0:root:/root:/bin/bash\nnobody:x:65534:65534:Kernel Overflow User:/:/sbin/nologin\ngreetd:x:975:975::/var/lib/greetd:/sbin/nologin\n' >"$R/etc/passwd"
@@ -40,9 +44,13 @@ setup() {
     etc/xdg/autostart/safyre-install.desktop etc/sysconfig/livesys \
     usr/libexec/livesys/sessions.d/livesys-safyre root/anaconda-ks.cfg \
     var/log/anaconda var/lib/flatpak etc/flatpak/remotes.d/fedora.flatpakrepo \
-    etc/systemd/system/greetd.service.d/safyre-live.conf usr/libexec/safyre-install-post; do
-    [ ! -e "$R/$f" ] || { echo "still there: $f" >&2; return 1; }
+    etc/systemd/system/sysinit.target.wants/livesys.service \
+    etc/systemd/system/multi-user.target.wants/livesys-late.service \
+    etc/systemd/system/flatpak-add-fedora-repos.service usr/libexec/safyre-install-post; do
+    [ ! -e "$R/$f" ] && [ ! -L "$R/$f" ] || { echo "still there: $f" >&2; return 1; }
   done
+  # Other services' links stay.
+  [ -L "$R/etc/systemd/system/multi-user.target.wants/greetd.service" ]
 }
 
 @test "removes the installer, then Flatpak, offline" {

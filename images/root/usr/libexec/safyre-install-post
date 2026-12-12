@@ -44,11 +44,14 @@ rm -rf -- \
   "$root/etc/xdg/autostart/safyre-install.desktop" \
   "$root/etc/sysconfig/livesys" \
   "$root/usr/libexec/livesys/sessions.d/livesys-safyre" \
-  "$root/etc/systemd/system/greetd.service.d/safyre-live.conf" \
+  "$root/etc/systemd/system/flatpak-add-fedora-repos.service" \
   "$root/root/anaconda-ks.cfg" \
   "$root/var/log/anaconda" \
   "$root/var/lib/flatpak" \
   "$root/etc/flatpak/remotes.d"
+# The live session's livesys units (images/config.sh enabled them); package
+# removal may leave their wants-links behind.
+find "$root/etc/systemd/system" -name 'livesys*.service' -type l -delete 2>/dev/null || true
 
 systemctl enable greetd.service safyre-setup.socket
 systemctl set-default graphical.target
