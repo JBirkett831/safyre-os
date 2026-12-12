@@ -24,7 +24,12 @@ setup() {
   mkdir -p "$R/usr/libexec"
   cp "$POST" "$R/usr/libexec/safyre-install-post"
   printf 'root:x:0:0:root:/root:/bin/bash\nnobody:x:65534:65534:Kernel Overflow User:/:/sbin/nologin\ngreetd:x:975:975::/var/lib/greetd:/sbin/nologin\n' >"$R/etc/passwd"
-  stub dnf 0
+  # rpm and dnf share a list of installed packages: dnf remove drops its args.
+  INSTALLED="$BATS_TEST_TMPDIR/installed"
+  export INSTALLED
+  printf '%s\n' safyre-install anaconda anaconda-core anaconda-tui livesys-scripts flatpak greetd >"$INSTALLED"
+  stub_script rpm 'cat "$INSTALLED"'
+  stub_script dnf 'for a in "$@"; do sed -i "/^$a\$/d" "$INSTALLED"; done'
   stub systemctl 0
 }
 
@@ -43,10 +48,42 @@ setup() {
 @test "removes the installer, then Flatpak, offline" {
   run "$POST"
   [ "$status" -eq 0 ]
-  assert_called "dnf -y --disablerepo=* --setopt=clean_requirements_on_remove=True remove safyre-install anaconda* livesys-scripts"
-  assert_called "dnf -y --disablerepo=* --setopt=clean_requirements_on_remove=True remove flatpak"
-  assert_call_order "dnf -y --disablerepo=* --setopt=clean_requirements_on_remove=True remove safyre-install" \
-    "dnf -y --disablerepo=* --setopt=clean_requirements_on_remove=True remove flatpak"
+  d="dnf -y --disablerepo=* --setopt=clean_requirements_on_remove=True remove"
+  assert_called "$d anaconda anaconda-core anaconda-tui livesys-scripts safyre-install"
+  assert_called "$d flatpak"
+  assert_call_order "$d anaconda" "$d flatpak"
+  [ "$(cat "$INSTALLED")" = greetd ]
+}
+
+@test "packages that are not installed are not passed to dnf" {
+  printf '%s\n' anaconda-core greetd >"$INSTALLED"
+  run "$POST"
+  [ "$status" -eq 0 ]
+  assert_called "dnf -y --disablerepo=* --setopt=clean_requirements_on_remove=True remove anaconda-core"
+  refute_called "dnf -y --disablerepo=* --setopt=clean_requirements_on_remove=True remove flatpak"
+  ! grep -E 'livesys|safyre-install|flatpak' "$STUB_LOG" | grep -q '^dnf'
+}
+
+@test "nothing to remove means no dnf call at all" {
+  echo greetd >"$INSTALLED"
+  run "$POST"
+  [ "$status" -eq 0 ]
+  refute_called dnf
+}
+
+@test "fails if dnf fails" {
+  stub dnf 1
+  run "$POST"
+  [ "$status" -ne 0 ]
+  [ -e "$R/usr/libexec/safyre-install-post" ]
+}
+
+@test "fails if a package is still installed after removal" {
+  stub dnf 0
+  run "$POST"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"still installed"* ]]
+  [[ "$output" == *anaconda-core* ]]
 }
 
 @test "keeps kitty hidden and the SafNet defaults" {

@@ -14,13 +14,28 @@ root=${root%/}
 echo "safyre-install-post: cleaning the installed system"
 
 # Installer and live-only packages. Offline: no repos are read. Anaconda goes
-# first, then Flatpak (Anaconda needs it; Safyre OS ships none).
-dnf_remove() {
-  dnf -y '--disablerepo=*' --setopt=clean_requirements_on_remove=True remove "$@" ||
-    echo "safyre-install-post: could not remove: $*" >&2
+# first, then Flatpak (Anaconda needs it; Safyre OS ships none). Only what is
+# installed is passed to dnf (dnf errors on a name that matches nothing), and
+# the system must be clean afterwards: a leftover installer is a failed install.
+installer_re='^(safyre-install|anaconda(-.*)?|livesys-scripts)$'
+flatpak_re='^flatpak$'
+
+installed() { rpm -qa --qf '%{NAME}\n' | grep -E "$1" | sort -u || true; }
+
+dnf_remove_installed() {
+  local found
+  mapfile -t found < <(installed "$1")
+  [ "${#found[@]}" -gt 0 ] || return 0
+  dnf -y '--disablerepo=*' --setopt=clean_requirements_on_remove=True remove "${found[@]}"
 }
-dnf_remove safyre-install 'anaconda*' livesys-scripts
-dnf_remove flatpak
+dnf_remove_installed "$installer_re"
+dnf_remove_installed "$flatpak_re"
+
+left=$(installed "$installer_re|$flatpak_re" | tr '\n' ' ')
+if [ -n "$left" ]; then
+  echo "safyre-install-post: still installed after removal: $left" >&2
+  exit 1
+fi
 
 # Live-only and installer leftovers. The SafNet defaults (etc/xdg/mimeapps.list)
 # and the hidden kitty (usr/local/share/applications/kitty.desktop) stay.
