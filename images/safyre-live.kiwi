@@ -47,6 +47,8 @@
 		</source>
 	</repository>
 
+	<include from="this://./safyre-packages.xml"/>
+
 	<packages type="bootstrap">
 		<package name="filesystem"/>
 		<package name="grubby"/>
@@ -70,26 +72,8 @@
 		<package name="dosfstools"/>
 		<package name="e2fsprogs"/>
 		<package name="plymouth"/>
-		<!-- Safyre: the desktop (meniscus, session, greeter, theme, branding,
-		     Plymouth theme) and every Safyre app, listed one by one (spec 6.6:
-		     only apps built for Safyre). -->
-		<package name="safyre-desktop"/>
+		<!-- The Safyre desktop and apps: safyre-packages.xml (shared with the Mac image). -->
 		<package name="safyre-release-identity-fedora"/>
-		<package name="safyre-plymouth-theme"/>
-		<package name="safyre-branding"/>
-		<package name="safyre-theme"/>
-		<package name="safyre-session"/>
-		<package name="safyre-greeter"/>
-		<package name="meniscus"/>
-		<package name="safyre-settings"/>
-		<package name="safyre-files"/>
-		<package name="safnet"/>          <!-- browser, with Maps inside -->
-		<package name="safnet-search"/>
-		<package name="safyre-terminal"/>
-		<package name="safyre-battery"/>
-		<package name="safyre-image"/>
-		<package name="saf3d"/>
-		<package name="safyre-voice"/>
 		<!-- Live only: the Install drop. safyre-install-post removes it, Anaconda
 		     and livesys from the installed system. -->
 		<package name="safyre-install"/>
@@ -108,30 +92,13 @@
 		<package name="grub2-efi-ia32-modules" arch="x86_64"/>
 		<package name="shim-signed-x64" arch="x86_64"/>
 		<package name="shim-signed-ia32" arch="x86_64"/>
-		<package name="efibootmgr"/>
 		<package name="systemd-resolved"/>
-		<!-- Never on Safyre ISOs (owner: only Safyre-built apps) -->
-		<ignore name="kernel-*debug*"/>
-		<ignore name="glibc-all-langpacks"/>
 		<!-- UEFI only: no legacy BIOS GRUB -->
 		<ignore name="grub2-pc"/>
 		<ignore name="grub2-pc-modules"/>
-		<!-- No Flatpak remotes, no third-party repos -->
-		<ignore name="fedora-flathub-remote"/>
-		<ignore name="fedora-third-party"/>
-		<ignore name="fedora-workstation-repositories"/>
-		<ignore name="firefox"/>
-		<ignore name="blender"/>
 		<ignore name="anaconda-live"/>
 		<ignore name="anaconda-webui"/>
 		<ignore name="anaconda-gui"/>
-		<ignore name="initial-setup"/>
-		<ignore name="initial-setup-gui"/>
-		<ignore name="plasma-setup"/>
-		<ignore name="qemu-user-static"/>
-		<ignore name="device-mapper-multipath"/>
-		<ignore name="fcoe-utils"/>
-		<ignore name="gfs2-utils"/>
 	</packages>
 
 	<packages type="iso">

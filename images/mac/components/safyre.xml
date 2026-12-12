@@ -1,8 +1,8 @@
 <image>
 	<!-- The Safyre profile: Fedora Asahi Remix's BootCore + the Asahi platform
 	     packages from its Common profile, with Fedora's package set replaced
-	     by Safyre's (same app list as images/safyre-live.kiwi minus the
-	     live/installer bits). Disk layout as upstream's Workstation profile. -->
+	     by Safyre's (the app list is images/safyre-packages.xml, shared with
+	     images/safyre-live.kiwi, via mac/safyre-packages.xml). Disk layout as upstream's Workstation profile. -->
 	<profiles>
 		<profile name="Safyre" description="Safyre OS">
 			<requires profile="BootCore"/>
@@ -45,25 +45,7 @@
 		<package name="asahi-repos"/>
 		<package name="fedora-asahi-remix-scripts"/>
 		<package name="tiny-dfr"/>
-		<!-- Safyre: desktop + every Safyre app (as images/safyre-live.kiwi) -->
-		<package name="safyre-desktop"/>
 		<package name="safyre-release-identity"/>
-		<package name="safyre-plymouth-theme"/>
-		<package name="safyre-branding"/>
-		<package name="safyre-theme"/>
-		<package name="safyre-session"/>
-		<package name="safyre-greeter"/>
-		<package name="meniscus"/>
-		<package name="safyre-settings"/>
-		<package name="safyre-files"/>
-		<package name="safnet"/>
-		<package name="safnet-search"/>
-		<package name="safyre-terminal"/>
-		<package name="safyre-battery"/>
-		<package name="safyre-image"/>
-		<package name="saf3d"/>
-		<package name="safyre-voice"/>
-		<package name="efibootmgr"/>
 		<!-- upstream ignores (components/base.xml) -->
 		<ignore name="dracut-config-rescue"/>
 		<ignore name="generic-release*"/>
@@ -75,22 +57,7 @@
 		<ignore name="iwlwifi-mvm-firmware"/>
 		<ignore name="nvidia-gpu-firmware"/>
 		<ignore name="qcom-firmware"/>
-		<!-- Never on Safyre (as the ISO) -->
-		<ignore name="kernel-*debug*"/>
-		<ignore name="glibc-all-langpacks"/>
-		<ignore name="fedora-flathub-remote"/>
-		<ignore name="fedora-third-party"/>
-		<ignore name="fedora-workstation-repositories"/>
-		<ignore name="firefox"/>
-		<ignore name="blender"/>
-		<ignore name="initial-setup"/>
-		<ignore name="initial-setup-gui"/>
-		<ignore name="plasma-setup"/>
 		<ignore name="calamares-firstboot-config"/>
-		<ignore name="qemu-user-static"/>
-		<ignore name="device-mapper-multipath"/>
-		<ignore name="fcoe-utils"/>
-		<ignore name="gfs2-utils"/>
 	</packages>
 	<users>
 		<!-- The password does not matter: config.sh deletes and locks it. -->

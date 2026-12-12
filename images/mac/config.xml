@@ -28,6 +28,7 @@
 	<include from="this://./repositories/safyre.xml"/>
 	<include from="this://./components/boot.xml"/>
 	<include from="this://./components/safyre.xml"/>
+	<include from="this://./safyre-packages.xml"/>
 	<packages type="bootstrap">
 		<package name="basesystem"/>
 		<package name="filesystem"/>

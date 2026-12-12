@@ -93,10 +93,11 @@ rpm --dbpath "$tmp/rpm" -qa --qf '%{NAME}\n' 2>/dev/null | sort -u >"$tmp/pkgs" 
 check "read the image's package list ($(wc -l <"$tmp/pkgs") packages)" test "$(wc -l <"$tmp/pkgs")" -gt 300
 installed() { grep -qx -- "$1" "$tmp/pkgs"; }
 
-need=(safyre-release-identity-fedora safyre-desktop meniscus safyre-session safyre-greeter
-  safyre-theme safyre-branding safyre-plymouth-theme
-  safyre-settings safyre-install safyre-files safnet safnet-search safyre-terminal
-  safyre-battery safyre-image saf3d safyre-voice
+# The Safyre app list is shared with the Mac image (safyre-packages.xml).
+shared_list=$(dirname "$(readlink -f "$0")")/safyre-packages.xml
+mapfile -t shared < <(sed -n 's/^[[:space:]]*<package name="\([^"]*\)"\/>.*/\1/p' "$shared_list")
+check "shared Safyre package list read (${#shared[@]} packages)" test "${#shared[@]}" -ge 16
+need=("${shared[@]}" safyre-release-identity-fedora safyre-install
   livesys-scripts greetd anaconda-core anaconda-tui rsync kitty glibc-langpack-en)
 for p in "${need[@]}"; do check "installed: $p" installed "$p"; done
 never=(blender firefox code vivaldi-stable initial-setup initial-setup-gui plasma-setup

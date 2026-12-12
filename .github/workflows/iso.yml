@@ -23,6 +23,14 @@ on:
         default: false
   push:
     tags: ["iso-*"]
+    # TEMPORARY (mac image Task 2, ruling M2): proves the ISO still builds on
+    # branch mac; Task 7 removes this trigger. Never creates a release (the
+    # release job is tag-only).
+    branches: [mac]
+    paths:
+      - images/**
+      - tests/vm/**
+      - .github/workflows/iso.yml
 
 permissions:
   contents: read

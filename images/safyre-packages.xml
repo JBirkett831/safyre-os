@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The Safyre app list, shared by the live ISO (safyre-live.kiwi) and the Mac
+  image (mac/config.xml) through kiwi's <include from="this://...">, so the two
+  cannot drift. tests/images/package-list.bats checks both resolve to it.
+  NOT here (differs per image): the release identity (-fedora on the ISO,
+  safyre-release-identity on the Mac), kernel, boot loader, live/installer bits.
+  Only Safyre-built apps (spec 6.6).
+-->
+<image>
+	<packages type="image" patternType="plusRecommended">
+		<package name="safyre-desktop"/>
+		<package name="safyre-plymouth-theme"/>
+		<package name="safyre-branding"/>
+		<package name="safyre-theme"/>
+		<package name="safyre-session"/>
+		<package name="safyre-greeter"/>
+		<package name="meniscus"/>
+		<package name="safyre-settings"/>
+		<package name="safyre-files"/>
+		<package name="safnet"/>
+		<package name="safnet-search"/>
+		<package name="safyre-terminal"/>
+		<package name="safyre-battery"/>
+		<package name="safyre-image"/>
+		<package name="saf3d"/>
+		<package name="safyre-voice"/>
+		<package name="efibootmgr"/>
+		<!-- Never on Safyre (owner: only Safyre-built apps; no Flatpak remotes, no third-party repos) -->
+		<ignore name="kernel-*debug*"/>
+		<ignore name="glibc-all-langpacks"/>
+		<ignore name="fedora-flathub-remote"/>
+		<ignore name="fedora-third-party"/>
+		<ignore name="fedora-workstation-repositories"/>
+		<ignore name="firefox"/>
+		<ignore name="blender"/>
+		<ignore name="initial-setup"/>
+		<ignore name="initial-setup-gui"/>
+		<ignore name="plasma-setup"/>
+		<ignore name="qemu-user-static"/>
+		<ignore name="device-mapper-multipath"/>
+		<ignore name="fcoe-utils"/>
+		<ignore name="gfs2-utils"/>
+	</packages>
+</image>
