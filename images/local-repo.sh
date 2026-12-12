@@ -51,8 +51,9 @@ printf '%%vendor Fedora Copr - %s\n' "$owner" >"$HOME/.rpmmacros"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 step "Copying the checkout to $work"
-cp -a "$src/." "$work/src"
-rm -rf "$work/src/build"
+# Not build/: it can hold ISOs and VM disks (gigabytes) on a dev checkout.
+mkdir -p "$work/src"
+tar -C "$src" --exclude=./build -cf - . | tar -C "$work/src" -xf -
 
 build_lockstep() {
   step "Building source RPMs"

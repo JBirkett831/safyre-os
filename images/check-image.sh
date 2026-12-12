@@ -101,19 +101,29 @@ need=(safyre-release-identity-fedora safyre-desktop meniscus safyre-session safy
 for p in "${need[@]}"; do check "installed: $p" installed "$p"; done
 never=(blender firefox code vivaldi-stable initial-setup initial-setup-gui plasma-setup
   anaconda-live anaconda-webui anaconda-gui grub2-pc grub2-pc-modules glibc-all-langpacks
-  fedora-flathub-remote fedora-third-party fedora-workstation-repositories)
+  fedora-flathub-remote fedora-third-party fedora-workstation-repositories
+  element element-desktop obsidian musescore)
 for p in "${never[@]}"; do check "not installed: $p" not installed "$p"; done
 other_identity=$(grep -E '^(fedora|generic)-release-identity' "$tmp/pkgs" | paste -sd' ' || :)
 check "no other release identity${other_identity:+ ($other_identity)}" test -z "$other_identity"
 
-osrel=$(cat_ /usr/lib/os-release)
+osrel=$(cat_ /usr/lib/os-release) || osrel=""
 check "os-release NAME is Safyre OS" grep -qx 'NAME="Safyre OS"' <<<"$osrel"
 
 # Accounts: root locked, nobody else.
-root_pw=$(cat_ /etc/shadow | awk -F: '$1 == "root" { print $2 }')
-check "root is locked" matches "$root_pw" '^!'
-people=$(cat_ /etc/passwd | awk -F: '$3 >= 1000 && $3 < 60000 { print $1 }' | paste -sd' ')
-check "no people in /etc/passwd${people:+ ($people)}" test -z "$people"
+# A failed read is a FAIL line, not a silent abort (set -e).
+if shadow=$(cat_ /etc/shadow); then
+  root_pw=$(awk -F: '$1 == "root" { print $2 }' <<<"$shadow")
+  check "root is locked" matches "$root_pw" '^!'
+else
+  fail "read /etc/shadow from the live root"
+fi
+if passwd=$(cat_ /etc/passwd); then
+  people=$(awk -F: '$3 >= 1000 && $3 < 60000 { print $1 }' <<<"$passwd" | paste -sd' ')
+  check "no people in /etc/passwd${people:+ ($people)}" test -z "$people"
+else
+  fail "read /etc/passwd from the live root"
+fi
 
 # Repositories: exactly Fedora, its updates and the Safyre COPR are enabled.
 # dnf5 reads /etc/yum.repos.d, /etc/distro.repos.d and /usr/share/dnf5/repos.d

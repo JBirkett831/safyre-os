@@ -55,8 +55,30 @@ this checkout (`local-repo.sh`; safyre-settings from `SAFYRE_SETTINGS_GIT` @
 tag builds once COPR has everything. Neither build repo is in the image: the
 image's enabled repos are `fedora`, `updates` and the Safyre COPR.
 
-CI: `.github/workflows/iso-branch.yml` builds and checks both arches on pushes
-to branch `iso` (Ruling R8); Task 7 replaces it with `iso.yml`.
+CI: `.github/workflows/iso.yml` builds both arches, runs `check-image.sh`,
+then boots each ISO with `tests/vm/iso-check.sh` (x86_64: full path with KVM;
+aarch64: live boot with TCG) and uploads the ISOs and screenshots as
+artifacts. Triggers: manual (`workflow_dispatch`, input `local_packages`,
+default on) and tags `iso-*` (always `--copr-only`; a tag also makes a
+**draft** release with both ISOs + `SHA256SUMS` once both arch jobs pass).
+While the workflow is only on branch `iso`, pushes to `iso` touching
+`images/**`, `tests/vm/**` or the workflow build too (Ruling R8; Task 8 drops
+that trigger at merge).
+
+## Boot check (QEMU)
+
+`tests/vm/iso-check.sh --iso FILE --arch A [--full] [--accel kvm|tcg]` boots
+the ISO's own kernel + initrd with its own command line plus harness-only
+arguments (see `tests/vm/README.md`). `--full` installs to a blank disk via
+the autoinstall hook, boots the disk to the setup drop and checks it offline
+(`tests/vm/guest-checks.sh`).
+
+**Plymouth splash:** not checked automatically. iso-check saves `splash.png`
+when the serial log shows the switch from the initrd (best effort: the frame
+may be the drop, or already black on a fast KVM boot). To check it by eye,
+boot the ISO in QEMU with a display window (`-display gtk`, no `-kernel`, so
+the shipped GRUB entry with `quiet rhgb` runs unchanged) and watch: the Safyre
+drop must show between GRUB and the desktop, with no Fedora logo.
 
 ## check-image.sh
 
@@ -65,8 +87,8 @@ and no root: it reads the ISO with `xorriso`, the EFI boot image (from the El
 Torito catalogue) with `mtools`, and the live root `LiveOS/squashfs.img`
 (erofs) in place with `dump.erofs --offset` (package list from the image's
 own rpmdb). It checks: size < 2 GiB; volume label `Safyre-OS`; UEFI El Torito
-image only (no BIOS image, no `i386-pc`/isolinux); exactly the two menu
-entry `Try Safyre OS` and no `nomodeset` entry; no `fedora`/`anaconda` in any
+image only (no BIOS image, no `i386-pc`/isolinux); exactly one menu
+entry, `Try Safyre OS` and no `nomodeset` entry; no `fedora`/`anaconda` in any
 GRUB config on the ISO or in the EFI image; kernel/initrd paths; every Safyre
 app + `safyre-install` + livesys/Anaconda/rsync/kitty installed; no Blender,
 Firefox, VS Code, Vivaldi, initial-setup, plasma-setup, grub2-pc,

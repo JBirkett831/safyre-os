@@ -76,3 +76,38 @@ console (needs `--debug`) or a terminal in the session:
       `chpasswd` (`unconfined_service_t` -> `passwd_t`). The helper runs with
       `NoNewPrivileges=yes`, so the domain change is refused and `chpasswd`
       still runs, in `unconfined_service_t`. Do not widen the CIL for it.
+
+## Live ISO check (`iso-check.sh`)
+
+    tests/vm/iso-check.sh --iso Safyre-OS-<date>-aarch64.iso --arch aarch64 --full --accel kvm --out DIR
+
+Needs `qemu-system-<arch>`, `qemu-img`, `python3`, UEFI firmware (Fedora:
+`edk2-aarch64` / `edk2-ovmf`; Ubuntu: `qemu-efi-aarch64` / `ovmf`) and one of
+`xorriso`, `isoinfo` or `7z` to read the ISO. No root, no guestfish.
+
+- **Live boot.** The ISO's kernel and initrd boot directly (`-kernel`), with
+  the ISO's own `Try Safyre OS` command line (read from its `grub.cfg`) plus
+  harness-only arguments: `console=tty0 console=ttyAMA0|ttyS0
+  systemd.journald.forward_to_console=1 plymouth.ignore-serial-consoles
+  systemd.debug-shell=1`. Nothing is baked into the ISO. The serial console
+  is for logs only (a debug shell on it hangs `systemd-firstboot`); the debug
+  shell is a root shell on tty9 (Ctrl+Alt+F9 via `qmp.py key ctrl+alt+f9`).
+  Ready = the Install drop starts its helper (`pkexec` logs
+  `COMMAND=/usr/libexec/safyre-install-helper`) and the screen is drawn:
+  `live.png`.
+- **`--full`.** The live boot also gets `safyre.autoinstall=/dev/vda`: the
+  drop installs to the blank 32 GB disk with no click and reboots; QEMU runs
+  with `-no-reboot`, so it stops. The serial log must show Anaconda's
+  `Installation complete`. Then the disk boots alone (no ISO, no extra
+  arguments) and `setup.png` is saved once the screen is drawn. Last, the
+  live ISO boots again with `systemd.run="/usr/bin/bash /dev/vdb --disk
+  /dev/vda --console"`: `guest-checks.sh` reaches the guest as a tiny raw
+  disk (vdb), mounts the installed btrfs root and checks it offline (the
+  guestfish step of the plan, without libguestfs). Results:
+  `guest-checks.txt`.
+- **Outputs** in `--out DIR`: `live.png`, `splash.png` (best effort),
+  `install.png` (last frame while installing), `setup.png`,
+  `serial-{live,installed,check}.log`, `guest-checks.txt`.
+- Timeouts per boot: 20 min (kvm), 120 min (tcg). `--keep` keeps the disk.
+- `qmp.py SOCKET shot|key|type|click|powerdown|quit|status` drives a VM by
+  hand (screenshots, keys for the tty9 shell).
