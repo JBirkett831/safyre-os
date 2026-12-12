@@ -1,7 +1,9 @@
 # Builds the Safyre OS live ISOs (aarch64, x86_64), checks each image
 # (images/check-image.sh) and boots it in QEMU (tests/vm/iso-check.sh):
-#   x86_64  : full path with KVM: live desktop, unattended install, setup drop
-#             on the installed disk, offline guest checks.
+#   x86_64  : CD boot with KVM the way a PC boots it: OVMF with Secure Boot ->
+#             shim -> GRUB menu -> live desktop (no -kernel); then the full
+#             path: live desktop, unattended install, setup drop on the
+#             installed disk, offline guest checks.
 #   aarch64 : live boot to the desktop with TCG (GitHub's arm runners have no
 #             KVM); the full aarch64 path runs on the owner's Mac (spec 6.7).
 # A tag iso-* also makes a DRAFT release with both ISOs + SHA256SUMS, only when
@@ -49,6 +51,7 @@ jobs:
             runner: ubuntu-24.04
             qemu: qemu-system-x86 ovmf
             check: --full --accel kvm
+            cdboot: --cdboot --accel kvm
             timeout: 150
           - arch: aarch64
             runner: ubuntu-24.04-arm
@@ -111,6 +114,12 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           ls -l /dev/kvm
 
+      - name: CD boot check, Secure Boot (tests/vm/iso-check.sh ${{ matrix.cdboot }})
+        if: matrix.cdboot
+        run: |
+          tests/vm/iso-check.sh --iso out/Safyre-OS-*-${{ matrix.arch }}.iso \
+            --arch ${{ matrix.arch }} ${{ matrix.cdboot }} --out vm-cdboot
+
       - name: Boot check (tests/vm/iso-check.sh ${{ matrix.check }})
         run: |
           tests/vm/iso-check.sh --iso out/Safyre-OS-*-${{ matrix.arch }}.iso \
@@ -124,6 +133,7 @@ jobs:
             vm-check/*.png
             vm-check/*.log
             vm-check/*.txt
+            vm-cdboot/*.png
           retention-days: 14
           if-no-files-found: ignore
 

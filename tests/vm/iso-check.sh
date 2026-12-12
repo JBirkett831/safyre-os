@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # iso-check.sh: boots a Safyre OS live ISO in QEMU (UEFI) and checks it.
 #
-#   tests/vm/iso-check.sh --iso FILE --arch aarch64|x86_64 [--full]
+#   tests/vm/iso-check.sh --iso FILE --arch aarch64|x86_64 [--full | --cdboot]
 #                         [--accel kvm|tcg] [--out DIR] [--mem MB] [--keep]
 #
 # Live check (always): boots the ISO's own kernel and initrd with its own
@@ -19,6 +19,14 @@
 # tests/vm/guest-checks.sh (from a small extra disk) against the installed
 # disk, offline; its results go to guest-checks.txt. Any FAIL fails the run.
 #
+# --cdboot: instead, boots the ISO the way a PC does: the firmware starts the
+# ISO's own EFI loader from the CD (shim, then GRUB; no -kernel, nothing added
+# to the command line). On x86_64 the firmware is OVMF with Secure Boot on
+# (Microsoft keys enrolled), so shim, GRUB and the kernel must all be signed.
+# No serial log then: passes when GRUB's menu is seen (grub-menu.png), and
+# after it, once its timeout boots "Try Safyre OS", a lit desktop is drawn
+# (live.png). The screens are told apart by tests/vm/screen.py.
+#
 # Writes to DIR (default build/iso-check): live.png, splash.png, install.png,
 # setup.png, serial-{live,installed,check}.log, guest-checks.txt. The disk and
 # firmware vars go to DIR/work and are deleted at the end unless --keep.
@@ -30,13 +38,14 @@ set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo=$(cd "$here/../.." && pwd)
 
-iso="" arch="" full=0 accel=kvm out=$repo/build/iso-check mem=4096 keep=0
+iso="" arch="" full=0 cdboot=0 accel=kvm out=$repo/build/iso-check mem=4096 keep=0
 usage() { sed -n '2,/^# Timeouts per boot/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 while [ $# -gt 0 ]; do
   case $1 in
     --iso) iso=${2:?}; shift 2 ;;
     --arch) arch=${2:?}; shift 2 ;;
     --full) full=1; shift ;;
+    --cdboot) cdboot=1; shift ;;
     --accel) accel=${2:?}; shift 2 ;;
     --out) out=${2:?}; shift 2 ;;
     --mem) mem=${2:?}; shift 2 ;;
@@ -48,6 +57,7 @@ done
 [ -f "$iso" ] || { echo "iso-check.sh: --iso FILE is required (got '$iso')" >&2; exit 2; }
 case $arch in aarch64 | x86_64) ;; *) echo "iso-check.sh: --arch aarch64|x86_64" >&2; exit 2 ;; esac
 case $accel in kvm | tcg) ;; *) echo "iso-check.sh: --accel kvm|tcg" >&2; exit 2 ;; esac
+[ "$full$cdboot" != 11 ] || { echo "iso-check.sh: --full or --cdboot, not both" >&2; exit 2; }
 iso=$(realpath "$iso")
 
 say() { printf '%s  %s\n' "$(date +%H:%M:%S)" "$*"; }
@@ -74,10 +84,19 @@ else
   fw_pairs=(/usr/share/OVMF/OVMF_CODE_4M.fd:/usr/share/OVMF/OVMF_VARS_4M.fd
     /usr/share/edk2/ovmf/OVMF_CODE.fd:/usr/share/edk2/ovmf/OVMF_VARS.fd)
   console=ttyS0
+  q35=q35
+  if [ "$cdboot" = 1 ]; then
+    # Secure Boot: SMM firmware and vars with Microsoft's keys (Ubuntu: ovmf,
+    # Fedora: edk2-ovmf).
+    fw_pairs=(/usr/share/OVMF/OVMF_CODE_4M.secboot.fd:/usr/share/OVMF/OVMF_VARS_4M.ms.fd
+      /usr/share/edk2/ovmf/OVMF_CODE.secboot.fd:/usr/share/edk2/ovmf/OVMF_VARS.secboot.fd)
+    q35="q35,smm=on -global driver=cfi.pflash01,property=secure,value=on"
+  fi
+  # shellcheck disable=SC2206  # q35 may carry the Secure Boot options
   if [ "$accel" = kvm ]; then
-    machine=(-M q35 -accel kvm -cpu host -vga none)
+    machine=(-M $q35 -accel kvm -cpu host -vga none)
   else
-    machine=(-M q35 -accel tcg,thread=multi -cpu max -vga none)
+    machine=(-M $q35 -accel tcg,thread=multi -cpu max -vga none)
   fi
 fi
 fw_code="" fw_vars=""
@@ -92,7 +111,7 @@ limit=${ISO_CHECK_TIMEOUT:-$limit}
 mkdir -p "$out/work"
 out=$(realpath "$out")
 work=$out/work
-rm -f "$out"/{live,splash,install,setup}.png "$out"/serial-*.log "$out"/guest-checks.txt
+rm -f "$out"/{live,splash,install,setup,grub-menu}.png "$out"/serial-*.log "$out"/guest-checks.txt
 sock=$(mktemp -d "${TMPDIR:-/tmp}/iso-check.XXXXXX")/qmp.sock
 vm_pid=""
 cleanup() {
@@ -157,6 +176,8 @@ shot() { qmp shot "$1" >/dev/null 2>&1; }
 # drawn FILE: a screenshot with something on it (a black or empty screen
 # compresses to a few KB; the live desktop with the Install drop is ~85 KB).
 drawn() { [ -f "$1" ] && [ "$(stat -c %s "$1")" -gt 20000 ]; }
+# screen: what the VM shows now (menu, lit or dark; see screen.py).
+screen() { qmp dump "$work/now.ppm" >/dev/null 2>&1 && python3 -I "$here/screen.py" "$work/now.ppm"; }
 # vm_wait_exit SECONDS: waits for QEMU to stop on its own.
 vm_wait_exit() {
   local end=$((SECONDS + $1))
@@ -187,6 +208,40 @@ wait_drawn() {
 cp "$fw_vars" "$work/vars.fd"
 rm -f "$work/disk.qcow2"
 qemu-img create -q -f qcow2 "$work/disk.qcow2" 32G
+
+# ---- CD boot: firmware -> shim -> GRUB -> live desktop ------------------------------
+if [ "$cdboot" = 1 ]; then
+  say "CD boot: ${fw_code##*/} -> the ISO's EFI loader (shim, GRUB); no -kernel"
+  # The CD first in the boot order (the blank disk is there too, as on a PC).
+  vm_start cdboot -drive "if=none,id=cd,format=raw,readonly=on,file=$iso" -device scsi-cd,drive=cd,bootindex=0
+  end=$((SECONDS + limit))
+  menu=0
+  while :; do
+    alive || die "the VM stopped (see qemu-cdboot output in $work)"
+    if [ $SECONDS -ge $end ]; then
+      shot "$out/live.png"
+      [ "$menu" = 1 ] || die "no GRUB menu in ${limit}s (see live.png)"
+      die "GRUB's menu, then no live desktop in ${limit}s (see grub-menu.png, live.png)"
+    fi
+    now=$(screen || echo unknown)
+    if [ "$menu" = 0 ] && [ "$now" = menu ]; then
+      shot "$out/grub-menu.png"
+      say "PASS  GRUB menu (grub-menu.png)"
+      menu=1
+    elif [ "$menu" = 1 ] && [ "$now" = lit ]; then
+      sleep "$settle"
+      shot "$out/live.png"
+      { [ "$(screen)" = lit ] && drawn "$out/live.png"; } || die "the desktop did not stay drawn (see live.png)"
+      say "PASS  live desktop after GRUB (live.png)"
+      break
+    fi
+    # GRUB waits 5 s: look often until its menu was seen.
+    if [ "$menu" = 0 ]; then sleep 0.5; else sleep "$poll"; fi
+  done
+  vm_stop
+  say "PASS  CD boot check"
+  exit 0
+fi
 
 # ---- 1. live boot ----------------------------------------------------------------
 extra=""

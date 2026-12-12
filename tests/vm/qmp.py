@@ -4,6 +4,7 @@
 Usage: qmp.py SOCKET COMMAND [ARGS]
 
   shot OUT.png      screenshot of the VM's display (PNG)
+  dump OUT.ppm      the same as a raw PPM (for screen.py)
   key KEY...        press keys, e.g. ctrl+alt+f9 ret (QEMU qcode names)
   type TEXT         type text (US layout; letters, digits, common symbols)
   click X Y [W H]   left-click at X,Y on a W x H screen (default 1280 x 800)
@@ -93,6 +94,8 @@ def main(argv):
     q = Qmp(path)
     if op == "shot" and len(args) == 1:
         screenshot(q, args[0])
+    elif op == "dump" and len(args) == 1:
+        q.cmd("screendump", filename=os.path.abspath(args[0]))
     elif op == "key" and args:
         for combo in args:
             q.keys(combo)

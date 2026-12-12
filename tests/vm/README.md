@@ -106,9 +106,18 @@ Needs `qemu-system-<arch>`, `qemu-img`, `python3`, UEFI firmware (Fedora:
   disk (vdb), mounts the installed btrfs root and checks it offline (the
   guestfish step of the plan, without libguestfs). Results:
   `guest-checks.txt`.
+- **`--cdboot`** (instead of the above): the ISO boots as a PC boots it,
+  firmware -> the ISO's EFI loader (shim, then GRUB) from the CD, no
+  `-kernel`, nothing added to the command line. On x86_64 the firmware is
+  OVMF with Secure Boot on (`OVMF_CODE_4M.secboot.fd` +
+  `OVMF_VARS_4M.ms.fd`, Microsoft keys enrolled; Fedora:
+  `OVMF_CODE.secboot.fd` + `OVMF_VARS.secboot.fd`), so everything in the
+  chain must be signed. There is no serial log, so `screen.py` tells the
+  screens apart: GRUB's menu (`grub-menu.png`), then, once its timeout boots
+  `Try Safyre OS`, a lit desktop (`live.png`). CI runs it on x86_64.
 - **Outputs** in `--out DIR`: `live.png`, `splash.png` (best effort),
   `install.png` (last frame while installing), `setup.png`,
   `serial-{live,installed,check}.log`, `guest-checks.txt`.
 - Timeouts per boot: 20 min (kvm), 120 min (tcg). `--keep` keeps the disk.
-- `qmp.py SOCKET shot|key|type|click|powerdown|quit|status` drives a VM by
+- `qmp.py SOCKET shot|dump|key|type|click|powerdown|quit|status` drives a VM by
   hand (screenshots, keys for the tty9 shell).
