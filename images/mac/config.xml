@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Safyre OS for Apple Silicon Macs (Asahi installer image). SPIKE (Task 1, WIP).
+  Derived from Fedora Asahi Remix's kiwi description (GPL-3.0-or-later,
+  see COPYING and README.md for the exact upstream URL + commit):
+  repositories/core.xml, repositories/asahi.xml, components/boot.xml,
+  post_bootstrap.sh, pre_disk_sync.sh, root/etc/fstab.script are upstream
+  files unchanged; config.sh and components/safyre.xml are adapted.
+  Build: kiwi-ng type=oem profile=Safyre (see spike-build.sh).
+-->
+<image schemaversion="7.4" name="Safyre-OS-Mac" displayname="Safyre OS">
+	<description type="system">
+		<author>Safyre OS contributors</author>
+		<contact>https://github.com/JBirkett831/safyre-os</contact>
+		<specification>Safyre OS for Apple Silicon Macs (built on Fedora Asahi Remix)</specification>
+	</description>
+	<preferences>
+		<version>45.0.0</version>
+		<packagemanager>dnf5</packagemanager>
+		<locale>en_US</locale>
+		<keytable>us</keytable>
+		<timezone>UTC</timezone>
+		<rpm-check-signatures>true</rpm-check-signatures>
+		<release-version>45</release-version>
+	</preferences>
+	<include from="this://./repositories/core.xml"/>
+	<include from="this://./repositories/asahi.xml"/>
+	<include from="this://./repositories/safyre.xml"/>
+	<include from="this://./components/boot.xml"/>
+	<include from="this://./components/safyre.xml"/>
+	<packages type="bootstrap">
+		<package name="basesystem"/>
+		<package name="filesystem"/>
+	</packages>
+</image>

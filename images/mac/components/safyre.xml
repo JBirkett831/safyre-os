@@ -1,0 +1,99 @@
+<image>
+	<!-- The Safyre profile: Fedora Asahi Remix's BootCore + the Asahi platform
+	     packages from its Common profile, with Fedora's package set replaced
+	     by Safyre's (same app list as images/safyre-live.kiwi minus the
+	     live/installer bits). Disk layout as upstream's Workstation profile. -->
+	<profiles>
+		<profile name="Safyre" description="Safyre OS">
+			<requires profile="BootCore"/>
+		</profile>
+	</profiles>
+	<preferences profiles="Safyre">
+		<type image="oem" filesystem="btrfs" kernelcmdline="rhgb quiet" target_blocksize="4096" bootpartition="true" bootpartsize="1024" bootfilesystem="ext4" efipartsize="500" firmware="uefi" btrfs_root_is_subvolume="true" btrfs_set_default_volume="false" rootfs_label="fedora" fsmountoptions="x-systemd.growfs,compress=zstd:1">
+			<bootloader name="grub2" bls="true" console="console" timeout="5"/>
+			<systemdisk name="fedora">
+				<volume name="@root=root"/>
+				<volume name="home" parent="/"/>
+			</systemdisk>
+			<oemconfig>
+				<oem-resize>false</oem-resize>
+			</oemconfig>
+		</type>
+	</preferences>
+	<packages type="bootstrap" profiles="Safyre">
+		<!-- Asahi's release package with Safyre's identity (Asahi flavour; it
+		     Obsoletes fedora-asahi-remix-release-identity-basic). -->
+		<package name="fedora-asahi-remix-release"/>
+		<package name="safyre-release-identity"/>
+	</packages>
+	<packages type="image" patternType="plusRecommended" profiles="Safyre">
+		<namedCollection name="core"/>
+		<namedCollection name="hardware-support"/>
+		<namedCollection name="networkmanager-submodules"/>
+		<package name="NetworkManager-wifi"/>
+		<package name="chrony"/>
+		<package name="glibc-langpack-en"/>
+		<package name="btrfs-progs"/>
+		<package name="dosfstools"/>
+		<package name="e2fsprogs"/>
+		<package name="plymouth"/>
+		<package name="mesa-dri-drivers"/>
+		<package name="mesa-vulkan-drivers"/>
+		<!-- Asahi platform (upstream components/base.xml, Common profile) -->
+		<package name="alsa-ucm-asahi"/>
+		<package name="asahi-platform-metapackage"/>
+		<package name="asahi-repos"/>
+		<package name="fedora-asahi-remix-scripts"/>
+		<package name="tiny-dfr"/>
+		<!-- Safyre: desktop + every Safyre app (as images/safyre-live.kiwi) -->
+		<package name="safyre-desktop"/>
+		<package name="safyre-release-identity"/>
+		<package name="safyre-plymouth-theme"/>
+		<package name="safyre-branding"/>
+		<package name="safyre-theme"/>
+		<package name="safyre-session"/>
+		<package name="safyre-greeter"/>
+		<package name="meniscus"/>
+		<package name="safyre-settings"/>
+		<package name="safyre-files"/>
+		<package name="safnet"/>
+		<package name="safnet-search"/>
+		<package name="safyre-terminal"/>
+		<package name="safyre-battery"/>
+		<package name="safyre-image"/>
+		<package name="saf3d"/>
+		<package name="safyre-voice"/>
+		<package name="efibootmgr"/>
+		<!-- upstream ignores (components/base.xml) -->
+		<ignore name="dracut-config-rescue"/>
+		<ignore name="generic-release*"/>
+		<ignore name="generic-logos*"/>
+		<ignore name="amd-gpu-firmware"/>
+		<ignore name="amd-ucode-firmware"/>
+		<ignore name="intel-audio-firmware"/>
+		<ignore name="intel-gpu-firmware"/>
+		<ignore name="iwlwifi-mvm-firmware"/>
+		<ignore name="nvidia-gpu-firmware"/>
+		<ignore name="qcom-firmware"/>
+		<!-- Never on Safyre (as the ISO) -->
+		<ignore name="kernel-*debug*"/>
+		<ignore name="glibc-all-langpacks"/>
+		<ignore name="fedora-flathub-remote"/>
+		<ignore name="fedora-third-party"/>
+		<ignore name="fedora-workstation-repositories"/>
+		<ignore name="firefox"/>
+		<ignore name="blender"/>
+		<ignore name="initial-setup"/>
+		<ignore name="initial-setup-gui"/>
+		<ignore name="plasma-setup"/>
+		<ignore name="calamares-firstboot-config"/>
+		<ignore name="qemu-user-static"/>
+		<ignore name="device-mapper-multipath"/>
+		<ignore name="fcoe-utils"/>
+		<ignore name="gfs2-utils"/>
+	</packages>
+	<users>
+		<!-- The password does not matter: config.sh deletes and locks it. -->
+		<user name="root" groups="root" password="linux" home="/root" pwdformat="plain"/>
+	</users>
+</image>

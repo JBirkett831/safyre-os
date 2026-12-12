@@ -1,0 +1,9 @@
+<image>
+	<!-- Safyre's own packages (COPR safyre/safyre). The image's repo file for
+	     it comes from root/etc/yum.repos.d. -->
+	<repository type="rpm-md" alias="safyre-copr" sourcetype="baseurl" priority="1">
+		<source path="https://download.copr.fedorainfracloud.org/results/safyre/safyre/fedora-$releasever-$basearch/">
+			<signing key="https://download.copr.fedorainfracloud.org/results/safyre/safyre/pubkey.gpg"/>
+		</source>
+	</repository>
+</image>
