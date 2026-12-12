@@ -7,14 +7,13 @@
 # Steps, in order. If any step fails, the script stops right there, and the
 # log (/var/log/safyre-install.log) says which step it was.
 #   1. Check: not run as root, a supported machine, a supported Fedora release.
-#   2. Add package sources: Safyre's COPR, Flathub, VS Code, Vivaldi.
-#   3. Install Safyre and the default apps.
-#   4. Install the Flatpak apps.
-#   5. Make "Safyre" the session picked on the login screen.
-#   6. Switch the login screen to Safyre's (the old one is remembered).
-#   7. Switch the boot splash to Safyre's (the old one is remembered).
-#   8. On the Mac: show what removing Plasma takes, ask y/N, then remove it.
-#   9. On the Mac without Plasma: name the system Safyre OS (Safyre's identity
+#   2. Add package sources: Safyre's COPR.
+#   3. Install Safyre (only Safyre's own apps).
+#   4. Make "Safyre" the session picked on the login screen.
+#   5. Switch the login screen to Safyre's (the old one is remembered).
+#   6. Switch the boot splash to Safyre's (the old one is remembered).
+#   7. On the Mac: show what removing Plasma takes, ask y/N, then remove it.
+#   8. On the Mac without Plasma: name the system Safyre OS (Safyre's identity
 #      replaces Asahi's plain one).
 #
 # Safe to run again: it skips nothing, but never forgets the original login
@@ -37,7 +36,6 @@ safyre_log "Safyre install starting (platform: $platform)"
 
 safyre_enable_repos
 safyre_install_packages
-safyre_install_flatpaks
 safyre_preselect_session
 safyre_switch_dm
 safyre_set_plymouth

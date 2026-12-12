@@ -53,18 +53,25 @@ it. When it finishes it prints what it changed. Then reboot.
 
 Running it a second time is safe.
 
-**Already installed before December 2026?** Newer Safyre no longer pulls in
-Blender and Firefox (and kitty) itself, so `dnf autoremove` could remove them.
-Run `./scripts/install.sh` again, or once:
-`sudo dnf mark user kitty blender firefox`.
+**Installed before 12 December 2026?** Older installs also added VS Code, Vivaldi,
+kitty, Blender, Firefox and the Flatpak apps Element, Obsidian and MuseScore.
+Installing now adds only Safyre's own apps, and never removes what is already
+there. To remove the old extras if you want to:
+
+```sh
+sudo dnf remove code && sudo rm /etc/yum.repos.d/vscode.repo
+sudo dnf remove vivaldi-stable && sudo rm /etc/yum.repos.d/vivaldi.repo
+sudo dnf remove blender firefox
+sudo flatpak uninstall im.riot.Riot md.obsidian.Obsidian org.musescore.MuseScore
+```
+
+(kitty stays: Safyre Terminal is built on it.)
 
 ## What install changes
 
-1. **Adds package sources:** Safyre's own repo on COPR (`safyre/safyre`), Flathub,
-   Microsoft's VS Code repo and Vivaldi's repo.
-2. **Installs Safyre's packages** (`safyre-desktop` pulls in all of them) and the
-   default apps: Firefox, kitty, Blender, VS Code, Vivaldi, and the Flatpak apps
-   Element, Obsidian and MuseScore.
+1. **Adds one package source:** Safyre's own repo on COPR (`safyre/safyre`).
+2. **Installs Safyre's packages** (`safyre-desktop` pulls in all of them). Only
+   Safyre's own apps: no VS Code, Vivaldi, Blender, Firefox or Flatpaks.
 3. **Switches the login screen** to Safyre's (greetd with a themed ReGreet, which
    Safyre builds itself because Fedora doesn't package it), with Safyre preselected.
    The old login screen (Plasma Login Manager on the Mac) is remembered in
@@ -122,8 +129,8 @@ with **Ctrl+Alt+F3** (on a Mac keyboard: Control+Option+fn+F3).
 If install.sh removed Plasma on the Mac, it first puts Plasma and the KDE
 identity back. It turns the old login screen and boot splash back on, removes
 Safyre's packages (including the ReGreet login screen) and the Safyre repo, then
-lists the apps it kept (VS Code, Vivaldi, the Flatpaks, kitty, Blender, niri,
-greetd) with the command to remove each one. It never
+lists what it kept (kitty, niri, greetd) with the command to remove each one.
+Apps that older installs added (see above) are left alone. It never
 touches your files. Reboot afterwards.
 
 ## Apps that can't run on Linux arm64

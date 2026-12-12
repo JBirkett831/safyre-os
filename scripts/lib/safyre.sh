@@ -10,7 +10,7 @@
 #   SAFYRE_LOG         the install log                 (/var/log/safyre-install.log)
 #   SAFYRE_SUDO        how to become root              (sudo; tests set it empty)
 #   SAFYRE_COPR        Safyre's package repo on COPR   (safyre/safyre)
-#   SAFYRE_DATA_DIR    folder with supported-releases and flatpaks.list
+#   SAFYRE_DATA_DIR    folder with supported-releases and the Plasma lists
 #   SAFYRE_REPO_DIR    where dnf repo files go         (/etc/yum.repos.d)
 #   SAFYRE_REGREET_STATE  the login screen's memory    (/var/lib/regreet/state.toml)
 #   SAFYRE_GREETER_STATE  meniscus login screen memory (/var/lib/safyre-greeter/state.toml)
@@ -32,7 +32,6 @@ SAFYRE_SUDO=${SAFYRE_SUDO-sudo}
 : "${SAFYRE_PROTECTED_CONF:=/etc/dnf/protected.d/safyre.conf}"
 
 SAFYRE_DM_LINK=/etc/systemd/system/display-manager.service
-SAFYRE_FLATHUB_URL=https://dl.flathub.org/repo/flathub.flatpakrepo
 SAFYRE_IDENTITY_KDE=fedora-asahi-remix-release-identity-kde-desktop
 SAFYRE_IDENTITY_BASIC=fedora-asahi-remix-release-identity-basic
 # Safyre's own identity (the name "Safyre OS"), built for each Asahi release.
@@ -141,54 +140,21 @@ safyre_require_supported_release() {
 
 # ---- Install steps ----------------------------------------------------------
 
-# Adds the package sources Safyre installs from: Safyre's COPR, Flathub,
-# Microsoft's VS Code repo and Vivaldi's repo. Safe to run again.
+# Adds the one package source Safyre installs from: Safyre's COPR. Safe to run
+# again.
 safyre_enable_repos() {
   safyre_step enable_repos
   safyre_root dnf copr enable -y "$SAFYRE_COPR"
-  safyre_root flatpak remote-add --if-not-exists flathub "$SAFYRE_FLATHUB_URL"
-
-  safyre_root rpm --import https://packages.microsoft.com/keys/microsoft.asc
-  safyre_write_root "$SAFYRE_REPO_DIR/vscode.repo" '[code]
-name=Visual Studio Code
-baseurl=https://packages.microsoft.com/yumrepos/vscode
-enabled=1
-autorefresh=1
-type=rpm-md
-gpgcheck=1
-gpgkey=https://packages.microsoft.com/keys/microsoft.asc'
-
-  safyre_root rpm --import https://repo.vivaldi.com/archive/linux_signing_key.pub
-  # shellcheck disable=SC2016  # $basearch is for dnf, not the shell
-  safyre_write_root "$SAFYRE_REPO_DIR/vivaldi.repo" '[vivaldi]
-name=vivaldi
-baseurl=https://repo.vivaldi.com/archive/rpm/$basearch
-enabled=1
-gpgcheck=1
-gpgkey=https://repo.vivaldi.com/archive/linux_signing_key.pub'
-  safyre_log "repos ready: copr $SAFYRE_COPR, flathub, vscode, vivaldi"
+  safyre_log "repos ready: copr $SAFYRE_COPR"
 }
 
-# Installs Safyre (safyre-desktop pulls in all of Safyre's own packages) plus
-# VS Code, Vivaldi, kitty, Blender and Firefox, which the ISOs leave out.
+# Installs Safyre (safyre-desktop pulls in all of Safyre's own packages) and
+# nothing else, same as the ISOs. kitty comes in as Safyre Terminal's and the
+# session's dependency.
 safyre_install_packages() {
   safyre_step install_packages
-  safyre_root dnf install -y safyre-desktop code vivaldi-stable kitty blender firefox
-  # They may have come in as safyre-desktop's dependencies, which it no longer
-  # has: marked as the user's, `dnf autoremove` keeps them.
-  safyre_root dnf mark user -y kitty blender firefox
+  safyre_root dnf install -y safyre-desktop
   safyre_log "packages installed"
-}
-
-# Installs the Flatpak apps listed in flatpaks.list, one per line.
-safyre_install_flatpaks() {
-  local app
-  safyre_step install_flatpaks
-  while read -r app; do
-    case "$app" in '' | '#'*) continue ;; esac
-    safyre_root flatpak install -y --noninteractive flathub "$app"
-  done <"$SAFYRE_DATA_DIR/flatpaks.list"
-  safyre_log "flatpaks installed"
 }
 
 # Makes "Safyre" the session picked on the login screen. ReGreet has no
@@ -275,9 +241,8 @@ safyre_install_summary() {
   cat <<EOF
 
 Safyre is installed. What changed:
-  - Added package sources: Safyre ($SAFYRE_COPR), Flathub, VS Code, Vivaldi.
-  - Installed Safyre's packages, Firefox, kitty, Blender, VS Code, Vivaldi,
-    and these Flatpak apps: $(grep -v '^#' "$SAFYRE_DATA_DIR/flatpaks.list" | paste -sd' ').
+  - Added package sources: Safyre ($SAFYRE_COPR).
+  - Installed Safyre's packages (only Safyre's own apps).
   - The login screen is now Safyre's (greetd). The old one was
     $(cat "$SAFYRE_STATE_DIR/previous-dm" 2>/dev/null || echo unknown) and is kept for uninstall.sh.
   - The boot splash is now Safyre's drop. The old one was
@@ -301,8 +266,8 @@ EOF
 # regreet comes from Safyre's COPR too, so it goes with it.
 SAFYRE_PACKAGES=(safyre-desktop safyre-greeter safyre-session safyre-theme
   safyre-plymouth-theme safyre-branding regreet)
-# Apps install.sh brought in that uninstall keeps (see safyre_print_kept_apps).
-SAFYRE_KEPT_RPMS=(kitty blender niri greetd)
+# Packages install.sh brought in that uninstall keeps (see safyre_print_kept_apps).
+SAFYRE_KEPT_RPMS=(kitty niri greetd)
 
 # Turns greetd off and turns the recorded login screen back on.
 safyre_restore_dm() {
@@ -358,28 +323,20 @@ safyre_remove_packages() {
   safyre_log "removed: ${SAFYRE_PACKAGES[*]} and the $SAFYRE_COPR repo"
 }
 
-# Lists the apps install.sh added that are still installed, with the command
-# that removes each one.
+# Lists the packages install.sh brought in that are still installed, with the
+# command that removes each one.
 safyre_print_kept_apps() {
-  local app
   SAFYRE_STEP=
   cat <<'EOF2'
 
-These apps were installed with Safyre and are still here. Remove any you
+These were installed with Safyre and are still here. Remove any you
 don't want with the command next to it:
-  VS Code (code)              sudo dnf remove code && sudo rm /etc/yum.repos.d/vscode.repo
-  Vivaldi (vivaldi-stable)    sudo dnf remove vivaldi-stable && sudo rm /etc/yum.repos.d/vivaldi.repo
   kitty (terminal)            sudo dnf remove kitty
-  Blender (blender)           sudo dnf remove blender
   niri (Safyre's compositor)  sudo dnf remove niri
   greetd (login daemon)       sudo dnf remove greetd cage
+
+Your own files and settings were not touched.
 EOF2
-  while read -r app; do
-    case "$app" in '' | '#'*) continue ;; esac
-    printf '  %-27s %s\n' "$app (Flatpak)" "sudo flatpak uninstall $app"
-  done <"$SAFYRE_DATA_DIR/flatpaks.list"
-  echo
-  echo "Your own files and settings were not touched."
 }
 
 # Deletes Safyre's state folder (the records of the old login screen and boot

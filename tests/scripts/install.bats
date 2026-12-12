@@ -26,7 +26,6 @@ setup() {
   export SAFYRE_REGREET_STATE="$BATS_TEST_TMPDIR/regreet/state.toml"
   mkdir -p "$SAFYRE_REPO_DIR" "$SAFYRE_DATA_DIR" "${SAFYRE_REGREET_STATE%/*}"
   echo 45 >"$SAFYRE_DATA_DIR/supported-releases"
-  printf '%s\n' im.riot.Riot md.obsidian.Obsidian >"$SAFYRE_DATA_DIR/flatpaks.list"
   printf '%s\n' "$ASAHI_OS_RELEASE" >"$SAFYRE_OS_RELEASE"
 
   set_user 1000 safyre
@@ -55,10 +54,7 @@ set_machine() { # <uname -m> <uname -r>
   echo "$output"
   [ "$status" -eq 0 ]
   assert_called 'dnf copr enable -y safyre/safyre'
-  assert_called 'flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo'
-  assert_called 'dnf install -y safyre-desktop code'
-  assert_called 'flatpak install -y --noninteractive flathub im.riot.Riot'
-  assert_called 'flatpak install -y --noninteractive flathub md.obsidian.Obsidian'
+  assert_called 'dnf install -y safyre-desktop'
   assert_called 'systemctl disable plasmalogin.service'
   assert_called 'systemctl enable greetd.service'
   assert_called 'plymouth-set-default-theme -R safyre'
@@ -67,39 +63,44 @@ set_machine() { # <uname -m> <uname -r>
   [[ "$output" == *"Reboot to start Safyre"* ]]
 }
 
-@test "install step installs kitty, blender and firefox explicitly" {
+@test "install step installs only safyre-desktop" {
   run "$INSTALL"
   echo "$output"
   [ "$status" -eq 0 ]
-  assert_called 'dnf install -y safyre-desktop code vivaldi-stable kitty blender firefox'
-  # safyre-desktop no longer requires them: kept by `dnf autoremove` only if
-  # marked as the user's (they may have come in earlier as its dependencies).
-  assert_called 'dnf mark user -y kitty blender firefox'
-  assert_call_order 'dnf install -y safyre-desktop' 'dnf mark user -y kitty blender firefox'
+  assert_called 'dnf install -y safyre-desktop'
+  # exactly that command: nothing else on the line, and no `dnf mark` at all
+  grep -qx 'dnf install -y safyre-desktop' "$STUB_LOG"
+  refute_called 'dnf mark'
 }
 
-@test "writes the VS Code and Vivaldi repos and imports their keys" {
+@test "adds only Safyre's COPR: no VS Code or Vivaldi repos, no keys, no Flathub, no Flatpaks" {
   run "$INSTALL"
   [ "$status" -eq 0 ]
-  grep -qx 'baseurl=https://packages.microsoft.com/yumrepos/vscode' "$SAFYRE_REPO_DIR/vscode.repo"
-  grep -qx 'baseurl=https://repo.vivaldi.com/archive/rpm/$basearch' "$SAFYRE_REPO_DIR/vivaldi.repo"
-  assert_called 'rpm --import https://packages.microsoft.com/keys/microsoft.asc'
-  assert_called 'rpm --import https://repo.vivaldi.com/archive/linux_signing_key.pub'
-  assert_called 'dnf install -y safyre-desktop code vivaldi-stable'
+  assert_called 'dnf copr enable -y safyre/safyre'
+  [ -z "$(ls -A "$SAFYRE_REPO_DIR")" ]
+  refute_called 'rpm --import'
+  refute_called 'flatpak'
+  ! grep -qiE 'vivaldi|vscode|microsoft|flathub' "$STUB_LOG"
+}
+
+@test "summary claims only what install did" {
+  run "$INSTALL"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Added package sources: Safyre (safyre/safyre)."* ]]
+  ! grep -qiE 'vivaldi|vs code|blender|firefox|flatpak|flathub' <<<"$output"
 }
 
 @test "steps run in order: packages before login screen before boot splash" {
   run "$INSTALL"
   assert_call_order 'dnf copr enable' 'dnf install'
-  assert_call_order 'dnf install' 'flatpak install'
-  assert_call_order 'flatpak install' 'systemctl enable greetd.service'
+  assert_call_order 'dnf install' 'systemctl enable greetd.service'
   assert_call_order 'systemctl disable plasmalogin.service' 'systemctl enable greetd.service'
   assert_call_order 'systemctl enable greetd.service' 'plymouth-set-default-theme -R safyre'
 }
 
 @test "log records each step" {
   run "$INSTALL"
-  for s in enable_repos install_packages install_flatpaks switch_dm set_plymouth; do
+  for s in enable_repos install_packages switch_dm set_plymouth; do
     grep -q "step: $s" "$SAFYRE_LOG"
   done
   ! grep -q FAILED "$SAFYRE_LOG"
@@ -137,7 +138,6 @@ set_machine() { # <uname -m> <uname -r>
   [ "$status" -ne 0 ]
   refute_called 'systemctl enable greetd.service'
   refute_called 'plymouth-set-default-theme'
-  refute_called 'flatpak install'
   grep -q 'FAILED at step install_packages' "$SAFYRE_LOG"
   [[ "$output" == *"$SAFYRE_LOG"* ]]
   [ ! -e "$SAFYRE_STATE_DIR/previous-dm" ]
@@ -200,8 +200,7 @@ set_machine() { # <uname -m> <uname -r>
   echo "$output"
   [ "$status" -eq 0 ]
   assert_called 'dnf copr enable -y safyre/safyre'
-  assert_called 'dnf install -y safyre-desktop code'
-  assert_called 'flatpak install -y --noninteractive flathub im.riot.Riot'
+  assert_called 'dnf install -y safyre-desktop'
   assert_called 'systemctl disable sddm.service'
   assert_called 'systemctl enable greetd.service'
   assert_called 'plymouth-set-default-theme -R safyre'

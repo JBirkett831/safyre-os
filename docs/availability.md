@@ -92,7 +92,7 @@ container (aarch64), except (f), which was read on the owner's Mac.
   has `vivaldi-stable` for aarch64 and x86_64. Installed by `install.sh` from that repo.
 - **Ghostty:** no Fedora package and no official RPM repo. Dropped for phase 1.
 - **Flathub (aarch64):** Element (`im.riot.Riot`), Obsidian (`md.obsidian.Obsidian`) and
-  MuseScore (`org.musescore.MuseScore`) all exist. All three go in `scripts/flatpaks.list`.
+  MuseScore (`org.musescore.MuseScore`) all exist. Older installs added them; install.sh no longer does.
 
 ### Greeter decision
 

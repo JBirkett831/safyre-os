@@ -26,7 +26,6 @@ setup() {
   mkdir -p "$SAFYRE_STATE_DIR" "$SAFYRE_REPO_DIR" "$SAFYRE_DATA_DIR" "$HOME/.config"
   echo marker >"$HOME/.config/marker"
   echo 45 >"$SAFYRE_DATA_DIR/supported-releases"
-  printf '%s\n' im.riot.Riot md.obsidian.Obsidian >"$SAFYRE_DATA_DIR/flatpaks.list"
   printf 'ID=fedora-asahi-remix\nID_LIKE=fedora\nVERSION_ID=45\n' >"$SAFYRE_OS_RELEASE"
 
   echo plasmalogin.service >"$SAFYRE_STATE_DIR/previous-dm"
@@ -35,7 +34,6 @@ setup() {
   stub_script id 'case "$1" in -u) echo 1000 ;; -un) echo safyre ;; esac'
   stub_script uname 'case "$1" in -m) echo aarch64 ;; -r) echo 7.2.12-402.asahi.fc45.aarch64+16k ;; esac'
   stub dnf 0
-  stub flatpak 0
   stub systemctl 0
   # everything is installed except Safyre's identity (those tests say so)
   stub_script rpm 'case "$*" in "-q --quiet safyre-release-identity") exit 1 ;; esac; exit 0'
@@ -120,14 +118,16 @@ setup() {
   refute_called 'dnf remove -y code'
   refute_called 'flatpak uninstall'
   ! grep -E '^dnf remove' "$STUB_LOG" | grep -wE 'code|vivaldi-stable|kitty|blender|niri|greetd'
-  for app in code vivaldi-stable im.riot.Riot md.obsidian.Obsidian kitty blender niri greetd; do
+  for app in kitty niri greetd; do
     [[ "$output" == *"$app"* ]] || { echo "not listed: $app"; false; }
   done
+  # install.sh no longer adds these, so the list does not offer them
+  ! grep -qiE 'vivaldi|VS Code|blender|Flatpak' <<<"$output"
 }
 
 @test "marks kept apps as user-installed so dnf does not auto-remove them" {
   run "$UNINSTALL"
-  assert_called 'dnf mark user -y kitty blender niri greetd'
+  assert_called 'dnf mark user -y kitty niri greetd'
   assert_call_order 'dnf mark user -y' "$REMOVE"
 }
 
