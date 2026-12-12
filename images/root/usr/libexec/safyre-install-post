@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# safyre-install-post: the kickstart's %post body. Runs inside the installed
+# target (chroot, no network) and turns the copy of the live image into a
+# normal Safyre OS system: no installer, no live-only files, greetd and the
+# first-start setup on. Fails (so the install fails) if a person account exists.
+#
+# SAFYRE_POST_ROOT (default /) is the root the files are looked for in; tests
+# point it at a fake root. dnf and systemctl always act on the real system.
+set -euo pipefail
+
+root=${SAFYRE_POST_ROOT:-/}
+root=${root%/}
+
+echo "safyre-install-post: cleaning the installed system"
+
+# Installer and live-only packages. Offline: no repos are read. Anaconda goes
+# first, then Flatpak (Anaconda needs it; Safyre OS ships none).
+dnf_remove() {
+  dnf -y '--disablerepo=*' --setopt=clean_requirements_on_remove=True remove "$@" ||
+    echo "safyre-install-post: could not remove: $*" >&2
+}
+dnf_remove safyre-install 'anaconda*' livesys-scripts
+dnf_remove flatpak
+
+# Live-only and installer leftovers. The SafNet defaults (etc/xdg/mimeapps.list)
+# and the hidden kitty (usr/local/share/applications/kitty.desktop) stay.
+rm -rf -- \
+  "$root/etc/polkit-1/rules.d/49-safyre-live-install.rules" \
+  "$root/etc/xdg/autostart/safyre-install.desktop" \
+  "$root/etc/sysconfig/livesys" \
+  "$root/usr/libexec/livesys/sessions.d/livesys-safyre" \
+  "$root/etc/systemd/system/greetd.service.d/safyre-live.conf" \
+  "$root/root/anaconda-ks.cfg" \
+  "$root/var/log/anaconda" \
+  "$root/var/lib/flatpak" \
+  "$root/etc/flatpak/remotes.d"
+
+systemctl enable greetd.service safyre-setup.socket
+systemctl set-default graphical.target
+
+# The installed system has no person: the first-start setup makes one.
+people=$(awk -F: '$3 >= 1000 && $3 < 60000 { print $1 }' "$root/etc/passwd")
+if [ -n "$people" ]; then
+  echo "safyre-install-post: person account(s) found, refusing: $people" >&2
+  exit 1
+fi
+
+rm -f -- "$root/usr/libexec/safyre-install-post"

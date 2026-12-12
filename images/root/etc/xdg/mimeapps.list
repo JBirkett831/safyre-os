@@ -1,0 +1,4 @@
+[Default Applications]
+x-scheme-handler/http=safnet.desktop
+x-scheme-handler/https=safnet.desktop
+text/html=safnet.desktop

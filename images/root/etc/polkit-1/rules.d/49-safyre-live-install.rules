@@ -1,0 +1,10 @@
+// Live session only: the Install drop may start the install helper without a
+// password. Nothing else, for nobody else. This file is removed from the
+// installed system by safyre-install-post.
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.safyre.install" &&
+        subject.user == "liveuser" &&
+        action.lookup("command_line") == "/usr/libexec/safyre-install-helper") {
+        return polkit.Result.YES;
+    }
+});

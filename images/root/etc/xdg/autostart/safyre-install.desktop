@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Install Safyre OS
+Exec=safyre-install
+Icon=system-software-install
+X-GNOME-Autostart-Delay=2
