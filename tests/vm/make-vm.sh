@@ -176,27 +176,36 @@ write_files:
       baseurl=$copr_url
       enabled=1
       gpgcheck=0
-runcmd:
-  - [ mkdir, -p, /mnt/seed ]
-  - [ mount, -o, ro, /dev/disk/by-label/cidata, /mnt/seed ]
-  - [ sh, -c, "dnf install -y /mnt/seed/rpms/*.rpm safyre-desktop greetd 2>&1 | tee /var/log/safyre-vm-install.log" ]
-  - [ systemctl, set-default, graphical.target ]
-  - [ systemctl, enable, greetd.service ]
+  - path: /usr/local/sbin/safyre-vm-install
+    permissions: '0755'
+    content: |
+      #!/bin/bash
+      # Runs once. If the install fails, the cloud user stays so you can get in.
+      set -eo pipefail
+      fail() { echo "SAFYRE VM: install FAILED (see /var/log/safyre-vm-install.log); cloud user kept" | tee /dev/console; exit 1; }
+      mkdir -p /mnt/seed
+      mount -o ro /dev/disk/by-label/cidata /mnt/seed || fail
+      dnf install -y /mnt/seed/rpms/*.rpm safyre-desktop greetd 2>&1 | tee /var/log/safyre-vm-install.log || fail
+      systemctl set-default graphical.target || fail
+      systemctl enable greetd.service || fail
 UD
   if [ "$debug" = 1 ]; then
-    echo '  - [ sh, -c, "echo root:safyre | chpasswd; passwd -u root" ]'
+    echo '      echo root:safyre | chpasswd; passwd -u root'
   fi
   cat <<UD
-  - [ touch, /etc/cloud/cloud-init.disabled ]
-  - [ umount, /mnt/seed ]
-  - [ sh, -c, "pkill -u fedora || true; userdel -r fedora" ]
-  - [ systemctl, reboot ]
+      touch /etc/cloud/cloud-init.disabled
+      umount /mnt/seed
+      pkill -u fedora || true
+      userdel -r fedora
+      systemctl $([ "$nonet" = 1 ] && echo poweroff || echo reboot)
+runcmd:
+  - [ /usr/local/sbin/safyre-vm-install ]
 UD
 }
 
 if [ "$dry" = 1 ]; then
   say "  would write user-data (installs rpms, set-default graphical.target, enable greetd,"
-  say "  userdel -r fedora, reboot; debug root password: $([ "$debug" = 1 ] && echo yes || echo no)) and meta-data"
+  say "  userdel -r fedora, then $([ "$nonet" = 1 ] && echo poweroff || echo reboot); debug root password: $([ "$debug" = 1 ] && echo yes || echo no)) and meta-data"
   say "  would run: $iso_tool -output $dir/seed.iso -volid cidata -joliet -rock <user-data meta-data rpms/>"
 else
   stage=$(mktemp -d)
@@ -210,20 +219,34 @@ fi
 
 # ---- 5. Boot ---------------------------------------------------------------
 say "==> Boot"
-net=(-nic user)
-[ "$nonet" = 1 ] && net=(-nic none)
-cmd=(qemu-system-aarch64 -accel kvm -M virt -cpu host -smp 4 -m 4096
-  -drive "if=pflash,format=raw,readonly=on,file=${code:-<firmware code>}"
-  -drive "if=pflash,format=raw,file=$dir/vars.raw"
-  -drive "if=virtio,format=qcow2,file=$dir/disk.qcow2"
-  -drive "if=virtio,format=raw,readonly=on,file=$dir/seed.iso"
-  "${net[@]}"
-  -device virtio-gpu-pci -display gtk
-  -device qemu-xhci -device usb-kbd -device usb-tablet
-  -serial mon:stdio)
+# boot NET...: runs qemu with the given network arguments.
+boot_cmd() {
+  cmd=(qemu-system-aarch64 -accel kvm -M "virt,gic-version=host" -cpu host -smp 4 -m 4096
+    -drive "if=pflash,format=raw,readonly=on,file=${code:-<firmware code>}"
+    -drive "if=pflash,format=raw,file=$dir/vars.raw"
+    -drive "if=virtio,format=qcow2,file=$dir/disk.qcow2"
+    -drive "if=virtio,format=raw,readonly=on,file=$dir/seed.iso"
+    "$@"
+    -device virtio-gpu-pci -display gtk
+    -device qemu-xhci -device usb-kbd -device usb-tablet
+    -serial mon:stdio)
+}
+# The install boot always has a network (dnf needs it). With --no-net the guest
+# powers off when the install is done and the test boot starts without one.
+boot_cmd -nic user
 if [ "$dry" = 1 ]; then
-  printf '  would run:'; printf ' %q' "${cmd[@]}"; printf '\n'
+  printf '  would run (install boot):'; printf ' %q' "${cmd[@]}"; printf '\n'
+  if [ "$nonet" = 1 ]; then
+    boot_cmd -nic none
+    printf '  then, after the guest powers off (test boot, no network):'; printf ' %q' "${cmd[@]}"; printf '\n'
+  fi
   say "Dry run: nothing was downloaded or created."
+elif [ "$nonet" = 1 ]; then
+  say "Install boot (with network): the guest powers off by itself when done."
+  "${cmd[@]}"
+  say "Test boot (no network)."
+  boot_cmd -nic none
+  exec "${cmd[@]}"
 else
   say "First boot installs the RPMs (a few minutes), then reboots by itself."
   exec "${cmd[@]}"

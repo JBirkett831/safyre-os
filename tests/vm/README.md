@@ -24,6 +24,9 @@ check for setup, and later for the ISO work.
     tests/vm/make-vm.sh            # with network: name drop first
     tests/vm/make-vm.sh --no-net   # no network: Wi-Fi list first
 
+With `--no-net` it is two boots: the install boot has a network (dnf needs it),
+the guest powers off when done, then the script starts it again with no network.
+
 On first boot cloud-init installs the RPMs, sets `graphical.target`, enables
 greetd, deletes the `fedora` cloud user and reboots (a few minutes; progress is
 on the serial console, this terminal). Then the setup screen appears. For a
@@ -36,6 +39,13 @@ changes nothing), `--debug`. Set `FEDORA=46` to test another release.
 `--debug` sets root's password to `safyre` so you can log in on the serial
 console. It is off by default (root stays locked); never use it for the final
 "zero people" check.
+
+Asahi note: the stock Fedora Cloud guest kernel uses 4K pages. That works on Apple
+cores under other hypervisors but is unverified under Asahi KVM; if the guest
+doesn't boot, that is the first suspect. The script uses `-M virt,gic-version=host`.
+
+If the install fails, the cloud user `fedora` is kept and the serial console says so
+(log: `/var/log/safyre-vm-install.log`).
 
 Graphics: meniscus falls back to llvmpipe when the guest has no GL. To try GL,
 change the display in the script to `-device virtio-gpu-gl-pci -display gtk,gl=on`.
