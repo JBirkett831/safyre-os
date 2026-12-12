@@ -96,7 +96,7 @@ What the person sees, top to bottom, inside one drop:
 - **Install** is a single confirm; the warning line is always visible above it (no extra "are you sure?" dialog, matching setup's no-nag rule; the visible warning + pick is the confirmation).
 - While installing: the drop fills like a rising ripple with a percentage; the desktop stays usable.
 - On success: "Safyre is installed." and **Restart**. On failure: "Install didn't finish. Nothing else was changed." only if that is true, otherwise "Install didn't finish." — plus a **Details** bead that shows the log path. Full Anaconda logs are copied to `/tmp/safyre-install/` and the journal (`journalctl -t safyre-install`).
-- Built with the **same stack as safyre-settings** (Rust, winit, Safyre drawing), new repo `JBirkett831/safyre-install`, packaged in COPR and **only in the live image**. Root work goes through a small privileged helper reached via pkexec; a polkit rule allows it for the live account only (the rule ships in the live image, never in installed systems).
+- Built **inside the safyre-settings repo** as a third binary (it reuses Settings' drawing, widgets and `Sys` layer; Claude's call, made while planning: no new repo), shipped as a `safyre-install` subpackage of safyre-settings in COPR and installed **only in the live image**. Root work goes through a small privileged helper reached via pkexec; a polkit rule allows it for the live account only (the rule ships in the live image, never in installed systems).
 
 ### 6.5 What the install writes
 
