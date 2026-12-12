@@ -81,9 +81,13 @@ build_settings() {
   find "$src/packages/safyre-settings" -maxdepth 1 -type f ! -name fetch-sources.sh \
     -exec cp -p {} "$dir/" \;
   spec=$dir/safyre-settings.spec
-  # A low release: kiwi takes it over the COPR's by repo priority, and an
-  # installed system still updates to the next COPR build (never stuck on it).
-  sed -i -E "s/^(%global commit ).*/\1$sha/; s/^Release:.*/Release:        0.0.local.$(date +%Y%m%d)git%{shortcommit}%{?dist}/" "$spec"
+  # Release: the spec's own 0.N, then the date: newer than the COPR build of
+  # that spec (lockstep Requires such as safyre-session's `>= 0.1.0-0.4` hold),
+  # older than the next COPR build (0.N+1), so an installed system updates.
+  local rel
+  rel=$(sed -n -E 's/^Release:[[:space:]]*([0-9]+\.[0-9]+)\..*/\1/p' "$spec")
+  [ -n "$rel" ] || { echo "local-repo.sh: no 0.N Release in $spec" >&2; exit 1; }
+  sed -i -E "s/^(%global commit ).*/\1$sha/; s/^Release:.*/Release:        $rel.$(date +%Y%m%d)local.git%{shortcommit}%{?dist}/" "$spec"
   git -C "$repo" archive --format=tar.gz --prefix="safyre-settings-$sha/" \
     -o "$dir/safyre-settings-$sha.tar.gz" HEAD
   mkdir "$work/vendoring"
