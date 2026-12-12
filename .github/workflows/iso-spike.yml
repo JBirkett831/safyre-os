@@ -1,0 +1,45 @@
+# TEMPORARY (Task 6 Step 1 spike): builds the Safyre OS live ISO with kiwi on
+# both arches and keeps it as a short-lived workflow artifact. Task 7 replaces
+# this file with iso.yml.
+name: iso-spike
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+          - arch: x86_64
+            runner: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free runner disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
+            /opt/hostedtoolcache /usr/share/swift /usr/local/share/boost || true
+          df -h /
+      - name: Build ISO (kiwi in a privileged Fedora 45 container)
+        run: |
+          mkdir -p "$RUNNER_TEMP/work" out
+          sudo docker run --rm --privileged \
+            -v "$PWD":/src -v "$RUNNER_TEMP/work":/work \
+            registry.fedoraproject.org/fedora:45 \
+            /src/images/build.sh ${{ matrix.arch }} /src/out
+          ls -l out
+      - name: Keep kiwi log
+        if: always()
+        run: sudo cp "$RUNNER_TEMP/work/kiwi.log" out/kiwi-${{ matrix.arch }}.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iso-${{ matrix.arch }}
+          path: out/
+          retention-days: 3
+          compression-level: 0

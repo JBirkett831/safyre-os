@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Safyre OS live ISO (spike, Task 6 Step 1). Built from Fedora's own kiwi
+  descriptions (fedora-kiwi-descriptions, branch f45: Fedora.kiwi,
+  components/liveinstall.xml, components/boot.xml, repositories/core.xml),
+  flattened into one file and trimmed to Safyre. See README.md.
+
+  Repositories added at build time by build.sh (not in the image):
+    safyre-copr   COPR safyre/safyre for this arch
+    safyre-local  packages built from this checkout (local-repo.sh)
+-->
+<image schemaversion="7.4" name="Safyre-OS">
+	<description type="system">
+		<author>Safyre OS contributors</author>
+		<contact>https://github.com/JBirkett831/safyre-os</contact>
+		<specification>Safyre OS live (try first, then install)</specification>
+	</description>
+	<preferences>
+		<version>45</version>
+		<packagemanager>dnf5</packagemanager>
+		<locale>en_US</locale>
+		<keytable>us</keytable>
+		<timezone>UTC</timezone>
+		<release-version>45</release-version>
+		<rpm-excludedocs>false</rpm-excludedocs>
+		<type image="iso"
+			publisher="Safyre OS" volid="Safyre-OS" application_id="Safyre-OS"
+			primary="true" flags="dmsquash" filesystem="erofs" erofscompression="lzma,level=6" mediacheck="false"
+			firmware="uefi" efiparttable="gpt" efifatimagesize="30" kernelcmdline="quiet rhgb"
+			fscreateoptions="-Efragments -C 1048576"
+			>
+			<bootloader name="grub2" grub_template="grub.cfg.iso-template" console="console" timeout="5"/>
+		</type>
+	</preferences>
+
+	<repository type="rpm-md" alias="fedora" sourcetype="metalink">
+		<source path="https://mirrors.fedoraproject.org/metalink?repo=fedora-$releasever&amp;arch=$basearch">
+			<signing key="file:///usr/share/distribution-gpg-keys/fedora/RPM-GPG-KEY-fedora-$releasever-primary"/>
+		</source>
+	</repository>
+	<repository type="rpm-md" alias="updates" sourcetype="metalink">
+		<source path="https://mirrors.fedoraproject.org/metalink?repo=updates-released-f$releasever&amp;arch=$basearch">
+			<signing key="file:///usr/share/distribution-gpg-keys/fedora/RPM-GPG-KEY-fedora-$releasever-primary"/>
+		</source>
+	</repository>
+
+	<packages type="bootstrap">
+		<package name="filesystem"/>
+		<package name="grubby"/>
+		<!-- Safyre's identity replaces Fedora's (it Provides fedora-release-identity). -->
+		<package name="fedora-release"/>
+		<package name="safyre-release-identity-fedora"/>
+	</packages>
+
+	<packages type="image" patternType="plusRecommended">
+		<namedCollection name="core"/>
+		<namedCollection name="hardware-support"/>
+		<namedCollection name="networkmanager-submodules"/>
+		<package name="linux-firmware"/>
+		<package name="kernel"/>
+		<package name="kernel-modules"/>
+		<package name="dracut-live"/>
+		<package name="glibc-all-langpacks"/>
+		<package name="livesys-scripts"/>
+		<package name="btrfs-progs"/>
+		<package name="dosfstools"/>
+		<package name="e2fsprogs"/>
+		<package name="plymouth"/>
+		<!-- Safyre -->
+		<package name="safyre-desktop"/>
+		<package name="safyre-release-identity-fedora"/>
+		<package name="safyre-plymouth-theme"/>
+		<!-- Anaconda, no GUI (installs the live OS; hidden behind the Install drop) -->
+		<package name="anaconda-core"/>
+		<package name="anaconda-tui"/>
+		<!-- Boot -->
+		<package name="grub2-efi-aa64" arch="aarch64"/>
+		<package name="grub2-efi-aa64-modules" arch="aarch64"/>
+		<package name="shim-signed-aa64" arch="aarch64"/>
+		<package name="grub2-efi-x64" arch="x86_64"/>
+		<package name="grub2-efi-x64-modules" arch="x86_64"/>
+		<package name="grub2-efi-ia32" arch="x86_64"/>
+		<package name="grub2-efi-ia32-modules" arch="x86_64"/>
+		<package name="grub2-pc" arch="x86_64"/>
+		<package name="grub2-pc-modules" arch="x86_64"/>
+		<package name="shim-signed-x64" arch="x86_64"/>
+		<package name="shim-signed-ia32" arch="x86_64"/>
+		<package name="efibootmgr"/>
+		<package name="systemd-resolved"/>
+		<!-- Never on Safyre ISOs (owner: only Safyre-built apps) -->
+		<ignore name="kernel-*debug*"/>
+		<ignore name="firefox"/>
+		<ignore name="blender"/>
+		<ignore name="anaconda-live"/>
+		<ignore name="anaconda-webui"/>
+		<ignore name="anaconda-gui"/>
+		<ignore name="initial-setup"/>
+		<ignore name="initial-setup-gui"/>
+		<ignore name="plasma-setup"/>
+		<ignore name="qemu-user-static"/>
+		<ignore name="device-mapper-multipath"/>
+		<ignore name="fcoe-utils"/>
+		<ignore name="gfs2-utils"/>
+	</packages>
+
+	<packages type="iso">
+		<!-- Filter out unwanted EFI files from the embedded ESP, see rhbz#2358785 -->
+		<file name="iso-esp-excludes.yaml" target="image/exclude_files_efifatimage.yaml"/>
+		<package name="grub2-efi-aa64-cdboot" arch="aarch64"/>
+		<package name="grub2-efi-x64-cdboot" arch="x86_64"/>
+		<package name="grub2-efi-ia32-cdboot" arch="x86_64"/>
+	</packages>
+
+	<users>
+		<!-- The password does not matter: config.sh deletes and locks it. -->
+		<user name="root" groups="root" password="linux" home="/root" pwdformat="plain"/>
+	</users>
+</image>

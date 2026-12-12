@@ -1,0 +1,18 @@
+#!/usr/bin/sh
+#
+# livesys-safyre: Safyre setup for the live session (sourced by
+# /usr/libexec/livesys/livesys-main once per boot, after liveuser exists,
+# when /etc/sysconfig/livesys says livesys_session="safyre").
+#
+# Live only: it changes the running (overlay) system, never the image that
+# Anaconda copies to disk.
+
+# greetd logs liveuser straight into the Safyre session (no login screen).
+# Safyre's greetd drop-in starts greetd with this file.
+cat >>/usr/share/safyre/greetd/config.toml <<GREETD_EOF
+
+# Live session only (livesys-safyre).
+[initial_session]
+user = "liveuser"
+command = "env XDG_SESSION_TYPE=wayland XDG_SESSION_DESKTOP=safyre XDG_CURRENT_DESKTOP=meniscus /usr/bin/safyre-session"
+GREETD_EOF

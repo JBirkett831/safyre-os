@@ -1,0 +1,10 @@
+[copr:copr.fedorainfracloud.org:safyre:safyre]
+name=Copr repo for safyre owned by safyre
+baseurl=https://download.copr.fedorainfracloud.org/results/safyre/safyre/fedora-$releasever-$basearch/
+type=rpm-md
+skip_if_unavailable=True
+gpgcheck=1
+gpgkey=https://download.copr.fedorainfracloud.org/results/safyre/safyre/pubkey.gpg
+repo_gpgcheck=0
+enabled=1
+enabled_metadata=1
