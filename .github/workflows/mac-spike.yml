@@ -36,7 +36,9 @@ jobs:
       - name: Build (kiwi in a privileged Fedora 45 container)
         run: |
           mkdir -p "$RUNNER_TEMP/work" out
-          sudo docker run --rm --privileged \
+          # /dev from the host: kiwi's oem build loop-mounts the disk and needs
+          # the partition nodes (/dev/loop0p1...) that the host's udev makes.
+          sudo docker run --rm --privileged -v /dev:/dev \
             -v "$PWD":/src -v "$RUNNER_TEMP/work":/work \
             registry.fedoraproject.org/fedora:45 \
             /src/images/mac/spike-build.sh ${{ matrix.variant }} /src/out

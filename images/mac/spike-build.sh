@@ -36,6 +36,7 @@ case $variant in
   *) echo "unknown variant $variant" >&2; exit 2 ;;
 esac
 
+trap 'cp "$work/kiwi-$variant.log" "$out/" 2>/dev/null || :' EXIT
 step "kiwi build ($variant, profile $profile)"
 rm -rf "$work/kiwi"
 start=$(date +%s)
