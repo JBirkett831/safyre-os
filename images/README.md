@@ -11,7 +11,7 @@ findings (Task 6 Step 1) are kept below under "Findings".
 | `safyre-live.kiwi` | kiwi description, flattened from Fedora's own (`fedora-kiwi-descriptions`, branch `f45`: `Fedora.kiwi`, `components/liveinstall.xml`, `components/boot.xml`, `repositories/core.xml`) and trimmed to Safyre: every Safyre app listed by name, `safyre-install`, Anaconda without UI (+ `rsync`), English only, no grub2-pc (`eficsm="false"`: no BIOS boot image) |
 | `config.sh` | runs in the image root at build time: machine-id, GRUB defaults, root locked, asserts no people and no `initial-setup`/`plasma-setup`, livesys session `safyre`, enables livesys/livesys-late/greetd, graphical target, masks `flatpak-add-fedora-repos`, disables the openh264 repo, Plymouth theme `safyre` |
 | `root/` | files copied into the image (kiwi overlay); see below |
-| `grub.cfg.iso-template` | boot menu: `Try Safyre OS`, `Try Safyre OS (basic graphics)` (`nomodeset`) |
+| `grub.cfg.iso-template` | boot menu: one entry, `Try Safyre OS` (no basic-graphics entry yet, see Known gaps) |
 | `iso-esp-excludes.yaml` | from Fedora: keeps `fb*.efi` and `fedora/` out of the ISO's EFI image |
 | `live-root-excludes.yaml` | keeps the live initrd's dracut config out of the live root (so no installed disk gets it) |
 | `local-repo.sh OUTDIR` | builds the packages not in COPR yet (safyre-release-identity-fedora, the six lockstep packages, safyre-settings + safyre-install from git) into a build-time repo |
@@ -66,7 +66,7 @@ Torito catalogue) with `mtools`, and the live root `LiveOS/squashfs.img`
 (erofs) in place with `dump.erofs --offset` (package list from the image's
 own rpmdb). It checks: size < 2 GiB; volume label `Safyre-OS`; UEFI El Torito
 image only (no BIOS image, no `i386-pc`/isolinux); exactly the two menu
-entries, `nomodeset` only on basic graphics; no `fedora`/`anaconda` in any
+entry `Try Safyre OS` and no `nomodeset` entry; no `fedora`/`anaconda` in any
 GRUB config on the ISO or in the EFI image; kernel/initrd paths; every Safyre
 app + `safyre-install` + livesys/Anaconda/rsync/kitty installed; no Blender,
 Firefox, VS Code, Vivaldi, initial-setup, plasma-setup, grub2-pc,
@@ -92,9 +92,21 @@ as `safyre.autoinstall=/dev/vda console=ttyS0`, never baked in):
 | live root | `/LiveOS/squashfs.img` (erofs) | same |
 
 Kernel command line of `Try Safyre OS`: `quiet rhgb root=live:CDLABEL=Safyre-OS
-rd.live.image` (basic graphics adds `nomodeset`). The ISO carries no debug
+rd.live.image`. The ISO carries no debug
 access (no serial auto-login); a harness adds `console=…` and its own hooks on
 the kernel command line.
+
+## Known gaps
+
+- **No "basic graphics" (`nomodeset`) boot entry** (Ruling R13b, owner): the
+  first release ships only `Try Safyre OS`. With `nomodeset` meniscus either
+  has no framebuffer at all (aarch64 virtio-gpu: black screen) or draws
+  corrupt frames on simpledrm (Findings (c)); a broken entry is worse than
+  none. Owner TODO: fix meniscus on simpledrm / no-KMS, then add the entry
+  back (`grub.cfg.iso-template`, `check-image.sh`).
+- **No fallback when the desktop cannot start**: if meniscus and ReGreet both
+  fail, greetd restarts the login screen in a loop (black screen). Not fixed
+  here (needs a greeter-side change, not an image change).
 
 ## Sizes
 

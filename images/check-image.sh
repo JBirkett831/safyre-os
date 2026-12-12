@@ -71,11 +71,9 @@ check "no Fedora/Anaconda words in boot menu files${fedora_hits:+: $fedora_hits}
 menu=$tmp/iso/boot/grub2/grub.cfg
 [ -f "$menu" ] || menu=$tmp/iso/EFI/BOOT/grub.cfg
 titles=$(sed -n 's/^[[:space:]]*menuentry "\([^"]*\)".*/\1/p' "$menu" 2>/dev/null | paste -sd'|')
-check "boot menu is exactly 'Try Safyre OS' + 'Try Safyre OS (basic graphics)' (got '$titles')" \
-  test "$titles" = "Try Safyre OS|Try Safyre OS (basic graphics)"
+check "boot menu is exactly 'Try Safyre OS' (got '$titles')" test "$titles" = "Try Safyre OS"
 entry() { awk -v t="$1" 'index($0, "menuentry \"" t "\"") { on = 1; next } on && /^}/ { exit } on' "$menu"; }
-check "basic graphics entry boots with nomodeset" matches "$(entry 'Try Safyre OS (basic graphics)')" nomodeset
-check "plain entry has no nomodeset" not matches "$(entry 'Try Safyre OS')" nomodeset
+check "no nomodeset entry (basic graphics left out, Ruling R13b)" not matches "$(cat "$menu" 2>/dev/null)" nomodeset
 check "plain entry starts the live root (rd.live.image, CDLABEL=Safyre-OS)" \
   matches "$(entry 'Try Safyre OS')" 'root=live:CDLABEL=Safyre-OS .*rd\.live\.image'
 

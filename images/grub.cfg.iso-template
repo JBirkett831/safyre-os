@@ -29,7 +29,3 @@ menuentry "Try Safyre OS" --class safyre --class gnu-linux --class gnu --class o
 	linux ($$root)${bootpath}/${kernel_file} ${boot_options}
 	initrd ($$root)${bootpath}/${initrd_file}
 }
-menuentry "Try Safyre OS (basic graphics)" --class safyre --class gnu-linux --class gnu --class os {
-	linux ($$root)${bootpath}/${kernel_file} ${boot_options} nomodeset
-	initrd ($$root)${bootpath}/${initrd_file}
-}
