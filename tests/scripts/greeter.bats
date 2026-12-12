@@ -17,6 +17,7 @@ setup() {
   export SAFYRE_GREETER_RETRY_WINDOW=60
   export SAFYRE_GREETER_STOP_GRACE=1
   export SAFYRE_GREETER_USE_REGREET="$BATS_TEST_TMPDIR/no-such-marker"
+  export SAFYRE_GREETER_SETUP="$STUB_BIN/safyre-setup-helper"
   COUNT="$BATS_TEST_TMPDIR/runs"
   : >"$COUNT"
   # Shared stub prelude: find the FIFO after --ready, count the run.
@@ -162,4 +163,31 @@ echo ready >"$f"; echo started >"$f"; exit 0'
   PATH="$STUB_BIN:/nonexistent-bin" run /usr/bin/bash "$WRAPPER" --check
   [ "$status" -eq 1 ]
   [[ "$output" == "ReGreet fallback missing: "*cage* ]]
+}
+
+@test "no people + meniscus fails: text setup runs, then ReGreet" {
+  stub_script meniscus "$PRELUDE"'exit 1'
+  stub safyre-setup-helper 0 0
+  run "$WRAPPER"
+  [ "$status" -eq 0 ]
+  assert_called "safyre-setup-helper --people"
+  assert_called "safyre-setup-helper --text"
+  assert_call_order "safyre-setup-helper --text" "$REGREET_LINE"
+}
+
+@test "people exist + meniscus fails: ReGreet only" {
+  stub_script meniscus "$PRELUDE"'exit 1'
+  stub safyre-setup-helper 0 2
+  run "$WRAPPER"
+  [ "$status" -eq 0 ]
+  assert_called "safyre-setup-helper --people"
+  refute_called "safyre-setup-helper --text"
+  assert_called "$REGREET_LINE"
+}
+
+@test "no helper + meniscus fails: straight to ReGreet" {
+  stub_script meniscus "$PRELUDE"'exit 1'
+  run "$WRAPPER"
+  [ "$status" -eq 0 ]
+  assert_called "$REGREET_LINE"
 }

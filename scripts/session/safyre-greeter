@@ -12,6 +12,8 @@
 # once greetd has started the session. No "ready" in time, or an exit before
 # it: ReGreet. A crash after "ready": try again once; a second crash within the
 # retry window: ReGreet. "started": wait for meniscus to exit, then exit 0.
+# With no people accounts the fallback first runs the helper's plain text
+# prompt (safyre-setup-helper --text) so a first account can be made.
 # The SAFYRE_GREETER_* variables exist for the tests.
 set -u
 
@@ -20,6 +22,7 @@ READY_TIMEOUT=${SAFYRE_GREETER_READY_TIMEOUT:-20}
 RETRY_WINDOW=${SAFYRE_GREETER_RETRY_WINDOW:-60}
 STOP_GRACE=${SAFYRE_GREETER_STOP_GRACE:-5}
 USE_REGREET=${SAFYRE_GREETER_USE_REGREET:-/etc/safyre/greeter-use-regreet}
+SETUP=${SAFYRE_GREETER_SETUP:-/usr/libexec/safyre-setup-helper}
 REGREET_DIR=${SAFYRE_GREETER_REGREET_DIR:-/usr/share/safyre/regreet}
 
 if [ "${1:-}" = "--check" ]; then
@@ -53,6 +56,12 @@ cleanup() {
 fallback() {
   cleanup
   logger -t safyre-greeter "$1; starting ReGreet"
+  # ReGreet cannot make accounts: with no people yet, ask for the first one on
+  # this screen first. Anything but a clean 0 (or a failed prompt) goes on to
+  # ReGreet, so the fallback is never blocked.
+  if [ -x "$SETUP" ] && [ "$("$SETUP" --people 2>/dev/null)" = "0" ]; then
+    "$SETUP" --text || true
+  fi
   exec dbus-run-session cage -s -mlast -d -- regreet --config "$REGREET_DIR/regreet.toml" --style "$REGREET_DIR/regreet.css"
 }
 
