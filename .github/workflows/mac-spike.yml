@@ -46,8 +46,22 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          name: mac-spike-${{ matrix.variant }}-zip
+          path: out/*.zip
+          retention-days: 3
+          compression-level: 0
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
           name: mac-spike-${{ matrix.variant }}
-          path: out/
+          path: |
+            out/*.json
+            out/*.txt
+            out/*.log
+            out/*.packages
+            out/*.zst
           retention-days: 3
           compression-level: 0
           if-no-files-found: ignore

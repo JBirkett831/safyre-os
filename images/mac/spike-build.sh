@@ -55,6 +55,9 @@ while read -r dev s e n; do
   dd if="$raw" of="$work/parts/p${dev##*[!0-9]}" skip="$s" count="$n" bs=4096 conv=sparse status=none
 done < <(fdisk -Lnever -lu -b 4096 "$raw" | awk -v r="$raw" 'index($1, r) == 1 { print $1, $2, $3, $4 }')
 7z x -bd -o"$pkg/esp" "$work/parts/p1" >/dev/null
+# The ESP as kiwi made it (FAT, volume id as fstab expects), for the Mac KVM
+# spike: the installer formats the ESP itself; there is no mtools on the Mac.
+zstd -q -T0 -c "$work/parts/p1" >"$out/$variant-esp.img.zst"
 mv "$work/parts/p2" "$pkg/boot.img"
 mv "$work/parts/p3" "$pkg/root.img"
 sed -i 's:source :configfile :' "$pkg/esp/EFI/fedora/grub.cfg"
