@@ -174,6 +174,9 @@ gpgkey=https://repo.vivaldi.com/archive/linux_signing_key.pub'
 safyre_install_packages() {
   safyre_step install_packages
   safyre_root dnf install -y safyre-desktop code vivaldi-stable kitty blender firefox
+  # They may have come in as safyre-desktop's dependencies, which it no longer
+  # has: marked as the user's, `dnf autoremove` keeps them.
+  safyre_root dnf mark user -y kitty blender firefox
   safyre_log "packages installed"
 }
 

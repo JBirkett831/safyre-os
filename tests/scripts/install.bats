@@ -72,6 +72,10 @@ set_machine() { # <uname -m> <uname -r>
   echo "$output"
   [ "$status" -eq 0 ]
   assert_called 'dnf install -y safyre-desktop code vivaldi-stable kitty blender firefox'
+  # safyre-desktop no longer requires them: kept by `dnf autoremove` only if
+  # marked as the user's (they may have come in earlier as its dependencies).
+  assert_called 'dnf mark user -y kitty blender firefox'
+  assert_call_order 'dnf install -y safyre-desktop' 'dnf mark user -y kitty blender firefox'
 }
 
 @test "writes the VS Code and Vivaldi repos and imports their keys" {

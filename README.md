@@ -35,6 +35,11 @@ it. When it finishes it prints what it changed. Then reboot.
 
 Running it a second time is safe.
 
+**Already installed before December 2026?** Newer Safyre no longer pulls in
+Blender and Firefox (and kitty) itself, so `dnf autoremove` could remove them.
+Run `./scripts/install.sh` again, or once:
+`sudo dnf mark user kitty blender firefox`.
+
 ## What install changes
 
 1. **Adds package sources:** Safyre's own repo on COPR (`safyre/safyre`), Flathub,
