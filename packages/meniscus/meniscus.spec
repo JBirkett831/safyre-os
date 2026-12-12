@@ -64,6 +64,8 @@ apps put away become beads, and a half-ring in the corner launches apps.
 
 %install
 install -Dpm 0755 target/rpm/meniscus %{buildroot}%{_bindir}/meniscus
+# The root helper for first-start setup; safyre-greeter's socket starts it.
+install -Dpm 0755 target/rpm/safyre-setup-helper %{buildroot}%{_libexecdir}/safyre-setup-helper
 
 %check
 # The model and shell unit tests; the GPU and Wayland tests need a screen.
@@ -73,6 +75,7 @@ install -Dpm 0755 target/rpm/meniscus %{buildroot}%{_bindir}/meniscus
 %license LICENSE LICENSE.dependencies cargo-vendor.txt
 %doc README.md
 %{_bindir}/meniscus
+%{_libexecdir}/safyre-setup-helper
 
 %changelog
 * Fri Dec 11 2026 Safyre OS contributors - 0.1.0-0.33.20261210git364e0d8

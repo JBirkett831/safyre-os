@@ -1,0 +1,7 @@
+; SELinux rules for Safyre's first-start setup. The login screen runs as
+; xdm_t; the setup helper is started by systemd from /usr/libexec (bin_t) and
+; runs as unconfined_service_t. Its socket, /run/safyre/setup.sock, is labeled
+; var_run_t. Let the login screen open that socket file and connect to the
+; helper, and nothing more. (To confirm on a VM: ausearch -m avc -ts recent.)
+(allow xdm_t var_run_t (sock_file (write)))
+(allow xdm_t unconfined_service_t (unix_stream_socket (connectto)))

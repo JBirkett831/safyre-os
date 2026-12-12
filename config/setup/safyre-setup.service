@@ -1,0 +1,19 @@
+# Safyre first-start setup helper: makes the first account (with a home
+# folder, in wheel), joins Wi-Fi and sets the time zone for the login screen.
+# It only serves the greetd user, only while there are no people accounts,
+# and exits once the first account exists. Logs: journalctl -t safyre-setup
+#
+# Hardening is kept light on purpose: useradd -m must create /home/<name>
+# and write /etc/passwd, /etc/shadow and /etc/group, nmcli and timedatectl
+# talk to their daemons over D-Bus. So no ProtectHome=, ProtectSystem= or
+# similar here; those would break account creation.
+[Unit]
+Description=Safyre first-start setup helper
+Requires=safyre-setup.socket
+
+[Service]
+Type=simple
+ExecStart=/usr/libexec/safyre-setup-helper
+PrivateTmp=yes
+NoNewPrivileges=yes
+SyslogIdentifier=safyre-setup

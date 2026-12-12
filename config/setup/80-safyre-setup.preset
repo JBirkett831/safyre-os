@@ -1,0 +1,3 @@
+# Safyre: the first-start setup socket is on by default. Its helper does
+# nothing once the computer has a people account.
+enable safyre-setup.socket

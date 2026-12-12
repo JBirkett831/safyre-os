@@ -1,0 +1,16 @@
+# Safyre first-start setup: the socket the login screen (greetd user) talks
+# to while the computer has no people accounts. systemd starts
+# safyre-setup.service on the first connection and hands it this socket.
+# systemd creates /run/safyre itself, so no RuntimeDirectory= is needed.
+[Unit]
+Description=Safyre first-start setup socket
+
+[Socket]
+ListenStream=/run/safyre/setup.sock
+SocketUser=root
+SocketGroup=greetd
+SocketMode=0660
+Accept=no
+
+[Install]
+WantedBy=sockets.target

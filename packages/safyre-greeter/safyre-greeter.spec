@@ -10,8 +10,14 @@ Source0:        %{name}-%{version}.tar.gz
 BuildArch:      noarch
 BuildRequires:  systemd-rpm-macros
 Requires:       greetd
-# The login screen itself (meniscus --greeter).
-Requires:       meniscus >= 0.1.0-0.25
+# The login screen itself (meniscus --greeter), with first-start setup and
+# its root helper (/usr/libexec/safyre-setup-helper).
+Requires:       meniscus >= 0.1.0-0.34
+# What the setup helper runs: nmcli (Wi-Fi), useradd/chpasswd/userdel, and
+# curl (the time zone lookup).
+Requires:       NetworkManager
+Requires:       shadow-utils
+Requires:       curl
 # ReGreet and cage are the fallback login screen.
 Requires:       regreet
 # dbus-run-session, which the greeter command uses.
@@ -21,6 +27,7 @@ Requires:       cage
 Requires:       util-linux-core
 Requires(post): policycoreutils
 Requires(postun): policycoreutils
+%{?systemd_requires}
 Requires:       safyre-session = %{version}-%{release}
 Requires:       safyre-branding = %{version}-%{release}
 Requires:       safyre-theme = %{version}-%{release}
@@ -32,6 +39,11 @@ above, sessions bottom-left, sleep / restart / shut down bottom-right). If
 meniscus is missing, never shows its first frame or keeps crashing, it starts
 ReGreet full screen (inside cage) instead, styled in black, white and grey.
 Every installed session, Plasma included, can be picked.
+
+On a computer with no people accounts yet, the login screen asks for your name
+and a password instead (first-start setup). A socket-started root helper,
+safyre-setup-helper from meniscus, makes that first account; it refuses every
+request once anyone has an account.
 
 Fedora's /etc/greetd/config.toml is not changed: a systemd drop-in starts
 greetd with Safyre's own settings file instead. Installing this package does
@@ -51,31 +63,50 @@ install -Dpm 0644 config/greeter/greetd-safyre.conf %{buildroot}%{_unitdir}/gree
 install -Dpm 0755 scripts/session/safyre-greeter %{buildroot}%{_bindir}/safyre-greeter
 install -Dpm 0644 config/greeter/safyre-greeter-tmpfiles.conf %{buildroot}%{_tmpfilesdir}/safyre-greeter.conf
 install -Dpm 0644 config/greeter/safyre-greeter.cil %{buildroot}%{_datadir}/selinux/packages/targeted/safyre-greeter.cil
+# First-start setup: the helper's socket and service, on by default, and the
+# SELinux rules that let the login screen reach it.
+install -Dpm 0644 config/setup/safyre-setup.socket %{buildroot}%{_unitdir}/safyre-setup.socket
+install -Dpm 0644 config/setup/safyre-setup.service %{buildroot}%{_unitdir}/safyre-setup.service
+install -Dpm 0644 config/setup/80-safyre-setup.preset %{buildroot}%{_presetdir}/80-safyre-setup.preset
+install -Dpm 0644 config/setup/safyre-setup.cil %{buildroot}%{_datadir}/selinux/packages/targeted/safyre-setup.cil
 install -d %{buildroot}%{_sysconfdir}/safyre %{buildroot}%{_localstatedir}/lib/safyre-greeter %{buildroot}%{_localstatedir}/log/safyre-greeter
 
 %post
 # Install the label rules first, so the folders are created with them.
 if [ -x %{_sbindir}/semodule ]; then
   %{_sbindir}/semodule -n -X 200 -i %{_datadir}/selinux/packages/targeted/safyre-greeter.cil || :
+  %{_sbindir}/semodule -n -X 200 -i %{_datadir}/selinux/packages/targeted/safyre-setup.cil || :
   if %{_sbindir}/selinuxenabled; then %{_sbindir}/load_policy || :; fi
 fi
 %tmpfiles_create %{_tmpfilesdir}/safyre-greeter.conf
 %{_sbindir}/restorecon -R %{_localstatedir}/lib/safyre-greeter %{_localstatedir}/log/safyre-greeter || :
 # Make systemd notice the new drop-in. It only matters if greetd is in use.
 if [ -d /run/systemd/system ]; then systemctl daemon-reload || :; fi
+# Enable the setup socket per its preset (first install only).
+%systemd_post safyre-setup.socket
+
+%preun
+%systemd_preun safyre-setup.socket safyre-setup.service
 
 %postun
 if [ "$1" -eq 0 ] && [ -x %{_sbindir}/semodule ]; then
   %{_sbindir}/semodule -n -X 200 -r safyre-greeter || :
+  %{_sbindir}/semodule -n -X 200 -r safyre-setup || :
   if %{_sbindir}/selinuxenabled; then %{_sbindir}/load_policy || :; fi
 fi
 if [ -d /run/systemd/system ]; then systemctl daemon-reload || :; fi
+# No restart: a running helper finishes its setup on the old binary.
+%systemd_postun safyre-setup.socket safyre-setup.service
 
 %files
 %license LICENSE
 %{_bindir}/safyre-greeter
 %{_tmpfilesdir}/safyre-greeter.conf
 %{_datadir}/selinux/packages/targeted/safyre-greeter.cil
+%{_datadir}/selinux/packages/targeted/safyre-setup.cil
+%{_unitdir}/safyre-setup.socket
+%{_unitdir}/safyre-setup.service
+%{_presetdir}/80-safyre-setup.preset
 %dir %{_sysconfdir}/safyre
 %dir %attr(0750, greetd, greetd) %{_localstatedir}/lib/safyre-greeter
 %dir %attr(0750, greetd, greetd) %{_localstatedir}/log/safyre-greeter

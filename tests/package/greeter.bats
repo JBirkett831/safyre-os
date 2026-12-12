@@ -105,5 +105,43 @@ setup() {
 @test "safyre-greeter needs a meniscus with the login screen" {
   run bash -c "rpm -q --requires safyre-greeter | grep '^meniscus '"
   echo "$output"
-  [ "$output" = "meniscus >= 0.1.0-0.25" ]
+  [ "$output" = "meniscus >= 0.1.0-0.34" ]
+}
+
+@test "first-start setup socket is installed and preset-enabled" {
+  [ -f /usr/lib/systemd/system/safyre-setup.socket ]
+  [ -f /usr/lib/systemd/system/safyre-setup.service ]
+  grep -qx 'enable safyre-setup.socket' /usr/lib/systemd/system-preset/80-safyre-setup.preset
+  run systemctl is-enabled safyre-setup.socket
+  echo "$output"
+  [ "$output" = "enabled" ]
+  run systemd-analyze verify --man=no safyre-setup.socket safyre-setup.service
+  echo "$output"
+  [ "$status" -eq 0 ]
+}
+
+@test "setup socket is /run/safyre/setup.sock, mode 0660, group greetd" {
+  unit=/usr/lib/systemd/system/safyre-setup.socket
+  grep -qx 'ListenStream=/run/safyre/setup.sock' "$unit"
+  grep -qx 'SocketUser=root' "$unit"
+  grep -qx 'SocketGroup=greetd' "$unit"
+  grep -qx 'SocketMode=0660' "$unit"
+  grep -qx 'Accept=no' "$unit"
+  getent group greetd
+}
+
+@test "setup helper is at /usr/libexec/safyre-setup-helper and only runs from its socket" {
+  [ -x /usr/libexec/safyre-setup-helper ]
+  [ "$(rpm -qf --qf '%{NAME}' /usr/libexec/safyre-setup-helper)" = meniscus ]
+  grep -qx 'ExecStart=/usr/libexec/safyre-setup-helper' /usr/lib/systemd/system/safyre-setup.service
+  # Without systemd's socket (LISTEN_FDS) it refuses to start and does nothing.
+  run /usr/libexec/safyre-setup-helper
+  echo "$output"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"safyre-setup.socket"* ]]
+}
+
+@test "setup SELinux rules are loaded" {
+  run bash -c 'semodule -l | grep -qx safyre-setup'
+  [ "$status" -eq 0 ]
 }
