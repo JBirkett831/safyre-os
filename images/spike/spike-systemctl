@@ -1,0 +1,13 @@
+#!/bin/sh
+# SPIKE: swallow Anaconda's end-of-run reboot (it runs in BOOT_ISO mode
+# without --liveinst and reboots when the kickstart has no reboot line).
+for a in "$@"; do
+  case $a in
+    reboot | poweroff | halt | kexec)
+      echo "spike-shim: refused systemctl $*" >&2
+      logger -t spike-shim "refused systemctl $*"
+      exit 0
+      ;;
+  esac
+done
+exec /usr/bin/systemctl "$@"

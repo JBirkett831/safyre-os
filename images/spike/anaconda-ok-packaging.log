@@ -1,0 +1,236 @@
+DEBUG:anaconda.modules.common:The configuration is loaded from: ['/run/anaconda/anaconda.conf']
+DEBUG:anaconda.core.util:ID_LIKE not found in os-release files
+DEBUG:anaconda.core.kickstart.version:Using ID for version detection: fedora
+DEBUG:anaconda.core.kickstart.version:Attempting to convert version string: f45
+INFO:anaconda.core.kickstart.version:Detected kickstart version from platform ID: f45 -> 45000
+INFO:anaconda.core.kickstart.version:Using os-release detected kickstart version
+DEBUG:anaconda.modules.common.base.base:Publish the service.
+DEBUG:dasbus.connection:Publishing an object at /org/fedoraproject/Anaconda/Modules/Payloads.
+INFO:anaconda.core.dbus:Connecting to the Anaconda bus at unix:path=/tmp/dbus-Z75qKfU9Kg,guid=409743bec9c71f1d441b46496b1d00f9.
+DEBUG:dasbus.connection:Registering a service name org.fedoraproject.Anaconda.Modules.Payloads.
+DEBUG:anaconda.modules.common.base.base:Start the loop.
+WARNING:py.warnings:/usr/lib64/python3.15/site-packages/gi/events.py:803: DeprecationWarning: 'asyncio.AbstractEventLoopPolicy' is deprecated and slated for removal in Python 3.16
+  AbstractEventLoopPolicy = getattr(asyncio, "AbstractEventLoopPolicy", object)
+
+DEBUG:anaconda.modules.common.base.base:Reading kickstart...
+DEBUG:anaconda.modules.payloads.payloads:Created the payload PayloadType.LIVE_IMAGE.
+DEBUG:anaconda.modules.payloads.source.live_image.live_image:Configuration is set to 'LiveImageConfigurationData(checksum='', proxy='', ssl_verification_enabled=True, url='file:///run/initramfs/live/LiveOS/squashfs.img')'.
+DEBUG:anaconda.modules.payloads.payload.payload_base:New sources [Source(type='LIVE_IMAGE', url='file:///run/initramfs/live/LiveOS/squashfs.img')] were added.
+DEBUG:anaconda.modules.payloads.payloads:Activated the payload PayloadType.LIVE_IMAGE.
+DEBUG:anaconda.modules.common.base.base:Kickstarted is set to True.
+DEBUG:dasbus.connection:Publishing an object at /org/fedoraproject/Anaconda/Modules/Payloads/Payload/1.
+DEBUG:dasbus.connection:Publishing an object at /org/fedoraproject/Anaconda/Modules/Payloads/Source/1.
+DEBUG:anaconda.modules.payloads.source.live_image.live_image:Configuration is set to 'LiveImageConfigurationData(checksum='', proxy='', ssl_verification_enabled=True, url='file:///run/initramfs/live/LiveOS/squashfs.img')'.
+DEBUG:anaconda.modules.common.base.base:Locale is set to en_US.UTF-8.
+DEBUG:dasbus.connection:Publishing an object at /org/fedoraproject/Anaconda/Modules/Payloads/Task/1.
+INFO:anaconda.core.threads:Running Thread: AnaTaskThread-SetUpSourcesTask-1 (281472512114976)
+INFO:anaconda.modules.common.task.task:Set up installation sources
+DEBUG:anaconda.modules.payloads.base.initialization:Setting up sources...
+DEBUG:anaconda.modules.payloads.base.initialization:Setting up a source: Source(type='LIVE_IMAGE', url='file:///run/initramfs/live/LiveOS/squashfs.img')
+DEBUG:anaconda.modules.payloads.base.initialization:Running a task: Set up a local live image
+INFO:anaconda.modules.common.task.task:Set up a local live image
+DEBUG:anaconda.modules.payloads.source.live_image.initialization:Required space: 4699201536
+INFO:anaconda.core.threads:Thread Done: AnaTaskThread-SetUpSourcesTask-1 (281472512114976)
+DEBUG:anaconda.modules.payloads.payloads:Main payload size: 4699201536, side payload size: 0, total: 4699201536
+DEBUG:dasbus.connection:Publishing an object at /org/fedoraproject/Anaconda/Modules/Payloads/Task/2.
+DEBUG:dasbus.connection:Publishing an object at /org/fedoraproject/Anaconda/Modules/Payloads/Task/3.
+DEBUG:dasbus.connection:Publishing an object at /org/fedoraproject/Anaconda/Modules/Payloads/Task/4.
+INFO:anaconda.core.threads:Running Thread: AnaTaskThread-PrepareSystemForInstallationTask-1 (281472512114976)
+INFO:anaconda.modules.common.task.task:Prepare system for installation
+INFO:anaconda.core.threads:Thread Done: AnaTaskThread-PrepareSystemForInstallationTask-1 (281472512114976)
+INFO:anaconda.core.threads:Running Thread: AnaTaskThread-InstallLiveImageTask-1 (281472512114976)
+INFO:anaconda.modules.common.task.task:Install a live image
+INFO:anaconda.modules.payloads.payload.live_image.installation:Downloading the image...
+INFO:anaconda.modules.payloads.payload.live_image.installation:Nothing to download.
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:No checksum to verify.
+INFO:program:Running... mount --make-rprivate /
+DEBUG:program:Return code of mount: 0
+INFO:program:Running... mount -t auto -o ro /run/initramfs/live/LiveOS/squashfs.img /run/install/sources/mount-0000-image
+DEBUG:program:Return code: 0
+INFO:program:Running... rsync -pogAXtlHrDx --stats --info=flist2,name,progress2 --no-inc-recursive --exclude /dev/ --exclude /proc/ --exclude /tmp/* --exclude /sys/ --exclude /run/ --exclude /boot/*rescue* --exclude /boot/loader/ --exclude /boot/efi/ --exclude /boot/grub2/ --exclude /etc/sysconfig/ --exclude /usr/lib/grub/ --exclude /etc/machine-id --exclude /etc/machine-info /run/install/sources/mount-0000-image/ /mnt/sysroot
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 0%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 1%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 2%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 3%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 4%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 5%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 6%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 7%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 8%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 9%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 10%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 11%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 12%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 13%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 14%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 15%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 16%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 17%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 18%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 19%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 20%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 21%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 22%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 23%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 24%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 25%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 26%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 27%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 28%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 29%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 30%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 31%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 38%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 39%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 40%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 41%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 42%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 43%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 44%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 45%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 46%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 47%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 48%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 49%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 53%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 54%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 55%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 56%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 57%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 58%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 59%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 60%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 61%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 62%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 63%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 64%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 65%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 66%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 67%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 68%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 69%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 70%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 71%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 72%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 73%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 74%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 75%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 76%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 77%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 78%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 79%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 80%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 81%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 82%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 83%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 84%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 85%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 86%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 87%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 88%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 89%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 90%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 91%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync progress: 92%
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync output: Number of files: 73,229 (reg: 55,944, dir: 7,776, link: 9,509)
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync output: Number of created files: 73,225 (reg: 55,944, dir: 7,772, link: 9,509)
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync output: Number of deleted files: 0
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync output: Number of regular files transferred: 51,050
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync output: Total file size: 3,484,263,665 bytes
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync output: Total transferred file size: 3,217,202,014 bytes
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync output: Literal data: 3,217,202,014 bytes
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync output: Number of 4 KiB logical blocks touched: 814,382
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync output: Matched data: 0 bytes
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync output: File list size: 2,031,487
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync output: File list generation time: 0.414 seconds
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync output: File list transfer time: 0.000 seconds
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync output: Total bytes sent: 3,222,668,852
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync output: Total bytes received: 1,454,713
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync output: sent 3,222,668,852 bytes  received 1,454,713 bytes  67,876,285.58 bytes/sec
+DEBUG:anaconda.modules.payloads.payload.live_image.installation:rsync output: total size is 3,484,263,665  speedup is 1.08
+INFO:program:Running... rsync -rx --stats --info=flist2,name,progress2 --no-inc-recursive --exclude /boot/efi/loader/ /run/install/sources/mount-0000-image/boot/efi/ /mnt/sysroot/boot/efi
+INFO:program:building file list ...
+INFO:program:0 files...
+INFO:program:13 files to consider
+INFO:program:EFI/
+INFO:program:EFI/BOOT/
+INFO:program:EFI/BOOT/BOOTAA64.EFI
+INFO:program:
+INFO:program:32,768B   0%       0B/s    0:00:00
+INFO:program:1,045,768B   8%   1.01GB/s    0:00:00 (xfr#1, to-chk=9/13)
+INFO:program:EFI/BOOT/fbaa64.efi
+INFO:program:
+INFO:program:1,166,456B   8%   1.13GB/s    0:00:00 (xfr#2, to-chk=8/13)
+INFO:program:EFI/fedora/
+INFO:program:EFI/fedora/BOOTAA64.CSV
+INFO:program:
+INFO:program:1,166,568B   8%   1.13GB/s    0:00:00 (xfr#3, to-chk=6/13)
+INFO:program:EFI/fedora/gcdaa64.efi
+INFO:program:
+INFO:program:5,615,248B  42%   75.4MB/s    0:00:00 (xfr#4, to-chk=5/13)
+INFO:program:EFI/fedora/grub.cfg
+INFO:program:
+INFO:program:5,615,462B  42%   75.4MB/s    0:00:00 (xfr#5, to-chk=4/13)
+INFO:program:EFI/fedora/grubaa64.efi
+INFO:program:
+INFO:program:10,064,142B  77%   35.6MB/s    0:00:00 (xfr#6, to-chk=3/13)
+INFO:program:EFI/fedora/mmaa64.efi
+INFO:program:
+INFO:program:10,976,382B  83%   37.6MB/s    0:00:00 (xfr#7, to-chk=2/13)
+INFO:program:EFI/fedora/shim.efi
+INFO:program:
+INFO:program:12,022,150B  91%   41.1MB/s    0:00:00 (xfr#8, to-chk=1/13)
+INFO:program:EFI/fedora/shimaa64.efi
+INFO:program:
+INFO:program:13,067,918B 100%   44.5MB/s    0:00:00 (xfr#9, to-chk=0/13)
+INFO:program:13,067,918B 100%   44.5MB/s    0:00:00 (xfr#9, to-chk=0/13)
+INFO:program:13,067,918B 100%   44.3MB/s    0:00:00 (xfr#9, to-chk=0/13)
+INFO:program:13,067,918B 100%   44.3MB/s    0:00:00 (xfr#9, to-chk=0/13)
+INFO:program:
+INFO:program:Number of files: 13 (reg: 9, dir: 4)
+INFO:program:Number of created files: 12 (reg: 9, dir: 3)
+INFO:program:Number of deleted files: 0
+INFO:program:Number of regular files transferred: 9
+INFO:program:Total file size: 13,067,918 bytes
+INFO:program:Total transferred file size: 13,067,918 bytes
+INFO:program:Literal data: 13,067,918 bytes
+INFO:program:Number of 4 KiB logical blocks touched: 3,197
+INFO:program:Matched data: 0 bytes
+INFO:program:File list size: 0
+INFO:program:File list generation time: 0.001 seconds
+INFO:program:File list transfer time: 0.000 seconds
+INFO:program:Total bytes sent: 13,071,750
+INFO:program:Total bytes received: 192
+INFO:program:
+INFO:program:sent 13,071,750 bytes  received 192 bytes  26,143,884.00 bytes/sec
+INFO:program:total size is 13,067,918  speedup is 1.00
+DEBUG:program:Return code of rsync: 0
+INFO:program:Running... rsync -rx --no-inc-recursive /run/install/sources/mount-0000-image/boot/grub2/ /mnt/sysroot/boot/grub2
+DEBUG:program:Return code of rsync: 0
+INFO:program:Running... rsync -rx --no-inc-recursive /run/install/sources/mount-0000-image/etc/sysconfig/ /mnt/sysroot/etc/sysconfig
+INFO:program:skipping non-regular file "selinux"
+DEBUG:program:Return code of rsync: 0
+INFO:program:Running... rsync -rx --no-inc-recursive /run/install/sources/mount-0000-image/usr/lib/grub/ /mnt/sysroot/usr/lib/grub
+DEBUG:program:Return code of rsync: 0
+DEBUG:anaconda.modules.payloads.source.mount_tasks:Unmounting installation source
+INFO:program:Running... umount /run/install/sources/mount-0001-iso
+INFO:program:stderr:
+INFO:program:b'umount: /run/install/sources/mount-0001-iso: no mount point specified.'
+DEBUG:program:Return code: 32
+DEBUG:anaconda.modules.payloads.source.mount_tasks:Unmounting installation source
+INFO:program:Running... umount /run/install/sources/mount-0000-image
+DEBUG:program:Return code: 0
+INFO:anaconda.modules.payloads.payload.live_image.installation:Nothing to remove.
+INFO:anaconda.core.threads:Thread Done: AnaTaskThread-InstallLiveImageTask-1 (281472512114976)
+DEBUG:anaconda.modules.payloads.payload.payload_base:The kernel version list is set to: ['7.3.8-300.fc45.aarch64']
+INFO:anaconda.core.threads:Running Thread: AnaTaskThread-CopyDriverDisksFilesTask-1 (281472512114976)
+INFO:anaconda.modules.common.task.task:Copy driver disks files
+INFO:anaconda.core.threads:Thread Done: AnaTaskThread-CopyDriverDisksFilesTask-1 (281472512114976)
+DEBUG:anaconda.modules.common.base.base:Generating kickstart...
+DEBUG:dasbus.connection:Publishing an object at /org/fedoraproject/Anaconda/Modules/Payloads/Task/5.
+INFO:anaconda.core.threads:Running Thread: AnaTaskThread-TearDownSourcesTask-1 (281472512114976)
+INFO:anaconda.modules.common.task.task:Tear down installation sources
+DEBUG:anaconda.modules.payloads.base.initialization:Tearing down sources...
+DEBUG:anaconda.modules.payloads.base.initialization:Tearing down a source: Source(type='LIVE_IMAGE', url='file:///run/initramfs/live/LiveOS/squashfs.img')
+INFO:anaconda.core.threads:Thread Done: AnaTaskThread-TearDownSourcesTask-1 (281472512114976)
+DEBUG:dasbus.connection:Disconnecting from the bus.

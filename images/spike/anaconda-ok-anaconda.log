@@ -1,0 +1,137 @@
+08:08:25,563 DBG core.util: VARIANT_ID not found in os-release files
+08:08:25,563 INF core.configuration.profile: Loading information about profiles from /etc/anaconda/profile.d.
+08:08:25,563 INF core.configuration.profile: Found the 'almalinux' profile at /etc/anaconda/profile.d/almalinux.conf.
+08:08:25,563 INF core.configuration.profile: Found the 'centos' profile at /etc/anaconda/profile.d/centos.conf.
+08:08:25,563 INF core.configuration.profile: Found the 'circle' profile at /etc/anaconda/profile.d/circle.conf.
+08:08:25,564 INF core.configuration.profile: Found the 'fedora-budgie' profile at /etc/anaconda/profile.d/fedora-budgie.conf.
+08:08:25,564 INF core.configuration.profile: Found the 'fedora-cinnamon' profile at /etc/anaconda/profile.d/fedora-cinnamon.conf.
+08:08:25,564 INF core.configuration.profile: Found the 'fedora-designsuite' profile at /etc/anaconda/profile.d/fedora-designsuite.conf.
+08:08:25,564 INF core.configuration.profile: Found the 'fedora-eln' profile at /etc/anaconda/profile.d/fedora-eln.conf.
+08:08:25,564 INF core.configuration.profile: Found the 'fedora-i3' profile at /etc/anaconda/profile.d/fedora-i3.conf.
+08:08:25,564 INF core.configuration.profile: Found the 'fedora-iot' profile at /etc/anaconda/profile.d/fedora-iot.conf.
+08:08:25,564 INF core.configuration.profile: Found the 'fedora-kde-mobile' profile at /etc/anaconda/profile.d/fedora-kde-mobile.conf.
+08:08:25,564 INF core.configuration.profile: Found the 'fedora-kde' profile at /etc/anaconda/profile.d/fedora-kde.conf.
+08:08:25,564 INF core.configuration.profile: Found the 'fedora-kinoite' profile at /etc/anaconda/profile.d/fedora-kinoite.conf.
+08:08:25,565 INF core.configuration.profile: Found the 'fedora-lxde' profile at /etc/anaconda/profile.d/fedora-lxde.conf.
+08:08:25,565 INF core.configuration.profile: Found the 'fedora-lxqt' profile at /etc/anaconda/profile.d/fedora-lxqt.conf.
+08:08:25,565 INF core.configuration.profile: Found the 'fedora-matecompiz' profile at /etc/anaconda/profile.d/fedora-matecompiz.conf.
+08:08:25,565 INF core.configuration.profile: Found the 'fedora-sericea' profile at /etc/anaconda/profile.d/fedora-sericea.conf.
+08:08:25,565 INF core.configuration.profile: Found the 'fedora-server' profile at /etc/anaconda/profile.d/fedora-server.conf.
+08:08:25,565 INF core.configuration.profile: Found the 'fedora-silverblue' profile at /etc/anaconda/profile.d/fedora-silverblue.conf.
+08:08:25,565 INF core.configuration.profile: Found the 'fedora-soas' profile at /etc/anaconda/profile.d/fedora-soas.conf.
+08:08:25,566 INF core.configuration.profile: Found the 'fedora-sway' profile at /etc/anaconda/profile.d/fedora-sway.conf.
+08:08:25,566 INF core.configuration.profile: Found the 'fedora-workstation' profile at /etc/anaconda/profile.d/fedora-workstation.conf.
+08:08:25,566 INF core.configuration.profile: Found the 'fedora-xfce' profile at /etc/anaconda/profile.d/fedora-xfce.conf.
+08:08:25,566 INF core.configuration.profile: Found the 'fedora' profile at /etc/anaconda/profile.d/fedora.conf.
+08:08:25,566 INF core.configuration.profile: Found the 'navix' profile at /etc/anaconda/profile.d/navix.conf.
+08:08:25,566 INF core.configuration.profile: Found the 'ovirt' profile at /etc/anaconda/profile.d/ovirt.conf.
+08:08:25,566 INF core.configuration.profile: Found the 'rhel' profile at /etc/anaconda/profile.d/rhel.conf.
+08:08:25,566 INF core.configuration.profile: Found the 'rhvh' profile at /etc/anaconda/profile.d/rhvh.conf.
+08:08:25,567 INF core.configuration.profile: Found the 'rocky' profile at /etc/anaconda/profile.d/rocky.conf.
+08:08:25,567 INF core.configuration.profile: Found the 'scientific-linux' profile at /etc/anaconda/profile.d/scientific-linux.conf.
+08:08:25,567 INF core.configuration.profile: Found the 'virtuozzo-linux' profile at /etc/anaconda/profile.d/virtuozzo-linux.conf.
+08:08:25,567 DBG core.configuration.profile: Detecting a profile for ID=fedora, VARIANT_ID=None.
+08:08:25,567 INF core.configuration.profile: The 'fedora' profile is detected.
+08:08:25,567 INF core.configuration.anaconda: Load the 'fedora' profile configuration.
+08:08:25,568 INF main: /usr/sbin/anaconda 45.30-1.fc45
+08:08:25,568 INF core.util: Reporting the IPMI event: 7
+08:08:25,727 INF startup_utils: check_memory(): total:3505, needed:320
+08:08:25,727 DBG startup_utils: Don't set up proxy variables.
+08:08:25,742 INF main: anaconda called with cmdline = ['/usr/sbin/anaconda', '--cmdline', '--kickstart', '/root/ks-ok.cfg']
+08:08:25,742 INF main: Default encoding = utf-8 
+08:08:25,742 INF main: Found a kickstart file: /root/ks-ok.cfg
+08:08:25,743 INF misc: Configuration loaded from: ['/run/anaconda/anaconda.conf', '/etc/anaconda/profile.d/fedora.conf', '/etc/anaconda/conf.d/00-do-nothing.conf', '/etc/anaconda/conf.d/01-still-do-nothing.conf']
+08:08:25,743 INF misc: Writing the runtime configuration to: /run/anaconda/anaconda.conf
+08:08:25,764 INF core.dbus: Connecting to the Anaconda bus at unix:path=/tmp/dbus-Z75qKfU9Kg,guid=409743bec9c71f1d441b46496b1d00f9.
+08:08:27,336 INF startup_utils: Parsing kickstart: /root/ks-ok.cfg
+08:08:27,613 WRN kickstart: Command cmdline will be parsed in DBus module.
+08:08:27,614 WRN kickstart: Command liveimg will be parsed in DBus module.
+08:08:27,614 WRN kickstart: Command ignoredisk will be parsed in DBus module.
+08:08:27,614 WRN kickstart: Command clearpart will be parsed in DBus module.
+08:08:27,614 WRN kickstart: Command zerombr will be parsed in DBus module.
+08:08:27,614 WRN kickstart: Command autopart will be parsed in DBus module.
+08:08:27,614 WRN kickstart: Command bootloader will be parsed in DBus module.
+08:08:27,614 WRN kickstart: Command keyboard will be parsed in DBus module.
+08:08:27,614 WRN kickstart: Command lang will be parsed in DBus module.
+08:08:27,615 WRN kickstart: Command timezone will be parsed in DBus module.
+08:08:27,615 WRN kickstart: Command rootpw will be parsed in DBus module.
+08:08:27,615 WRN kickstart: Command firstboot will be parsed in DBus module.
+08:08:27,615 WRN kickstart: Command selinux will be parsed in DBus module.
+08:08:28,118 DBG anaconda: setting display mode to TUI
+08:08:28,135 DBG localization: scripts found for locale en_US.UTF-8: ['Latn']
+08:08:28,135 DBG localization: console fonts found for locale en_US.UTF-8: ['eurlatgr']
+08:08:28,135 DBG localization: setting console font to eurlatgr
+08:08:28,143 DBG localization: console font set successfully to eurlatgr
+08:08:28,143 DBG localization: setting locale to: en_US.UTF-8
+08:08:28,160 DBG network: Initialization started.
+08:08:28,170 DBG network: Devices found: []
+08:08:28,175 DBG network: Running task Apply kickstart
+08:08:28,286 DBG network: Apply kickstart result: []
+08:08:28,298 DBG network: Running task Persist initramfs configuration
+08:08:28,412 DBG network: Persist initramfs configuration result: []
+08:08:28,415 DBG network: Creating network configurations.
+08:08:28,421 DBG network: Initialization finished.
+08:08:28,423 INF core.threads: Running Thread: AnaWaitForConnectingNMThread (281472716353824)
+08:08:28,424 DBG anaconda: changing display mode from TUI to TUI
+08:08:28,424 DBG anaconda: working in noninteractive mode
+08:08:28,434 INF core.threads: Thread Done: AnaWaitForConnectingNMThread (281472716353824)
+08:08:28,448 WRN stdout: Not asking for remote desktop session because of an automated install
+08:08:28,449 WRN stdout: Not asking for RDP mode because we don't have a network
+08:08:28,449 WRN stdout: Not asking for remote desktop because we don't have grdctl
+08:08:28,450 INF anaconda: Display mode is set to 'noninteractive text mode'.
+08:08:28,472 INF startup_utils: check_memory(): total:3505, needed:320
+08:08:28,485 DBG startup_utils: no default systemd target set & in text/remote desktop mode - setting multi-user.target.
+08:08:28,623 DBG core.storage: LABEL=OEMDRV matches [] for devicetree=None and disks_only=True
+08:08:28,624 INF core.threads: Running Thread: AnaStorageThread (281472716353824)
+08:08:28,651 INF core.threads: Running Thread: AnaTimeInitThread (281472707719456)
+08:08:28,846 DBG payload.manager: Restarting payload thread
+08:08:28,846 INF core.threads: Running Thread: AnaPayloadRestartThread (281472493678880)
+08:08:28,846 INF startup_utils: Geolocation is disabled due to automated kickstart based installation.
+08:08:28,847 INF core.threads: Running Thread: AnaPayloadThread (281472485224736)
+08:08:28,847 INF core.threads: Thread Done: AnaPayloadRestartThread (281472493678880)
+08:08:28,866 DBG simpleline: GLib event loop is used!
+08:08:29,024 INF core.hw: Skipping detection of SMT.
+08:08:29,025 INF lifecycle: Adding controller: SummaryHub
+08:08:29,036 INF lifecycle: Module initialized: LangSpoke
+08:08:29,039 INF lifecycle: Module initialized: TimeSpoke
+08:08:29,043 INF lifecycle: Module initialized: NetworkSpoke
+08:08:29,044 INF core.threads: Running Thread: AnaStorageWatcher (281472468513056)
+08:08:29,045 INF lifecycle: Module initialized: PasswordSpoke
+08:08:29,046 WRN ui.tui.hubs: Spoke PasswordSpoke initialization failure!
+08:08:29,047 INF lifecycle: Module initialized: UserSpoke
+08:08:29,047 INF lifecycle: Initialization of all modules (6) has been started.
+08:08:29,048 WRN misc: /usr/lib64/python3.15/site-packages/gi/events.py:803: DeprecationWarning: 'asyncio.AbstractEventLoopPolicy' is deprecated and slated for removal in Python 3.16
+  AbstractEventLoopPolicy = getattr(asyncio, "AbstractEventLoopPolicy", object)
+
+08:08:29,000 DBG timezone: Clock floor: /.buildstamp not found, skipping.
+08:08:29,000 INF core.threads: Thread Done: AnaTimeInitThread (281472707719456)
+08:08:31,193 INF core.threads: Thread Done: AnaStorageThread (281472716353824)
+08:08:31,198 DBG ui.lib.storage: Applying partitioning
+08:08:31,199 DBG ui.tui.spokes.storage: Saving storage configuration...
+08:08:31,976 DBG ui.tui.spokes.storage: Checking storage configuration...
+08:08:32,091 DBG ui.lib.storage: Validation has been completed: ValidationReport(error_messages=[], warning_messages=[])
+08:08:32,207 DBG ui.lib.storage: Partitioning has been applied.
+08:08:32,207 INF lifecycle: Module initialized: StorageSpoke
+08:08:32,208 INF lifecycle: All modules have been initialized.
+08:08:32,208 INF core.threads: Thread Done: AnaStorageWatcher (281472468513056)
+08:08:32,220 INF core.threads: Thread Done: AnaPayloadThread (281472485224736)
+08:08:32,761 DBG simpleline: Scheduling screen SummaryHub
+08:08:32,762 DBG simpleline: New signal RenderScreenSignal enqueued with source ScreenScheduler
+08:08:32,763 DBG simpleline: Scheduling screen ProgressSpoke
+08:08:32,764 DBG simpleline: Starting main loop
+08:08:32,766 DBG simpleline: Processing screen ScreenData(SummaryHub,None,False)
+08:08:32,836 DBG simpleline: Input is required by ScreenData(SummaryHub,None,False) screen
+08:08:32,859 INF ui.lib.space: fs space: 32.94 GiB  needed: 4.38 GiB
+08:08:32,861 DBG simpleline: New signal CloseScreenSignal enqueued with source SummaryHub
+08:08:32,861 DBG simpleline: Closing screen ScreenData(SummaryHub,None,False) from SummaryHub
+08:08:32,862 DBG simpleline: New signal RenderScreenSignal enqueued with source ScreenScheduler
+08:08:32,862 DBG simpleline: Processing screen ScreenData(ProgressSpoke,None,False)
+08:08:32,878 DBG ui.tui.spokes.installation_progress: The installation has started.
+08:10:43,836 DBG ui.tui.spokes.installation_progress: The installation has finished.
+08:10:43,930 INF core.util: Reporting the IPMI event: 8
+08:10:43,931 DBG simpleline: New signal ScreenReadySignal enqueued with source ProgressSpoke
+08:10:43,943 DBG simpleline: Input is required by ScreenData(ProgressSpoke,None,False) screen
+08:10:43,947 DBG simpleline: New signal InputReceivedSignal enqueued with source InputHandlerRequest
+08:10:43,948 DBG simpleline: New signal InputReadySignal enqueued with source ProgressSpoke
+08:10:43,949 DBG simpleline: Main loop ended. Running callback if set.
+08:10:43,950 INF core.util: Reporting the IPMI event: 9
