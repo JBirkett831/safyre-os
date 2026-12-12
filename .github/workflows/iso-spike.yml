@@ -5,6 +5,13 @@ name: iso-spike
 
 on:
   workflow_dispatch:
+  # Ruling R8: workflow_dispatch only works for workflows on the default
+  # branch, so on branch iso the spike runs on pushes (paths-filtered).
+  push:
+    branches: [iso]
+    paths:
+      - "images/**"
+      - ".github/workflows/iso-spike.yml"
 
 jobs:
   build:
