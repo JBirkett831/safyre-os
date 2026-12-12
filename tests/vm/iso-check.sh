@@ -123,7 +123,8 @@ boot_args=$(awk '/menuentry "Try Safyre OS"/ { on = 1; next }
   on && $1 ~ /^linux(efi)?$/ { $1 = ""; $2 = ""; sub(/^ +/, ""); print; exit }' "$work/grub.cfg")
 [ -n "$boot_args" ] || die "no 'Try Safyre OS' kernel line in the ISO's grub.cfg"
 say "ISO $iso ($arch, $accel); its command line: $boot_args"
-harness_args="console=tty0 console=$console systemd.journald.forward_to_console=1 plymouth.ignore-serial-consoles systemd.debug-shell=1"
+harness_args="console=tty0 console=$console systemd.journald.forward_to_console=1 systemd.debug-shell=1"
+# (Not plymouth.ignore-serial-consoles: plymouthd segfaults with it, F45.)
 
 # ---- QEMU ------------------------------------------------------------------------
 # vm_start NAME [QEMU ARGS...]: starts the VM in the background, serial to
@@ -162,9 +163,11 @@ vm_wait_exit() {
   while alive && [ $SECONDS -lt $end ]; do sleep 2; done
   ! alive
 }
+# vm_stop: the power button first. meniscus (desktop and greeter) holds the
+# power key and suspends instead, which also syncs the disks; then QEMU stops.
 vm_stop() {
   qmp powerdown >/dev/null 2>&1 || :
-  vm_wait_exit 180 || { say "no clean power-off; stopping QEMU"; qmp quit >/dev/null 2>&1 || kill "$vm_pid"; vm_wait_exit 20 || :; }
+  vm_wait_exit 60 || { qmp quit >/dev/null 2>&1 || kill "$vm_pid"; vm_wait_exit 20 || :; }
 }
 # wait_drawn FILE END SETTLE: polls screenshots until one is drawn, waits
 # SETTLE seconds more and saves FILE.

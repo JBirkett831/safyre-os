@@ -74,11 +74,13 @@ the autoinstall hook, boots the disk to the setup drop and checks it offline
 (`tests/vm/guest-checks.sh`).
 
 **Plymouth splash:** not checked automatically. iso-check saves `splash.png`
-when the serial log shows the switch from the initrd (best effort: the frame
-may be the drop, or already black on a fast KVM boot). To check it by eye,
-boot the ISO in QEMU with a display window (`-display gtk`, no `-kernel`, so
-the shipped GRUB entry with `quiet rhgb` runs unchanged) and watch: the Safyre
-drop must show between GRUB and the desktop, with no Fedora logo.
+at the switch from the initrd (best effort). In QEMU with `virtio-gpu` no
+splash frame shows at all (Task 7, aarch64 KVM, shipped command line,
+screenshots every 0.7 s): the screen stays "Display output is not active"
+from the firmware until meniscus draws the desktop, so `splash.png` is black.
+Check the splash by eye on real hardware (or a VM with a firmware
+framebuffer): boot the shipped `Try Safyre OS` entry unchanged and watch; the
+Safyre drop must show between GRUB and the desktop, with no Fedora logo.
 
 ## check-image.sh
 

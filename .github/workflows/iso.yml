@@ -40,6 +40,7 @@ env:
 
 jobs:
   build:
+    name: ${{ matrix.arch }}
     strategy:
       fail-fast: false
       matrix:
@@ -80,6 +81,21 @@ jobs:
           sudo docker run --rm -v "$PWD":/src:ro registry.fedoraproject.org/fedora:45 bash -c \
             'dnf -y -q install xorriso mtools erofs-utils >/dev/null && /src/images/check-image.sh /src/out/Safyre-OS-*-${{ matrix.arch }}.iso'
 
+      - name: Keep kiwi log
+        if: always()
+        run: sudo cp "$RUNNER_TEMP/work/kiwi.log" out/kiwi-${{ matrix.arch }}.log || true
+
+      # Uploaded before the boot check, so the ISO can be fetched while the
+      # (long, TCG) boot check still runs.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iso-${{ matrix.arch }}
+          path: out/
+          retention-days: ${{ github.ref_type == 'tag' && 14 || 3 }}
+          compression-level: 0
+          if-no-files-found: ignore
+
       - name: Install QEMU
         run: |
           sudo apt-get update -q
@@ -100,10 +116,6 @@ jobs:
           tests/vm/iso-check.sh --iso out/Safyre-OS-*-${{ matrix.arch }}.iso \
             --arch ${{ matrix.arch }} ${{ matrix.check }} --out vm-check
 
-      - name: Keep kiwi log
-        if: always()
-        run: sudo cp "$RUNNER_TEMP/work/kiwi.log" out/kiwi-${{ matrix.arch }}.log || true
-
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -113,15 +125,6 @@ jobs:
             vm-check/*.log
             vm-check/*.txt
           retention-days: 14
-          if-no-files-found: ignore
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: iso-${{ matrix.arch }}
-          path: out/
-          retention-days: ${{ github.ref_type == 'tag' && 14 || 3 }}
-          compression-level: 0
           if-no-files-found: ignore
 
   release:

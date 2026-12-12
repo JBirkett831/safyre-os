@@ -88,8 +88,9 @@ Needs `qemu-system-<arch>`, `qemu-img`, `python3`, UEFI firmware (Fedora:
 - **Live boot.** The ISO's kernel and initrd boot directly (`-kernel`), with
   the ISO's own `Try Safyre OS` command line (read from its `grub.cfg`) plus
   harness-only arguments: `console=tty0 console=ttyAMA0|ttyS0
-  systemd.journald.forward_to_console=1 plymouth.ignore-serial-consoles
-  systemd.debug-shell=1`. Nothing is baked into the ISO. The serial console
+  systemd.journald.forward_to_console=1 systemd.debug-shell=1`
+  (not `plymouth.ignore-serial-consoles`: plymouthd segfaults with it).
+  Nothing is baked into the ISO. The serial console
   is for logs only (a debug shell on it hangs `systemd-firstboot`); the debug
   shell is a root shell on tty9 (Ctrl+Alt+F9 via `qmp.py key ctrl+alt+f9`).
   Ready = the Install drop starts its helper (`pkexec` logs
