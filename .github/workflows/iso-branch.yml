@@ -1,17 +1,17 @@
-# TEMPORARY (Task 6 Step 1 spike): builds the Safyre OS live ISO with kiwi on
-# both arches and keeps it as a short-lived workflow artifact. Task 7 replaces
-# this file with iso.yml.
-name: iso-spike
+# Builds and checks the Safyre OS live ISOs on pushes to branch iso (both
+# arches) and keeps them as short-lived workflow artifacts. Ruling R8:
+# workflow_dispatch only works for workflows on the default branch, so on
+# branch iso the build runs on pushes (paths-filtered). Task 7 replaces this
+# file with iso.yml (manual + iso-* tags, VM checks, draft release).
+name: iso-branch
 
 on:
   workflow_dispatch:
-  # Ruling R8: workflow_dispatch only works for workflows on the default
-  # branch, so on branch iso the spike runs on pushes (paths-filtered).
   push:
     branches: [iso]
     paths:
       - "images/**"
-      - ".github/workflows/iso-spike.yml"
+      - ".github/workflows/iso-branch.yml"
 
 jobs:
   build:
@@ -38,8 +38,12 @@ jobs:
           sudo docker run --rm --privileged \
             -v "$PWD":/src -v "$RUNNER_TEMP/work":/work \
             registry.fedoraproject.org/fedora:45 \
-            /src/images/build.sh ${{ matrix.arch }} /src/out
+            /src/images/build.sh ${{ matrix.arch }} /src/out --local-packages
           ls -l out
+      - name: Check ISO (images/check-image.sh, unprivileged container)
+        run: |
+          sudo docker run --rm -v "$PWD":/src:ro registry.fedoraproject.org/fedora:45 bash -c \
+            'dnf -y -q install xorriso mtools erofs-utils >/dev/null && /src/images/check-image.sh /src/out/Safyre-OS-*-${{ matrix.arch }}.iso'
       - name: Keep kiwi log
         if: always()
         run: sudo cp "$RUNNER_TEMP/work/kiwi.log" out/kiwi-${{ matrix.arch }}.log || true

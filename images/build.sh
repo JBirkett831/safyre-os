@@ -1,16 +1,30 @@
 #!/usr/bin/env bash
-# build.sh ARCH OUTDIR: builds the Safyre OS live ISO for ARCH (aarch64 or
-# x86_64, must be this machine's arch) with kiwi, into
-# OUTDIR/Safyre-OS-<YYYYMMDD>-<ARCH>.iso (+ .sha256).
+# build.sh ARCH OUTDIR [--local-packages | --copr-only]: builds the Safyre OS
+# live ISO for ARCH (aarch64 or x86_64, must be this machine's arch) with
+# kiwi, into OUTDIR/Safyre-OS-<YYYYMMDD>-<ARCH>.iso (+ .sha256, .packages).
 #
-# Runs as root inside a privileged Fedora 45 container (the GitHub workflow
-# starts it). Work files go to WORK (default /work, mount a real disk there:
-# kiwi's image root should not live on the container's overlayfs).
-# LOCAL_PACKAGES=0 skips local-repo.sh (COPR only).
+# Runs as root inside a privileged Fedora 45 container (`make iso` and the
+# GitHub workflow start it). Work files go to WORK (default /work, mount a
+# real disk there: kiwi's image root should not live on overlayfs).
+#
+# Packages come from Fedora + the Safyre COPR. --local-packages (the default
+# while Safyre's ISO packages are not all in COPR yet; env
+# SAFYRE_LOCAL_PACKAGES=1) also builds them from this checkout with
+# local-repo.sh into a build-time-only repo that wins over COPR; --copr-only
+# (SAFYRE_LOCAL_PACKAGES=0) skips that, for tag builds once COPR has
+# everything. Neither repo is written into the image.
 set -euo pipefail
 
-arch=${1:?usage: build.sh ARCH OUTDIR}
-out=${2:?usage: build.sh ARCH OUTDIR}
+usage() { echo "usage: build.sh ARCH OUTDIR [--local-packages | --copr-only]" >&2; exit 2; }
+arch=${1:-}; out=${2:-}
+[ -n "$arch" ] && [ -n "$out" ] || usage
+local_pkgs=${SAFYRE_LOCAL_PACKAGES:-1}
+case ${3:-} in
+  '') ;;
+  --local-packages) local_pkgs=1 ;;
+  --copr-only) local_pkgs=0 ;;
+  *) usage ;;
+esac
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 work=${WORK:-/work}
 max=2147483648
@@ -25,11 +39,13 @@ kiwi-ng --version
 
 mkdir -p "$work" "$out"
 repos=()
-if [ "${LOCAL_PACKAGES:-1}" = 1 ]; then
-  step "Building local packages"
+if [ "$local_pkgs" = 1 ]; then
+  step "Building local packages (build-time repo safyre-local)"
   rm -rf "$work/localrepo"
   "$here/local-repo.sh" "$work/localrepo"
   repos+=(--add-repo "dir://$work/localrepo,rpm-md,safyre-local,1,false,false")
+else
+  step "COPR only: no local packages"
 fi
 
 step "Fetching the Safyre COPR key"
@@ -47,10 +63,20 @@ iso=$(find "$work/kiwi" -maxdepth 1 -name '*.iso' | head -n1)
 name=Safyre-OS-$(date -u +%Y%m%d)-$arch.iso
 mv "$iso" "$out/$name"
 (cd "$out" && sha256sum "$name" >"$name.sha256")
-size=$(stat -c %s "$out/$name")
-step "$name: $size bytes"
-# Package list for the findings (size work).
 cp "$work/kiwi"/*.packages "$out/$name.packages" 2>/dev/null || :
+
+# Where the space goes (for trimming; informational).
+step "Size report"
+root=$work/kiwi/build/image-root
+if [ -d "$root" ]; then
+  echo "Biggest installed packages (KiB):"
+  chroot "$root" rpm -qa --qf '%{SIZE} %{NAME}\n' | sort -n | tail -25 | awk '{ printf "  %8d %s\n", $1 / 1024, $2 }'
+fi
+xorriso -indev "$out/$name" -find / -type f -exec lsdl 2>/dev/null \
+  | awk '$5 > 1000000 { print "  " $5, $NF }' || :
+
+size=$(stat -c %s "$out/$name")
+step "$name: $size bytes ($((size * 1000 / max / 10)).$((size * 1000 / max % 10)) % of 2 GiB)"
 if [ "$size" -ge "$max" ]; then
   echo "build.sh: $name is $size bytes, not under 2 GiB ($max)" >&2
   exit 1

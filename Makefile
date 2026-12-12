@@ -4,9 +4,9 @@ FEDORA ?= $(shell rpm -E %fedora)
 IMAGE  ?= registry.fedoraproject.org/fedora:$(FEDORA)
 OUT    ?= $(CURDIR)/build/srpms
 SPECS  := $(wildcard packages/*/*.spec)
-SHELL_FILES := $(wildcard scripts/*.sh scripts/lib/*.sh scripts/session/* tests/*.sh tests/identity/*.sh tests/vm/*.sh tests/helpers/*.bash images/local-repo.sh images/root/usr/libexec/safyre-install-post packages/*/*.sh packages/safnet-search/safnet-search-check packages/safyre-release-identity/safyre-boot-name.in packages/safyre-release-identity-fedora/upstream.env)
+SHELL_FILES := $(wildcard scripts/*.sh scripts/lib/*.sh scripts/session/* tests/*.sh tests/identity/*.sh tests/vm/*.sh tests/helpers/*.bash images/local-repo.sh images/build.sh images/check-image.sh images/config.sh images/root/usr/libexec/safyre-install-post packages/*/*.sh packages/safnet-search/safnet-search-check packages/safyre-release-identity/safyre-boot-name.in packages/safyre-release-identity-fedora/upstream.env)
 
-.PHONY: help lint test-scripts test-packages test-install-package test-removal test-identity availability srpms clean
+.PHONY: help lint iso check-iso test-scripts test-packages test-install-package test-removal test-identity availability srpms clean
 
 help:
 	@echo "make lint           ShellCheck on all scripts, rpmlint on all specs"
@@ -17,6 +17,8 @@ help:
 	@echo "make test-identity  (aarch64) Asahi basic identity -> Safyre's, upgrade paths (dnf + PackageKit)"
 	@echo "make availability   markdown table of which apps exist for aarch64/x86_64"
 	@echo "make srpms OUT=dir  one source RPM per package (used by COPR)"
+	@echo "make iso ARCH=x     live ISO into build/iso (privileged podman, this machine's arch; ~25 GB free disk)"
+	@echo "make check-iso ISO=file  check a live ISO (images/check-image.sh, unprivileged container)"
 
 lint:
 	shellcheck -x $(SHELL_FILES)
@@ -74,6 +76,25 @@ endif
 
 availability:
 	@scripts/check-availability.sh
+
+# Live ISO (kiwi). Needs root inside the container (loop devices, chroot), so
+# podman runs privileged; build/iso/work holds kiwi's image root.
+# ISO_PACKAGES=--copr-only skips building Safyre packages from this checkout.
+ARCH ?= $(shell uname -m)
+ISO_PACKAGES ?= --local-packages
+ROOT_PODMAN ?= $(if $(filter 0,$(shell id -u)),podman,sudo podman)
+iso:
+	mkdir -p build/iso/work
+	$(ROOT_PODMAN) run --rm --privileged --pull=missing \
+	  -v "$(CURDIR)":/src:z -v "$(CURDIR)/build/iso/work":/work:z \
+	  registry.fedoraproject.org/fedora:45 \
+	  /src/images/build.sh $(ARCH) /src/build/iso $(ISO_PACKAGES)
+
+check-iso:
+	@test -n "$(ISO)" || { echo "usage: make check-iso ISO=path/to.iso"; exit 2; }
+	podman run --rm --pull=missing -v "$(abspath $(dir $(ISO)))":/iso:ro,z -v "$(CURDIR)/images":/images:ro,z \
+	  registry.fedoraproject.org/fedora:45 bash -c \
+	  'dnf -y -q install xorriso mtools erofs-utils >/dev/null && /images/check-image.sh "/iso/$(notdir $(ISO))"'
 
 # Each Safyre package gets a tarball named <name>-<version>.tar.gz holding
 # everything the specs install from (art, config, session script, licenses).

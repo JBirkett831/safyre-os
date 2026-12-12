@@ -1,0 +1,3 @@
+# Build-time-only files kiwi leaves out of LiveOS/squashfs.img (the live root).
+exclude:
+- etc/dracut.conf.d/90-safyre-live-initrd.conf

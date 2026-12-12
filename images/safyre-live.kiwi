@@ -1,13 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Safyre OS live ISO (spike, Task 6 Step 1). Built from Fedora's own kiwi
-  descriptions (fedora-kiwi-descriptions, branch f45: Fedora.kiwi,
-  components/liveinstall.xml, components/boot.xml, repositories/core.xml),
-  flattened into one file and trimmed to Safyre. See README.md.
+  Safyre OS live ISO: boots straight into Safyre ("try"), with the Install
+  drop. Built from Fedora's own kiwi descriptions (fedora-kiwi-descriptions,
+  branch f45: Fedora.kiwi, components/liveinstall.xml, components/boot.xml,
+  repositories/core.xml), flattened into one file and trimmed to Safyre.
+  See README.md.
 
-  Repositories added at build time by build.sh (not in the image):
+  Repositories added at build time by build.sh (not in the image; the image's
+  own repo files are Fedora's + the Safyre COPR from root/):
     safyre-copr   COPR safyre/safyre for this arch
-    safyre-local  packages built from this checkout (local-repo.sh)
+    safyre-local  packages built from this checkout (local-repo.sh), only
+                  with build.sh --local-packages (the default for now)
 -->
 <image schemaversion="7.4" name="Safyre-OS">
 	<description type="system">
@@ -26,7 +29,7 @@
 		<type image="iso"
 			publisher="Safyre OS" volid="Safyre-OS" application_id="Safyre-OS"
 			primary="true" flags="dmsquash" filesystem="erofs" erofscompression="lzma,level=6" mediacheck="false"
-			firmware="uefi" efiparttable="gpt" efifatimagesize="30" kernelcmdline="quiet rhgb"
+			firmware="uefi" eficsm="false" efiparttable="gpt" efifatimagesize="30" kernelcmdline="quiet rhgb"
 			fscreateoptions="-Efragments -C 1048576"
 			>
 			<bootloader name="grub2" grub_template="grub.cfg.iso-template" console="console" timeout="5"/>
@@ -60,19 +63,41 @@
 		<package name="kernel"/>
 		<package name="kernel-modules"/>
 		<package name="dracut-live"/>
-		<package name="glibc-all-langpacks"/>
+		<!-- English only (spec: no translations yet) -->
+		<package name="glibc-langpack-en"/>
 		<package name="livesys-scripts"/>
 		<package name="btrfs-progs"/>
 		<package name="dosfstools"/>
 		<package name="e2fsprogs"/>
 		<package name="plymouth"/>
-		<!-- Safyre -->
+		<!-- Safyre: the desktop (meniscus, session, greeter, theme, branding,
+		     Plymouth theme) and every Safyre app, listed one by one (spec 6.6:
+		     only apps built for Safyre). -->
 		<package name="safyre-desktop"/>
 		<package name="safyre-release-identity-fedora"/>
 		<package name="safyre-plymouth-theme"/>
-		<!-- Anaconda, no GUI (installs the live OS; hidden behind the Install drop) -->
+		<package name="safyre-branding"/>
+		<package name="safyre-theme"/>
+		<package name="safyre-session"/>
+		<package name="safyre-greeter"/>
+		<package name="meniscus"/>
+		<package name="safyre-settings"/>
+		<package name="safyre-files"/>
+		<package name="safnet"/>          <!-- browser, with Maps inside -->
+		<package name="safnet-search"/>
+		<package name="safyre-terminal"/>
+		<package name="safyre-battery"/>
+		<package name="safyre-image"/>
+		<package name="saf3d"/>
+		<package name="safyre-voice"/>
+		<!-- Live only: the Install drop. safyre-install-post removes it, Anaconda
+		     and livesys from the installed system. -->
+		<package name="safyre-install"/>
+		<!-- Anaconda, no GUI (installs the live OS; hidden behind the Install
+		     drop). rsync copies the live image (the payload needs it). -->
 		<package name="anaconda-core"/>
 		<package name="anaconda-tui"/>
+		<package name="rsync"/>
 		<!-- Boot -->
 		<package name="grub2-efi-aa64" arch="aarch64"/>
 		<package name="grub2-efi-aa64-modules" arch="aarch64"/>
@@ -81,14 +106,20 @@
 		<package name="grub2-efi-x64-modules" arch="x86_64"/>
 		<package name="grub2-efi-ia32" arch="x86_64"/>
 		<package name="grub2-efi-ia32-modules" arch="x86_64"/>
-		<package name="grub2-pc" arch="x86_64"/>
-		<package name="grub2-pc-modules" arch="x86_64"/>
 		<package name="shim-signed-x64" arch="x86_64"/>
 		<package name="shim-signed-ia32" arch="x86_64"/>
 		<package name="efibootmgr"/>
 		<package name="systemd-resolved"/>
 		<!-- Never on Safyre ISOs (owner: only Safyre-built apps) -->
 		<ignore name="kernel-*debug*"/>
+		<ignore name="glibc-all-langpacks"/>
+		<!-- UEFI only: no legacy BIOS GRUB -->
+		<ignore name="grub2-pc"/>
+		<ignore name="grub2-pc-modules"/>
+		<!-- No Flatpak remotes, no third-party repos -->
+		<ignore name="fedora-flathub-remote"/>
+		<ignore name="fedora-third-party"/>
+		<ignore name="fedora-workstation-repositories"/>
 		<ignore name="firefox"/>
 		<ignore name="blender"/>
 		<ignore name="anaconda-live"/>
@@ -106,6 +137,9 @@
 	<packages type="iso">
 		<!-- Filter out unwanted EFI files from the embedded ESP, see rhbz#2358785 -->
 		<file name="iso-esp-excludes.yaml" target="image/exclude_files_efifatimage.yaml"/>
+		<!-- Keeps build-time-only files (the live initrd's dracut config) out of
+		     the live root, so Anaconda never copies them to an installed disk. -->
+		<file name="live-root-excludes.yaml" target="image/exclude_files.yaml"/>
 		<package name="grub2-efi-aa64-cdboot" arch="aarch64"/>
 		<package name="grub2-efi-x64-cdboot" arch="x86_64"/>
 		<package name="grub2-efi-ia32-cdboot" arch="x86_64"/>
