@@ -156,7 +156,7 @@ if [ "$mode" = removal ]; then
   # the installed Asahi release; here a local repo offers it, as the COPR does.
   step "Offering safyre-release-identity from a local repo"
   mkdir -p /work/repos/safyre-identity
-  cp /work/build/rpms/noarch/safyre-release-identity-*.rpm /work/repos/safyre-identity/
+  cp /work/build/rpms/noarch/safyre-release-identity-[0-9]*.rpm /work/repos/safyre-identity/
   createrepo_c -q /work/repos/safyre-identity
   printf '[safyre-identity]\nname=safyre-identity\nbaseurl=file:///work/repos/safyre-identity\ngpgcheck=0\n' \
     >/etc/yum.repos.d/safyre-identity.repo

@@ -6,6 +6,8 @@
 # once everything has worked; any failure exits non-zero with nothing written.
 #
 # SAFYRE_IDENTITY_UPSTREAM_RPM=<file> uses a local RPM instead of downloading.
+# SAFYRE_IDENTITY_ENV=<file> reads that upstream.env instead of the one next to
+# this script (the plain-Fedora flavour does).
 #
 # Usage: fetch-sources.sh <output-dir>
 set -euo pipefail
@@ -15,7 +17,7 @@ root=$(cd "$here/../.." && pwd)
 out=${1:?usage: fetch-sources.sh <output-dir>}
 
 # shellcheck source=/dev/null
-. "$here/upstream.env"
+. "${SAFYRE_IDENTITY_ENV:-$here/upstream.env}"
 
 work=$(mktemp -d)
 cleanup() { [ -n "${work:-}" ] && [ -d "$work" ] && rm -r -- "$work"; }
@@ -28,10 +30,15 @@ else
   # The identity is noarch; read it from the aarch64 repo on any builder.
   FEDORA=${FEDORA:-$UPSTREAM_FEDORA}
   ARCH=aarch64
-  url=${UPSTREAM_REPO//\$FEDORA/$FEDORA}
-  url=${url//\$ARCH/$ARCH}
-  dnf download --repofrompath="asahi,$url" --repo=asahi \
-    --destdir="$work/dl" "$UPSTREAM_IDENTITY" >&2
+  # UPSTREAM_REPO_FALLBACK (optional) is tried if the first repo has no such package.
+  got=
+  for repo in "$UPSTREAM_REPO" ${UPSTREAM_REPO_FALLBACK:-}; do
+    url=${repo//\$FEDORA/$FEDORA}
+    url=${url//\$ARCH/$ARCH}
+    if dnf download --repofrompath="upstream,$url" --repo=upstream \
+      --destdir="$work/dl" "$UPSTREAM_IDENTITY" >&2; then got=1; break; fi
+  done
+  [ -n "$got" ] || { echo "fetch-sources: cannot download $UPSTREAM_IDENTITY" >&2; exit 1; }
   rpm=$(find "$work/dl" -name '*.rpm' | head -n1)
   [ -n "$rpm" ] || { echo "fetch-sources: download gave no rpm" >&2; exit 1; }
 fi

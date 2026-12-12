@@ -13,9 +13,10 @@ jobs:
       - name: Install tools
         run: dnf -y install git-core curl
       - uses: actions/checkout@v4
-      - name: Rebuild if Asahi moved ahead
+      - name: Rebuild each flavour whose upstream moved ahead
         env:
           COPR_WEBHOOK: ${{ secrets.COPR_IDENTITY_WEBHOOK }}
+          COPR_FEDORA_WEBHOOK: ${{ secrets.COPR_IDENTITY_FEDORA_WEBHOOK }}
         run: |
           set -eu
           rc=0
@@ -25,6 +26,11 @@ jobs:
             exit "$rc"
           fi
           echo "$result"
-          case $result in
-            rebuild*) curl -fsS -X POST "$COPR_WEBHOOK" ;;
-          esac
+          # One line per flavour that is behind; the other is left alone.
+          while read -r verb pkg; do
+            [ "$verb" = rebuild ] || continue
+            case $pkg in
+              safyre-release-identity) curl -fsS -X POST "$COPR_WEBHOOK" ;;
+              safyre-release-identity-fedora) curl -fsS -X POST "$COPR_FEDORA_WEBHOOK" ;;
+            esac
+          done <<<"$result"

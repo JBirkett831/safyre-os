@@ -56,3 +56,22 @@ FIXTURE="$BATS_TEST_DIRNAME/fixtures/asahi-os-release"
   [ ! -e "$out/upstream-vr" ]
   [ ! -e "$out/os-release" ]
 }
+
+@test "fedora flavour: fetch-sources builds os-release from fedora-release-identity-basic" {
+  # SAFYRE_FEDORA_IDENTITY_RPM_DIR may point at a directory that already has
+  # the rpm; otherwise it is downloaded from Fedora's updates repo.
+  dir=${SAFYRE_FEDORA_IDENTITY_RPM_DIR:-$BATS_FILE_TMPDIR/rpm}
+  if ! ls "$dir"/fedora-release-identity-basic-*.rpm >/dev/null 2>&1; then
+    dnf download --repofrompath=f,https://dl.fedoraproject.org/pub/fedora/linux/updates/45/Everything/aarch64/ \
+      --repo=f --destdir="$dir" fedora-release-identity-basic >&2
+  fi
+  rpm=$(ls "$dir"/fedora-release-identity-basic-*.rpm | head -n1)
+  out="$BATS_TEST_TMPDIR/out"
+  SAFYRE_IDENTITY_UPSTREAM_RPM=$rpm run "$BATS_TEST_DIRNAME/../../packages/safyre-release-identity-fedora/fetch-sources.sh" "$out"
+  echo "$output"
+  [ "$status" -eq 0 ]
+  grep -qxF 'NAME="Safyre OS"' "$out/os-release"
+  grep -qxF 'PRETTY_NAME="Safyre OS"' "$out/os-release"
+  grep -qxF 'ID=fedora' "$out/os-release"
+  [ "$(cat "$out/upstream-vr")" = "$(rpm -qp --qf '%{VERSION}-%{RELEASE}' "$rpm")" ]
+}
