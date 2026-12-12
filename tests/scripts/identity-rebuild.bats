@@ -83,3 +83,25 @@ teardown() { rm -r -- "$work"; }
   FEDORA_UP=fail ASAHI=45-0.17 OURS=45-0.17.s1 run "$root/scripts/identity-needs-rebuild.sh"
   [ "$status" -eq 2 ]
 }
+
+# The workflow's own step, run with a stand-in check and curl.
+workflow_step() {
+  mkdir -p "$work/wf/scripts" "$work/bin"
+  printf '#!/usr/bin/env bash\necho "rebuild safyre-release-identity"\necho "rebuild safyre-release-identity-fedora"\n' \
+    >"$work/wf/scripts/identity-needs-rebuild.sh"
+  printf '#!/usr/bin/env bash\necho "curl $*" >>"%s/curl.log"\n' "$work" >"$work/bin/curl"
+  chmod +x "$work/wf/scripts/identity-needs-rebuild.sh" "$work/bin/curl"
+  python3 -I -c 'import sys, yaml
+steps = yaml.safe_load(open(sys.argv[1]))["jobs"]["check"]["steps"]
+print(next(s["run"] for s in steps if s.get("name", "").startswith("Rebuild")))' \
+    "$root/.github/workflows/identity-rebuild.yml" >"$work/step.sh"
+  (cd "$work/wf" && PATH="$work/bin:$PATH" bash "$work/step.sh")
+}
+
+@test "workflow: a webhook secret not set up yet is skipped, the other still posts" {
+  COPR_WEBHOOK=https://example.invalid/a COPR_FEDORA_WEBHOOK= run workflow_step
+  echo "$output"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"::notice::no webhook secret for safyre-release-identity-fedora"* ]]
+  [ "$(cat "$work/curl.log")" = "curl -fsS -X POST https://example.invalid/a" ]
+}

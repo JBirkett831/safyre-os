@@ -26,11 +26,19 @@ jobs:
             exit "$rc"
           fi
           echo "$result"
+          # POST to a COPR webhook; a secret not set up yet is skipped, not a failure.
+          post() {
+            if [ -z "$1" ]; then
+              echo "::notice::no webhook secret for $2 yet; not asking COPR to rebuild it"
+            else
+              curl -fsS -X POST "$1"
+            fi
+          }
           # One line per flavour that is behind; the other is left alone.
           while read -r verb pkg; do
             [ "$verb" = rebuild ] || continue
             case $pkg in
-              safyre-release-identity) curl -fsS -X POST "$COPR_WEBHOOK" ;;
-              safyre-release-identity-fedora) curl -fsS -X POST "$COPR_FEDORA_WEBHOOK" ;;
+              safyre-release-identity) post "$COPR_WEBHOOK" "$pkg" ;;
+              safyre-release-identity-fedora) post "$COPR_FEDORA_WEBHOOK" "$pkg" ;;
             esac
           done <<<"$result"
