@@ -1,5 +1,5 @@
-# Safyre OS live boot menu (kiwi grub template; started from Fedora's
-# grub-arm.cfg.iso-template). UEFI only.
+# Safyre OS live boot menu (kiwi grub template; started from the f45 kiwi
+# descriptions' grub-arm.cfg.iso-template). UEFI only.
 
 set default="0"
 

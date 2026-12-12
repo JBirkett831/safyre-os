@@ -41,9 +41,14 @@ systemctl set-default graphical.target
 systemctl mask flatpak-add-fedora-repos.service
 
 # Repositories: Fedora, its updates and the Safyre COPR, nothing else.
-if [ -f /etc/yum.repos.d/fedora-cisco-openh264.repo ]; then
-  sed -i 's/^enabled=1/enabled=0/' /etc/yum.repos.d/fedora-cisco-openh264.repo
-fi
+# Fedora's repo files live in /usr/share/dnf5/repos.d (package-owned); dnf5
+# overrides switch the extra one off.
+mkdir -p /etc/dnf/repos.override.d
+cat >/etc/dnf/repos.override.d/80-safyre.repo <<'REPO_EOF'
+# Safyre OS: only Fedora, its updates and the Safyre COPR are enabled.
+[fedora-cisco-openh264]
+enabled=0
+REPO_EOF
 
 plymouth-set-default-theme safyre
 

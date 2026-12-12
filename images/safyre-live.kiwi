@@ -10,7 +10,7 @@
   own repo files are Fedora's + the Safyre COPR from root/):
     safyre-copr   COPR safyre/safyre for this arch
     safyre-local  packages built from this checkout (local-repo.sh), only
-                  with build.sh --local-packages (the default for now)
+                  with build.sh in local-packages mode (the default for now)
 -->
 <image schemaversion="7.4" name="Safyre-OS">
 	<description type="system">

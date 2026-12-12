@@ -1,26 +1,104 @@
 # Safyre OS live ISO (kiwi)
 
-**State: spike (Task 6 Step 1).** This folder holds a working prototype of the
-Safyre OS live ISO and the findings below. Task 6 Step 2 turns it into the real
-description (branding, checks); files and lines marked **SPIKE-ONLY** must go.
+The Safyre OS live ISOs (aarch64, x86_64): boot straight into Safyre ("Try
+Safyre OS"), with the Install drop opened once at start. UEFI only. Spike
+findings (Task 6 Step 1) are kept below under "Findings".
 
 ## Files
 
 | File | What it is |
 |---|---|
-| `safyre-live.kiwi` | kiwi description, flattened from Fedora's own (`fedora-kiwi-descriptions`, branch `f45`: `Fedora.kiwi`, `components/liveinstall.xml`, `components/boot.xml`, `repositories/core.xml`) and trimmed to Safyre |
-| `config.sh` | runs in the image root at build time (machine-id, GRUB defaults, root locked, livesys session `safyre`, greetd, graphical target) |
-| `root/` | files copied into the image (kiwi overlay) |
-| `root/usr/libexec/livesys/sessions.d/livesys-safyre` | the livesys hook: greetd auto-login of `liveuser` into `safyre-session` (live only) |
-| `root/etc/yum.repos.d/_copr:…safyre:safyre.repo` | the Safyre COPR, same file `dnf copr enable` writes on the Mac |
-| `root/etc/systemd/system/serial-getty@.service.d/spike-autologin.conf` | **SPIKE-ONLY** root shell on the serial console |
-| `grub.cfg.iso-template` | boot menu: `Try Safyre OS`, `Try Safyre OS (basic graphics)` |
+| `safyre-live.kiwi` | kiwi description, flattened from Fedora's own (`fedora-kiwi-descriptions`, branch `f45`: `Fedora.kiwi`, `components/liveinstall.xml`, `components/boot.xml`, `repositories/core.xml`) and trimmed to Safyre: every Safyre app listed by name, `safyre-install`, Anaconda without UI (+ `rsync`), English only, no grub2-pc (`eficsm="false"`: no BIOS boot image) |
+| `config.sh` | runs in the image root at build time: machine-id, GRUB defaults, root locked, asserts no people and no `initial-setup`/`plasma-setup`, livesys session `safyre`, enables livesys/livesys-late/greetd, graphical target, masks `flatpak-add-fedora-repos`, disables the openh264 repo, Plymouth theme `safyre` |
+| `root/` | files copied into the image (kiwi overlay); see below |
+| `grub.cfg.iso-template` | boot menu: `Try Safyre OS`, `Try Safyre OS (basic graphics)` (`nomodeset`) |
 | `iso-esp-excludes.yaml` | from Fedora: keeps `fb*.efi` and `fedora/` out of the ISO's EFI image |
-| `local-repo.sh OUTDIR` | builds the packages not in COPR yet (safyre-release-identity-fedora + the six lockstep packages) from this checkout into a build-time repo |
-| `build.sh ARCH OUTDIR` | the whole build, run as root in a privileged `fedora:45` container |
-| `spike/` | evidence: real Anaconda logs (Task 3 fixtures), the kickstarts used, the reboot shim |
+| `live-root-excludes.yaml` | keeps the live initrd's dracut config out of the live root (so no installed disk gets it) |
+| `local-repo.sh OUTDIR` | builds the packages not in COPR yet (safyre-release-identity-fedora, the six lockstep packages, safyre-settings + safyre-install from git) into a build-time repo |
+| `build.sh ARCH OUTDIR [--local-packages\|--copr-only]` | the whole build, as root in a privileged `fedora:45` container |
+| `check-image.sh ISO` | checks a finished ISO without mounting anything (below) |
+| `spike/` | spike evidence: real Anaconda logs (Task 3 fixtures), the kickstarts used, the reboot shim |
 
-Build (CI): `.github/workflows/iso-spike.yml` (temporary; Task 7 replaces it).
+`root/` (overlay):
+
+| Path | Live only? | What |
+|---|---|---|
+| `usr/libexec/livesys/sessions.d/livesys-safyre` | yes (removed by the post) | greetd auto-login of `liveuser` into `safyre-session` |
+| `etc/xdg/autostart/safyre-install.desktop` | yes | opens the Install drop once |
+| `etc/polkit-1/rules.d/49-safyre-live-install.rules` | yes | liveuser may run the install helper without a password |
+| `usr/libexec/safyre-install-post` | yes (removes itself) | post-install cleanup, run by the installer's kickstart `%post` |
+| `etc/dracut.conf.d/90-safyre-live-initrd.conf` | build time only (not in the live root) | slimmer live initrd: no network boot, RAID/LVM, encryption, big GPU firmware |
+| `etc/yum.repos.d/_copr:…safyre:safyre.repo` | no | the Safyre COPR, as `dnf copr enable` writes it |
+| `usr/local/share/applications/kitty.desktop` | no | hides kitty's own entry (Safyre Terminal's engine) |
+| `etc/xdg/mimeapps.list` | no | SafNet opens web links |
+
+## Building
+
+On a machine of the target arch with ~25 GB free and root (podman
+`--privileged`: kiwi needs loop devices and chroot):
+
+```
+make iso ARCH=x86_64          # or aarch64; ISO_PACKAGES=--copr-only for COPR only
+make check-iso ISO=build/iso/Safyre-OS-<YYYYMMDD>-x86_64.iso
+```
+
+Output: `build/iso/Safyre-OS-<YYYYMMDD>-<arch>.iso` + `.sha256` + `.packages`.
+`build.sh` fails if the ISO is not under 2 GiB (2147483648 bytes) and prints
+the biggest packages and ISO files.
+
+Package sources: Fedora 45 + updates and the Safyre COPR, added with
+`kiwi --add-repo` at build time only. `--local-packages` (default; env
+`SAFYRE_LOCAL_PACKAGES=1`) also builds the not-yet-released packages from
+this checkout (`local-repo.sh`; safyre-settings from `SAFYRE_SETTINGS_GIT` @
+`SAFYRE_SETTINGS_REF`, default GitHub branch `iso`) into `safyre-local`
+(priority 1, wins over COPR). `--copr-only` (`SAFYRE_LOCAL_PACKAGES=0`) is for
+tag builds once COPR has everything. Neither build repo is in the image: the
+image's enabled repos are `fedora`, `updates` and the Safyre COPR.
+
+CI: `.github/workflows/iso-branch.yml` builds and checks both arches on pushes
+to branch `iso` (Ruling R8); Task 7 replaces it with `iso.yml`.
+
+## check-image.sh
+
+`images/check-image.sh ISO` needs `xorriso`, `mtools`, `erofs-utils` and `rpm`
+and no root: it reads the ISO with `xorriso`, the EFI boot image (from the El
+Torito catalogue) with `mtools`, and the live root `LiveOS/squashfs.img`
+(erofs) in place with `dump.erofs --offset` (package list from the image's
+own rpmdb). It checks: size < 2 GiB; volume label `Safyre-OS`; UEFI El Torito
+image only (no BIOS image, no `i386-pc`/isolinux); exactly the two menu
+entries, `nomodeset` only on basic graphics; no `fedora`/`anaconda` in any
+GRUB config on the ISO or in the EFI image; kernel/initrd paths; every Safyre
+app + `safyre-install` + livesys/Anaconda/rsync/kitty installed; no Blender,
+Firefox, VS Code, Vivaldi, initial-setup, plasma-setup, grub2-pc,
+glibc-all-langpacks, Flathub/third-party repo packages, other release
+identity; os-release `NAME="Safyre OS"`; root locked, no people; repo files
+only Fedora's + COPR, enabled = `fedora`, `updates`, COPR; no Flatpak
+remotes, `flatpak-add-fedora-repos` masked; livesys/greetd/graphical/Plymouth
+wiring and the Task 5 overlay present; no SPIKE-ONLY serial autologin or
+serial getty; the live initrd dracut config not in the live root. Exit 1 on
+any FAIL. CI runs it after each build (both arches) in a plain `fedora:45`
+container.
+
+## Boot files (for test harnesses)
+
+Paths inside the ISO (Task 7 boots them directly with extra kernel args such
+as `safyre.autoinstall=/dev/vda console=ttyS0`, never baked in):
+
+| | aarch64 | x86_64 |
+|---|---|---|
+| kernel | `/boot/aarch64/loader/linux` | `/boot/x86_64/loader/linux` |
+| initrd | `/boot/aarch64/loader/initrd` | `/boot/x86_64/loader/initrd` |
+| GRUB menu | `/boot/grub2/grub.cfg` (+ `/EFI/BOOT/grub.cfg`) | same |
+| live root | `/LiveOS/squashfs.img` (erofs) | same |
+
+Kernel command line of `Try Safyre OS`: `quiet rhgb root=live:CDLABEL=Safyre-OS
+rd.live.image` (basic graphics adds `nomodeset`). The ISO carries no debug
+access (no serial auto-login); a harness adds `console=…` and its own hooks on
+the kernel command line.
+
+## Sizes
+
+SIZES_PLACEHOLDER
 
 ## Findings (spike, 2026-12-12)
 

@@ -53,9 +53,9 @@ check "no BIOS GRUB (i386-pc) or isolinux on the ISO" \
   none_found "$tmp/iso" -name i386-pc -o -name 'isolinux*' -o -name eltorito.img
 
 # The EFI boot image (FAT) the firmware actually reads.
-efi_lba=$(awk '$1 == "El" && $5 ~ /^[0-9]+$/ && $6 == "UEFI" { print $NF; exit }' <<<"$eltorito")
-efi_blks=$(awk -v n="$(awk '$6 == "UEFI" { print $5; exit }' <<<"$eltorito")" \
-  '/^El Torito img blks/ && $6 == n { print $7; exit }' <<<"$eltorito")
+efi_n=$(awk '$3 == "boot" && $7 == "UEFI" { print $6; exit }' <<<"$eltorito")
+efi_lba=$(awk '$3 == "boot" && $7 == "UEFI" { print $NF; exit }' <<<"$eltorito")
+efi_blks=$(awk -v n="$efi_n" '$3 == "img" && $4 == "blks" && $6 == n { print $7; exit }' <<<"$eltorito")
 mkdir -p "$tmp/esp"
 if [ -n "$efi_lba" ] && [ -n "$efi_blks" ]; then
   dd if="$iso" of="$tmp/esp.img" bs=2048 skip="$efi_lba" count="$efi_blks" status=none
@@ -118,15 +118,31 @@ people=$(cat_ /etc/passwd | awk -F: '$3 >= 1000 && $3 < 60000 { print $1 }' | pa
 check "no people in /etc/passwd${people:+ ($people)}" test -z "$people"
 
 # Repositories: exactly Fedora, its updates and the Safyre COPR are enabled.
-mapfile -t repo_files < <(ls_ /etc/yum.repos.d | sort)
-allowed=" fedora.repo fedora-updates.repo fedora-updates-testing.repo fedora-cisco-openh264.repo _copr:copr.fedorainfracloud.org:safyre:safyre.repo "
+# dnf5 reads /etc/yum.repos.d, /etc/distro.repos.d and /usr/share/dnf5/repos.d
+# (Fedora's own files), then /etc/dnf/repos.override.d.
+repo_files=()
+for d in /etc/yum.repos.d /etc/distro.repos.d /usr/share/dnf5/repos.d; do
+  while read -r f; do [ -n "$f" ] && repo_files+=("$d/$f"); done < <(ls_ "$d" | sort)
+done
 odd=""
-for f in "${repo_files[@]}"; do [[ $allowed == *" $f "* ]] || odd+=" $f"; done
+for f in "${repo_files[@]}"; do
+  case $f in
+    /usr/share/dnf5/repos.d/fedora.repo | /usr/share/dnf5/repos.d/fedora-updates.repo | \
+      /usr/share/dnf5/repos.d/fedora-updates-testing.repo | /usr/share/dnf5/repos.d/fedora-cisco-openh264.repo | \
+      "/etc/yum.repos.d/_copr:copr.fedorainfracloud.org:safyre:safyre.repo") ;;
+    *) odd+=" $f" ;;
+  esac
+done
 check "only Fedora and Safyre COPR repo files${odd:+ (extra:$odd)}" test -z "$odd"
-enabled=$(for f in "${repo_files[@]}"; do cat_ "/etc/yum.repos.d/$f"; echo; done | awk '
-  /^\[/ { if (id != "" && en) print id; id = substr($0, 2, length($0) - 2); en = 1; next }
-  /^enabled[[:space:]]*=/ { v = $0; sub(/^[^=]*=[[:space:]]*/, "", v); en = (v == "1" || v == "True" || v == "true") }
-  END { if (id != "" && en) print id }' | sort | paste -sd' ')
+overrides=()
+while read -r f; do [ -n "$f" ] && overrides+=("/etc/dnf/repos.override.d/$f"); done < <(ls_ /etc/dnf/repos.override.d | sort)
+enabled=$( { for f in "${repo_files[@]}"; do echo "#FILE repo"; cat_ "$f"; echo; done
+  for f in "${overrides[@]}"; do echo "#FILE override"; cat_ "$f"; echo; done; } | awk '
+  /^#FILE/ { kind = $2; id = ""; next }
+  /^\[/ { id = substr($0, 2, length($0) - 2); if (kind == "repo") { defined[id] = 1; en[id] = 1 } next }
+  /^enabled[[:space:]]*=/ && id != "" && (id in defined) {
+    v = $0; sub(/^[^=]*=[[:space:]]*/, "", v); en[id] = (v == "1" || v == "True" || v == "true") }
+  END { for (i in defined) if (en[i]) print i }' | sort | paste -sd' ')
 check "enabled repos are fedora, updates, Safyre COPR (got '$enabled')" \
   test "$enabled" = "copr:copr.fedorainfracloud.org:safyre:safyre fedora updates"
 
