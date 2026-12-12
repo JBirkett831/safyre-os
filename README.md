@@ -20,6 +20,24 @@ fallback session, "Safyre (Niri)".
   (currently 45).
 - An internet connection, and your password (the script uses `sudo`).
 
+## Try or install Safyre from an ISO
+
+Download an ISO from the [Releases](https://github.com/JBirkett831/safyre-os/releases)
+page: `aarch64` for ARM virtual machines (UTM, Parallels, QEMU/KVM on a Mac)
+and ARM UEFI machines, `x86_64` for PCs and Intel/AMD virtual machines. Check
+it against `SHA256SUMS`.
+
+- Boot it in **UEFI** mode (legacy BIOS isn't supported). For a VM: UEFI on,
+  4 GB of memory, a 32 GB disk.
+- Safyre starts straight away from the disc; nothing is written to your disk.
+- To install, use the **Install Safyre OS** drop: pick a disk and press
+  Install. **The whole disk you pick is erased.** There is no dual-boot yet.
+- After restarting, Safyre asks for your name and a password, and you're in.
+
+The ISOs carry only Safyre's own apps. The x86_64 ISO has been tested in
+QEMU only, not yet on real PCs. A bare Apple Silicon Mac needs the Asahi
+route below, not these ISOs.
+
 ## Install
 
 Open a terminal (Konsole) and run:

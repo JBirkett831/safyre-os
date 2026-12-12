@@ -1,12 +1,12 @@
 # safyre-settings: Safyre's settings app (replaces Plasma's System Settings on
 # meniscus), built from a pinned commit. Rust libraries are bundled (see
 # fetch-sources.sh).
-%global commit 8fe416b7de5ee24bbf66ed465241889e0bcbd845
+%global commit 8bcd5e439b8d10f3843ca406a39d7004f6327733
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           safyre-settings
 Version:        0.1.0
-Release:        0.7.20261210git%{shortcommit}%{?dist}
+Release:        0.8.20261212git%{shortcommit}%{?dist}
 Summary:        Safyre's settings app
 
 # safyre-settings itself is MIT. The rest comes from the bundled Rust libraries
@@ -150,6 +150,9 @@ systemctl --no-reload --global preset safyre-updates.timer >/dev/null 2>&1 || :
 %{_datadir}/polkit-1/actions/org.safyre.install.policy
 
 %changelog
+* Sat Dec 12 2026 Safyre OS contributors - 0.1.0-0.8.20261212git8bcd5e4
+- New safyre-install subpackage: the Install drop for Safyre live ISOs.
+
 * Thu Dec 10 2026 Safyre OS contributors - 0.1.0-0.7.20261210git8fe416b
 - Updates: "A new Safyre OS version is available" (no Fedora number).
 

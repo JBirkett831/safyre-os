@@ -20,25 +20,16 @@ on:
       local_packages:
         description: Build unreleased Safyre packages from the branches (off = COPR only)
         type: boolean
-        default: true
+        default: false
   push:
     tags: ["iso-*"]
-    # Development only: workflow_dispatch only works once this file is on the
-    # default branch (Ruling R8), so branch iso builds on push. Task 8 removes
-    # this branch trigger (and its paths filter) when it merges iso into main.
-    # (Path filters are not applied to tag pushes.)
-    branches: [iso]
-    paths:
-      - "images/**"
-      - "tests/vm/**"
-      - ".github/workflows/iso.yml"
 
 permissions:
   contents: read
 
 env:
   PACKAGES: ${{ (github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && !inputs.local_packages)) && '--copr-only' || '--local-packages' }}
-  SAFYRE_SETTINGS_REF: iso
+  SAFYRE_SETTINGS_REF: main
 
 jobs:
   build:
