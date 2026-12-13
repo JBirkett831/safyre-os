@@ -1,12 +1,12 @@
 # safyre-settings: Safyre's settings app (replaces Plasma's System Settings on
 # meniscus), built from a pinned commit. Rust libraries are bundled (see
 # fetch-sources.sh).
-%global commit 06614af58f31a6211de67d62e1bfd9cb36ceb92e
+%global commit c21b13ce218743b408055c6c936c99a60762d0b7
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           safyre-settings
 Version:        0.1.0
-Release:        0.10.20261212git%{shortcommit}%{?dist}
+Release:        0.11.20261213git%{shortcommit}%{?dist}
 Summary:        Safyre Settings: change how Safyre looks and works
 # Listed in Saf Store.
 Provides:       safyre-app = 1
@@ -71,6 +71,8 @@ anywhere to search.
 %package -n safyre-install
 Summary:        Safyre's Install drop (live ISO)
 Requires:       %{name}%{?_isa} = %{version}-%{release}
+# Written in Inter, like the setup drop.
+Requires:       rsms-inter-fonts
 Requires:       polkit
 Requires:       systemd
 Requires:       util-linux
@@ -152,6 +154,9 @@ systemctl --no-reload --global preset safyre-updates.timer >/dev/null 2>&1 || :
 %{_datadir}/polkit-1/actions/org.safyre.install.policy
 
 %changelog
+* Sun Dec 13 2026 Safyre OS contributors - 0.1.0-0.11.20261213gitc21b13c
+- Install drop is written in Inter, like the setup drop (was IBM Plex Mono).
+
 * Sat Dec 12 2026 Safyre OS contributors - 0.1.0-0.10.20261212git06614af
 - Listed in Saf Store (safyre-app tag, store summary).
 
