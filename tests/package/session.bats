@@ -53,6 +53,12 @@ setup() {
   grep -qx 'ConditionEnvironment=!XDG_CURRENT_DESKTOP=meniscus' "$f"
 }
 
+@test "the login-unlocked keyring reaches apps under meniscus" {
+  f='/usr/lib/systemd/user/app-gnome\x2dkeyring\x2dsecrets@autostart.service.d/safyre.conf'
+  grep -qx 'ExecCondition=' "$f"
+  grep -qx 'ExecCondition=/usr/lib/systemd/systemd-xdg-autostart-condition "meniscus:niri" ""' "$f"
+}
+
 @test "what Safyre uses can't be swept away as unused" {
   for r in ppd-service qt6-qtwayland xdg-user-dirs; do
     rpm -q --requires safyre-session | grep -qx "$r" || { echo "missing $r"; false; }

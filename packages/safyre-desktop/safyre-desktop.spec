@@ -1,6 +1,6 @@
 Name:           safyre-desktop
 Version:        0.1.0
-Release:        13%{?dist}
+Release:        14%{?dist}
 Summary:        Safyre OS: everything for the Safyre desktop in one package
 
 License:        MIT
@@ -46,6 +46,9 @@ install -Dpm 0644 config/system/safyre-protected.conf %{buildroot}%{_sysconfdir}
 %{_sysconfdir}/dnf/protected.d/safyre.conf
 
 %changelog
+* Sun Dec 13 2026 Safyre OS contributors - 0.1.0-14
+- Lockstep 0.1.0-14.
+
 * Fri Dec 11 2026 Safyre OS contributors - 0.1.0-13
 - Only Safyre's own apps; install.sh adds kitty, Blender, Firefox on existing machines.
 

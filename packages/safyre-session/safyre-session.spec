@@ -1,6 +1,6 @@
 Name:           safyre-session
 Version:        0.1.0
-Release:        13%{?dist}
+Release:        14%{?dist}
 Summary:        The Safyre desktop sessions (meniscus, and niri as fallback)
 
 License:        MIT
@@ -81,6 +81,8 @@ install -Dpm 0644 config/portals/xdpw-meniscus %{buildroot}%{_sysconfdir}/xdg/xd
 
 install -dm 0755 '%{buildroot}%{_userunitdir}/app-geoclue\x2ddemo\x2dagent@autostart.service.d'
 install -pm 0644 config/session/geoclue-agent-safyre.conf '%{buildroot}%{_userunitdir}/app-geoclue\x2ddemo\x2dagent@autostart.service.d/safyre.conf'
+install -dm 0755 '%{buildroot}%{_userunitdir}/app-gnome\x2dkeyring\x2dsecrets@autostart.service.d'
+install -pm 0644 config/session/gnome-keyring-secrets-safyre.conf '%{buildroot}%{_userunitdir}/app-gnome\x2dkeyring\x2dsecrets@autostart.service.d/safyre.conf'
 
 %check
 # desktop-file-validate does not know DesktopNames, the key login managers use
@@ -120,8 +122,14 @@ fi
 %{_datadir}/tiny-dfr/screenshot.svg
 # Keeps the geoclue demo agent from starting under meniscus.
 %{_userunitdir}/app-geoclue*demo*agent@autostart.service.d/
+# Hands the login-unlocked keyring to apps under meniscus and niri.
+%{_userunitdir}/app-gnome*keyring*secrets@autostart.service.d/
 
 %changelog
+* Sun Dec 13 2026 Safyre OS contributors - 0.1.0-14
+- The keyring your login password unlocks now reaches apps: no second
+  "unlock your login keyring" prompt after logging in.
+
 * Fri Dec 11 2026 Safyre OS contributors - 0.1.0-13
 - Lockstep 0.1.0-13.
 
