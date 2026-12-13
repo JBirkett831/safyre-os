@@ -1,11 +1,11 @@
 # safnet: Safyre's private web browser, built from a pinned commit. Rust
 # libraries are bundled (see fetch-sources.sh).
-%global commit 9f6a23fb02453de5e5287dca54c73c1910c4ee9a
+%global commit 9ff6e0c9fc149d8746f2a3c90378c5d7217b6fe2
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           safnet
 Version:        0.1.0
-Release:        0.9.20261212git%{shortcommit}%{?dist}
+Release:        0.10.20261213git%{shortcommit}%{?dist}
 Summary:        SafNet: private web browser
 # Listed in Saf Store.
 Provides:       safyre-app = 1
@@ -69,6 +69,11 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safnet.desktop
 %{_datadir}/icons/hicolor/scalable/apps/safnet.svg
 
 %changelog
+* Sun Dec 13 2026 Safyre OS contributors - 0.1.0-0.10.20261213git9ff6e0c
+- Keeps running if the session bus goes away (no more losing every tab).
+- Brings tabs back after a crash; background tabs sleep after 10 minutes.
+- Super+A/C/X/V select all, copy, cut and paste.
+
 * Sat Dec 12 2026 Safyre OS contributors - 0.1.0-0.9.20261212git9f6a23f
 - Listed in Saf Store (safyre-app tag, store summary).
 
