@@ -1,11 +1,11 @@
 # safyre-files: Safyre's file manager (folders are drops, files are beads),
 # built from a pinned commit. Rust libraries are bundled (see fetch-sources.sh).
-%global commit 54767f0341339d9c139600e05b4697bb7671ef5b
+%global commit 67935cf5ecfa775941c6d072188ab298e40bdf94
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           safyre-files
 Version:        0.1.0
-Release:        0.10.20261212git%{shortcommit}%{?dist}
+Release:        0.11.20261212git%{shortcommit}%{?dist}
 Summary:        Safyre Files: browse your files
 # Listed in Saf Store.
 Provides:       safyre-app = 1
@@ -99,6 +99,10 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-files.desktop
 %config(noreplace) %{_sysconfdir}/vivaldi/policies/recommended/safyre-files.json
 
 %changelog
+* Sat Dec 12 2026 Safyre OS contributors - 0.1.0-0.11.20261212git67935cf
+- Right click picks up (left click on a name goes in), Delete in the
+  Trash, Uninstall for system apps and system Flatpaks.
+
 * Sat Dec 12 2026 Safyre OS contributors - 0.1.0-0.10.20261212git54767f0
 - Listed in Saf Store (safyre-app tag, store summary).
 
