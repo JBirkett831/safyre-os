@@ -164,3 +164,24 @@ screenshot shows the setup drop (name + password).
   become `safyre.icns` and names `Safyre OS`.
 - Task 4: VM test can boot the stock kernel/initrd as is; no virtio work.
 - CI needs `-v /dev:/dev`; ESP image must be kept as its own artifact.
+
+### Task 3 results (2026-12-13)
+- CI `mac-build` run 49047731539 (commit 58ae76e): build + `check-image.sh`
+  all 128 checks PASS. Zip 1,391,514,782 B (64.7 % of 2 GiB); root.img
+  5,012,193,280 B (1.87 GB allocated), boot.img 1 GiB, ESP 500 MiB; 910
+  packages (905 names). No flatpak. Biggest: uboot-images-armv8 (447 MiB),
+  kernel-16k-core (311 MiB), llvm-libs, mesa-vulkan-drivers, webkitgtk6.0.
+- `btrfs restore` cannot decompress the kernel's zstd inline extents ("zstd
+  frame incomplete", small files come out empty), so check-image reads file
+  contents with `grub2-fstest` (grub2-tools-extra) and uses restore only for
+  the tree, symlinks and the rpmdb.
+- `file` prints FAT serials without leading zeros; make-package pads to 8.
+- Scramble checked in KVM on the owner's Mac (zip of run 49045670715, root
+  partition +3 GiB): boot 1 initrd gave the root a new fsid
+  (metadata_uuid = build fsid), sysroot + /home mounted, growfs 5.01 -> 8.23
+  GB, finish rewrote /etc/fstab, /etc/kernel/cmdline, /boot/grub2/grub.cfg
+  and the BLS entry, greeter (setup drop) up at ~6 s; boot 2 booted by the new
+  UUID to the greeter; boot 3 with the BLS entry put back to the build UUID
+  (stale entry) found the root by metadata_uuid, booted, and finish fixed the
+  entry again. No failed units. Evidence:
+  `.superpowers/sdd/2026-12-12-safyre-mac-image/vm-task3/`.
