@@ -7,8 +7,10 @@
 
 Name:           safyre-voice
 Version:        0.1.0
-Release:        0.1.20261211git%{shortcommit}%{?dist}
-Summary:        Safyre's live feminine voice changer
+Release:        0.2.20261212git%{shortcommit}%{?dist}
+Summary:        Safyre Voice: change your voice live
+# Listed in Saf Store.
+Provides:       safyre-app = 1
 
 # safyre-voice itself is MIT. The rest comes from the bundled Rust libraries
 # (from %%cargo_license_summary; per-library list in LICENSE.dependencies).
@@ -75,6 +77,9 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-voice.desktop
 %{_datadir}/icons/hicolor/scalable/apps/safyre-voice.svg
 
 %changelog
+* Sat Dec 12 2026 Safyre OS contributors - 0.1.0-0.2.20261212gitbf047a1
+- Listed in Saf Store (safyre-app tag, store summary).
+
 * Fri Dec 11 2026 Safyre OS contributors - 0.1.0-0.1.20261211gitbf047a1
 - First package: Natural (DSP) and neural voices, tune-to-my-voice, presets,
   call fixes, and automatic headset-mic switching for Bluetooth headsets.

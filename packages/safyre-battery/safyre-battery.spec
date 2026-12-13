@@ -5,8 +5,10 @@
 
 Name:           safyre-battery
 Version:        0.1.0
-Release:        0.1.20261208git%{shortcommit}%{?dist}
-Summary:        Safyre's water drop battery gauge
+Release:        0.2.20261212git%{shortcommit}%{?dist}
+Summary:        Safyre Battery: see your charge as a water drop
+# Listed in Saf Store.
+Provides:       safyre-app = 1
 
 # safyre-battery itself is MIT. The rest comes from the bundled Rust libraries
 # (from %%cargo_license_summary; per-library list in LICENSE.dependencies).
@@ -62,6 +64,9 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-battery.deskto
 %{_datadir}/applications/safyre-battery.desktop
 
 %changelog
+* Sat Dec 12 2026 Safyre OS contributors - 0.1.0-0.2.20261212git662b56d
+- Listed in Saf Store (safyre-app tag, store summary).
+
 * Tue Dec 08 2026 Safyre OS contributors - 0.1.0-0.1.20261208git662b56d
 - First release: a water drop whose water is the battery level, sloshing
   when dragged, bubbles while charging.

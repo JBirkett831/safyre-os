@@ -5,8 +5,10 @@
 
 Name:           safyre-image
 Version:        0.2.0
-Release:        0.2.20261212git%{shortcommit}%{?dist}
-Summary:        Safyre's drop image editor
+Release:        0.3.20261212git%{shortcommit}%{?dist}
+Summary:        Safyre Image: edit pictures and photos
+# Listed in Saf Store.
+Provides:       safyre-app = 1
 
 # safyre-image itself is MIT. The rest comes from the bundled Rust libraries
 # (from %%cargo_license_summary; per-library list in LICENSE.dependencies).
@@ -71,6 +73,9 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-image.desktop
 %{_datadir}/applications/safyre-image.desktop
 
 %changelog
+* Sat Dec 12 2026 Safyre OS contributors - 0.2.0-0.3.20261212git66bb788
+- Listed in Saf Store (safyre-app tag, store summary).
+
 * Sat Dec 12 2026 Safyre OS contributors - 0.2.0-0.2.20261212git66bb788
 - Fill tool (bucket, key G): fills the area like the clicked spot.
 

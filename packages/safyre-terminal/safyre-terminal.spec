@@ -6,8 +6,10 @@
 
 Name:           safyre-terminal
 Version:        0.1.0
-Release:        0.1.20261209git%{shortcommit}%{?dist}
-Summary:        Safyre's terminal: kitty, dressed for a meniscus drop
+Release:        0.2.20261212git%{shortcommit}%{?dist}
+Summary:        Safyre Terminal: type commands
+# Listed in Saf Store.
+Provides:       safyre-app = 1
 
 License:        MIT
 URL:            https://github.com/JBirkett831/safyre-terminal
@@ -56,6 +58,9 @@ python3 tools/contrast.py
 %{_datadir}/icons/hicolor/scalable/apps/safyre-terminal.svg
 
 %changelog
+* Sat Dec 12 2026 Safyre OS contributors - 0.1.0-0.2.20261212git4ed5527
+- Listed in Saf Store (safyre-app tag, store summary).
+
 * Wed Dec 09 2026 Safyre OS contributors - 0.1.0-0.1.20261209git4ed5527
 - First package: kitty with Safyre's look, the drop fit watcher and kitten,
   a desktop entry and icon. Installed system-wide (was per-user in ~/.local).

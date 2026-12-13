@@ -6,8 +6,10 @@
 
 Name:           safyre-settings
 Version:        0.1.0
-Release:        0.9.20261212git%{shortcommit}%{?dist}
-Summary:        Safyre's settings app
+Release:        0.10.20261212git%{shortcommit}%{?dist}
+Summary:        Safyre Settings: change how Safyre looks and works
+# Listed in Saf Store.
+Provides:       safyre-app = 1
 
 # safyre-settings itself is MIT. The rest comes from the bundled Rust libraries
 # (from %%cargo_license_summary; per-library list in LICENSE.dependencies).
@@ -150,6 +152,9 @@ systemctl --no-reload --global preset safyre-updates.timer >/dev/null 2>&1 || :
 %{_datadir}/polkit-1/actions/org.safyre.install.policy
 
 %changelog
+* Sat Dec 12 2026 Safyre OS contributors - 0.1.0-0.10.20261212git06614af
+- Listed in Saf Store (safyre-app tag, store summary).
+
 * Sat Dec 12 2026 Safyre OS contributors - 0.1.0-0.9.20261212git06614af
 - Look page says "color", not "colour".
 

@@ -5,7 +5,7 @@
 
 Name:           meniscus
 Version:        0.1.0
-Release:        0.35.20261212git%{shortcommit}%{?dist}
+Release:        0.36.20261212git%{shortcommit}%{?dist}
 Summary:        The drop desktop: Safyre's Wayland compositor
 
 # meniscus itself is MIT. The rest comes from the bundled Rust libraries
@@ -44,6 +44,8 @@ Recommends:     safyre-image
 Recommends:     saf3d
 # Safyre's live voice changer.
 Recommends:     safyre-voice
+# Saf Store: get Safyre apps back, and new ones.
+Recommends:     saf-store
 Provides:       bundled(crate(meniscus)) = %{version}
 
 %description
@@ -78,6 +80,9 @@ install -Dpm 0755 target/rpm/safyre-setup-helper %{buildroot}%{_libexecdir}/safy
 %{_libexecdir}/safyre-setup-helper
 
 %changelog
+* Sat Dec 12 2026 Safyre OS contributors - 0.1.0-0.36.20261212git7b54a37
+- Recommends saf-store (Saf Store).
+
 * Sat Dec 12 2026 Safyre OS contributors - 0.1.0-0.35.20261212git7b54a37
 - Super+A selects all (like Super+C/V).
 - Beads sit behind drops unless the drop they hang from is in front.

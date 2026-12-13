@@ -5,8 +5,10 @@
 
 Name:           safyre-files
 Version:        0.1.0
-Release:        0.9.20261210git%{shortcommit}%{?dist}
-Summary:        Safyre's drop file manager
+Release:        0.10.20261212git%{shortcommit}%{?dist}
+Summary:        Safyre Files: browse your files
+# Listed in Saf Store.
+Provides:       safyre-app = 1
 
 # safyre-files itself is MIT. The rest comes from the bundled Rust libraries
 # (from %%cargo_license_summary; per-library list in LICENSE.dependencies).
@@ -97,6 +99,9 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-files.desktop
 %config(noreplace) %{_sysconfdir}/vivaldi/policies/recommended/safyre-files.json
 
 %changelog
+* Sat Dec 12 2026 Safyre OS contributors - 0.1.0-0.10.20261212git54767f0
+- Listed in Saf Store (safyre-app tag, store summary).
+
 * Thu Dec 10 2026 Safyre OS contributors - 0.1.0-0.9.20261210git54767f0
 - F1 review leftovers: non-UTF-8 names, Exec escapes, wide labels, failed
   launches, own process group, symlinked Home, Recent glow by birth.

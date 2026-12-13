@@ -6,8 +6,10 @@
 
 Name:           saf3d
 Version:        0.6.0
-Release:        0.2.20261212git%{shortcommit}%{?dist}
-Summary:        Safyre's drop 3D designer
+Release:        0.3.20261212git%{shortcommit}%{?dist}
+Summary:        Saf3D: design 3D scenes
+# Listed in Saf Store.
+Provides:       safyre-app = 1
 
 # saf3d itself is MIT. The rest comes from the bundled Rust libraries
 # (from %%cargo_license_summary; per-library list in LICENSE.dependencies).
@@ -72,6 +74,9 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/saf3d.desktop
 %{_datadir}/applications/saf3d.desktop
 
 %changelog
+* Sat Dec 12 2026 Safyre OS contributors - 0.6.0-0.3.20261212git84a16c0
+- Listed in Saf Store (safyre-app tag, store summary).
+
 * Sat Dec 12 2026 Safyre OS contributors - 0.6.0-0.2.20261212git84a16c0
 - Terrain brush keeps sculpting while held still.
 - Glass and other see-through materials no longer show the windows behind.

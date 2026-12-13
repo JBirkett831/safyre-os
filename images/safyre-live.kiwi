@@ -90,6 +90,7 @@
 		<package name="safyre-image"/>
 		<package name="saf3d"/>
 		<package name="safyre-voice"/>
+		<package name="saf-store"/>
 		<!-- Live only: the Install drop. safyre-install-post removes it, Anaconda
 		     and livesys from the installed system. -->
 		<package name="safyre-install"/>
