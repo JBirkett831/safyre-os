@@ -5,7 +5,7 @@
 
 Name:           safnet
 Version:        0.1.0
-Release:        0.10.20261213git%{shortcommit}%{?dist}
+Release:        0.11.20261213git%{shortcommit}%{?dist}
 Summary:        SafNet: private web browser
 # Listed in Saf Store.
 Provides:       safyre-app = 1
@@ -25,6 +25,9 @@ BuildRequires:  pkgconfig(gtk4)
 BuildRequires:  pkgconfig(webkitgtk-6.0)
 
 Requires:       webkitgtk6.0
+# WebRTC calls (Discord, Meet…): webrtcbin and its ICE transport.
+Requires:       gstreamer1-plugins-bad-free
+Requires:       libnice-gstreamer1
 Requires:       gtk4
 Requires:       glib2
 # xdg-settings, for "make default browser".
@@ -69,6 +72,9 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safnet.desktop
 %{_datadir}/icons/hicolor/scalable/apps/safnet.svg
 
 %changelog
+* Sun Dec 13 2026 Safyre OS contributors - 0.1.0-0.11.20261213git9ff6e0c
+- Voice and video calls work: pull in the libnice GStreamer plugin WebRTC needs.
+
 * Sun Dec 13 2026 Safyre OS contributors - 0.1.0-0.10.20261213git9ff6e0c
 - Keeps running if the session bus goes away (no more losing every tab).
 - Brings tabs back after a crash; background tabs sleep after 10 minutes.
