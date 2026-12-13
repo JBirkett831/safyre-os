@@ -1,6 +1,6 @@
 # saf-store: Saf Store, Safyre's app store (only Safyre apps), built from a
 # pinned commit. Rust libraries are bundled (see fetch-sources.sh).
-%global commit fbe3f9c331e59442405b59074f320f2e75cba45f
+%global commit 3481d376d5d83fb1d960c1b13eb244ebcd62a958
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           saf-store
@@ -71,5 +71,5 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/saf-store.desktop
 %{_datadir}/icons/hicolor/scalable/apps/saf-store.svg
 
 %changelog
-* Sat Dec 12 2026 Safyre OS contributors - 0.1.0-0.1.20261212gitfbe3f9c
+* Sat Dec 12 2026 Safyre OS contributors - 0.1.0-0.1.20261212git3481d37
 - First version: Safyre apps with search; install, open and remove.
