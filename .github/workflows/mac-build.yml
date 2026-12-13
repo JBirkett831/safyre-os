@@ -93,7 +93,9 @@ jobs:
           df -h /
 
       - name: check-image.sh
+        shell: bash
         run: |
+          set -o pipefail
           mkdir -p "$RUNNER_TEMP/check"
           sudo docker run --rm -v "$PWD":/src -v "$RUNNER_TEMP/check":/tmpw -e TMPDIR=/tmpw \
             registry.fedoraproject.org/fedora:45 bash -c '
