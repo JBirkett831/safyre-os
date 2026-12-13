@@ -83,8 +83,7 @@
 		<package name="meniscus"/>
 		<package name="safyre-settings"/>
 		<package name="safyre-files"/>
-		<package name="safnet"/>          <!-- browser, with Maps inside -->
-		<package name="safnet-search"/>
+		<package name="safnet"/>          <!-- browser, with Maps inside; brings safnet-search -->
 		<package name="safyre-terminal"/>
 		<package name="safyre-battery"/>
 		<package name="safyre-image"/>

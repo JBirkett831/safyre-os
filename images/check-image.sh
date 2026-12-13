@@ -96,7 +96,7 @@ installed() { grep -qx -- "$1" "$tmp/pkgs"; }
 need=(safyre-release-identity-fedora safyre-desktop meniscus safyre-session safyre-greeter
   safyre-theme safyre-branding safyre-plymouth-theme
   safyre-settings safyre-install safyre-files safnet safnet-search safyre-terminal
-  safyre-battery safyre-image saf3d safyre-voice
+  safyre-battery safyre-image saf3d safyre-voice saf-store safyre-app-icons
   livesys-scripts greetd anaconda-core anaconda-tui rsync kitty glibc-langpack-en)
 for p in "${need[@]}"; do check "installed: $p" installed "$p"; done
 never=(blender firefox code vivaldi-stable initial-setup initial-setup-gui plasma-setup
