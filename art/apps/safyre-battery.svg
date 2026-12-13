@@ -1,15 +1,19 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- Safyre Battery: a water drop half full of water. Greyscale, like Safyre's drop. -->
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Safyre Battery: the drop half full of water, with a bolt. A round glass drop, greyscale, like SafNet's and the rest of Safyre.
+       Copyright 2026 The Safyre OS contributors. CC BY-SA 4.0 (see LICENSE-art). -->
   <defs>
-    <radialGradient id="body" cx="0.42" cy="0.55" r="0.62" fx="0.36" fy="0.46">
+    <radialGradient id="glass" cx="0.4" cy="0.36" r="0.68">
       <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="0.6" stop-color="#e2e2e0"/>
-      <stop offset="1" stop-color="#9c9c9a"/>
+      <stop offset="0.6" stop-color="#ececea"/>
+      <stop offset="1" stop-color="#c4c4c2"/>
     </radialGradient>
+    <clipPath id="inside">
+      <circle cx="64" cy="64" r="55"/>
+    </clipPath>
   </defs>
-  <path d="M128 18 C128 18 46 110 46 160 A82 82 0 0 0 210 160 C210 110 128 18 128 18 Z" fill="url(#body)" stroke="#6e6e6c" stroke-width="4"/>
-  <path d="M50 170 Q89 154 128 170 T206 170 A80 80 0 0 1 50 170 Z" fill="#3a3a3a"/>
-  <path d="M120 112 L106 142 H130 L118 172" fill="none" stroke="#2a2a2a" stroke-linecap="round" stroke-linejoin="round" stroke-width="8"/>
-  <ellipse cx="98" cy="96" rx="14" ry="20" fill="#ffffff" opacity="0.7"/>
+  <circle cx="64" cy="64" r="56" fill="url(#glass)" stroke="#b4b4b2" stroke-width="2"/>
+  <path d="M0 80 C 20 72 36 72 52 80 S 84 88 100 80 S 120 74 128 76 V128 H0 Z" fill="#4a4a4a" clip-path="url(#inside)"/>
+  <circle cx="64" cy="64" r="51" fill="none" stroke="#ffffff" stroke-width="1.5" opacity="0.9"/>
+  <ellipse cx="44" cy="34" rx="15" ry="7" fill="#ffffff" opacity="0.8" transform="rotate(-24 44 34)"/>
+  <g transform="translate(64 58) scale(0.5) translate(-128 -142)"><path d="M120 112 L106 142 H130 L118 172" fill="none" stroke="#2a2a2a" stroke-linecap="round" stroke-linejoin="round" stroke-width="8"/></g>
 </svg>
