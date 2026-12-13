@@ -4,9 +4,9 @@ FEDORA ?= $(shell rpm -E %fedora)
 IMAGE  ?= registry.fedoraproject.org/fedora:$(FEDORA)
 OUT    ?= $(CURDIR)/build/srpms
 SPECS  := $(wildcard packages/*/*.spec)
-SHELL_FILES := $(wildcard scripts/*.sh scripts/lib/*.sh scripts/session/* tests/*.sh tests/identity/*.sh tests/vm/*.sh tests/helpers/*.bash images/local-repo.sh images/build.sh images/check-image.sh images/config.sh images/root/usr/libexec/safyre-install-post packages/*/*.sh packages/safnet-search/safnet-search-check packages/safyre-release-identity/safyre-boot-name.in packages/safyre-release-identity-fedora/upstream.env)
+SHELL_FILES := $(wildcard scripts/*.sh scripts/lib/*.sh scripts/session/* tests/*.sh tests/identity/*.sh tests/vm/*.sh tests/helpers/*.bash images/local-repo.sh images/build.sh images/check-image.sh images/config.sh images/mac/build.sh images/mac/make-package.sh images/mac/supported-fw.sh images/mac/check-image.sh images/mac/config.sh images/mac/root/usr/libexec/safyre-root-uuid images/root/usr/libexec/safyre-install-post packages/*/*.sh packages/safnet-search/safnet-search-check packages/safyre-release-identity/safyre-boot-name.in packages/safyre-release-identity-fedora/upstream.env)
 
-.PHONY: help lint iso check-iso test-scripts test-packages test-install-package test-removal test-identity availability srpms clean
+.PHONY: help lint iso check-iso mac-image check-mac-image test-scripts test-packages test-install-package test-removal test-identity availability srpms clean
 
 help:
 	@echo "make lint           ShellCheck on all scripts, rpmlint on all specs"
@@ -19,6 +19,8 @@ help:
 	@echo "make srpms OUT=dir  one source RPM per package (used by COPR)"
 	@echo "make iso ARCH=x     live ISO into build/iso (privileged podman, this machine's arch; ~25 GB free disk)"
 	@echo "make check-iso ISO=file  check a live ISO (images/check-image.sh, unprivileged container)"
+	@echo "make mac-image      (aarch64) Mac image (Asahi installer zip + installer_data.json) into build/mac (privileged podman; ~15 GB free disk; CI builds it)"
+	@echo "make check-mac-image ZIP=file [JSON=file]  check a Mac image (images/mac/check-image.sh, unprivileged container)"
 
 lint:
 	shellcheck -x $(SHELL_FILES)
@@ -95,6 +97,24 @@ check-iso:
 	podman run --rm --pull=missing -v "$(abspath $(dir $(ISO)))":/iso:ro,z -v "$(CURDIR)/images":/images:ro,z \
 	  registry.fedoraproject.org/fedora:45 bash -c \
 	  'dnf -y -q install xorriso mtools erofs-utils >/dev/null && /images/check-image.sh "/iso/$(notdir $(ISO))"'
+
+# Mac image (kiwi oem + make-package.sh). Privileged with the host's /dev:
+# kiwi loop-mounts the disk and needs the partition nodes udev makes.
+MAC_PACKAGES ?= --copr-only
+mac-image:
+	mkdir -p build/mac/work
+	$(ROOT_PODMAN) run --rm --privileged --pull=missing -v /dev:/dev \
+	  -v "$(CURDIR)":/src:z -v "$(CURDIR)/build/mac/work":/work:z \
+	  registry.fedoraproject.org/fedora:45 \
+	  /src/images/mac/build.sh /src/build/mac $(MAC_PACKAGES)
+
+JSON ?= $(dir $(ZIP))installer_data.json
+check-mac-image:
+	@test -n "$(ZIP)" || { echo "usage: make check-mac-image ZIP=path/to.zip [JSON=path/to/installer_data.json]"; exit 2; }
+	podman run --rm --pull=missing -v "$(abspath $(dir $(ZIP)))":/zip:ro,z -v "$(abspath $(dir $(JSON)))":/json:ro,z \
+	  -v "$(CURDIR)/images":/images:ro,z -v "$(CURDIR)/build":/tmpw:z -e TMPDIR=/tmpw \
+	  registry.fedoraproject.org/fedora:45 bash -c \
+	  'dnf -y -q install unzip jq btrfs-progs e2fsprogs rpm dracut >/dev/null && /images/mac/check-image.sh "/zip/$(notdir $(ZIP))" "/json/$(notdir $(JSON))"'
 
 # Each Safyre package gets a tarball named <name>-<version>.tar.gz holding
 # everything the specs install from (art, config, session script, licenses).

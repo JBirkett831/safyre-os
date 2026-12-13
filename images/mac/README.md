@@ -1,16 +1,97 @@
-# images/mac (spike, WIP)
+# images/mac: the Safyre OS Mac image
 
-Kiwi description for the Safyre OS Asahi-installer image, derived from Fedora
-Asahi Remix's f45 description. Files here are Task 1 spike material; later
-tasks replace `spike-build.sh` / `.github/workflows/mac-spike.yml` with the
-real packaging script and `mac-image.yml`.
+Kiwi description for the Safyre OS Asahi-installer image (Apple Silicon Macs),
+derived from Fedora Asahi Remix's f45 description, and the scripts that turn
+it into an Asahi installer package.
 
 - `upstream/`: unmodified reference copies (config.xml, config.sh, base.xml,
   minimal.xml, make-asahi-installer-package.sh). `COPYING` is GPL-3.0 (upstream).
 - `repositories/`, `components/boot.xml`, `post_bootstrap.sh`,
   `pre_disk_sync.sh`, `root/etc/fstab.script`: vendored unchanged.
-- `components/safyre.xml`, `config.xml`, `config.sh`: Safyre profile (adapted).
-- `spike-build.sh`: runs kiwi + packages the zip (CI). `spike-vm.sh`: KVM boot test.
+- `config.xml`, `components/safyre.xml`, `config.sh`: the Safyre profile
+  (adapted). The app list is `../safyre-packages.xml` (shared with the ISO,
+  via the `safyre-packages.xml` symlink).
+- `root/`: overlay. The installed-system files shared with the ISO (Safyre
+  COPR repo file, kitty hidden, SafNet as web handler) are copies of
+  `../root/` (tests/images/mac-package.bats fails if they drift), plus the
+  root UUID scramble (below).
+- `build.sh OUTDIR [--copr-only|--local-packages]`: kiwi (oem, profile
+  Safyre) + `make-package.sh`, as root in a privileged Fedora 45 aarch64
+  container with the host's `/dev` (`make mac-image`; CI:
+  `.github/workflows/mac-build.yml`, temporary until Task 5's mac-image.yml).
+- `make-package.sh RAW OUTDIR`: raw disk -> `Safyre-OS-<YYYYMMDD>-mac.zip`
+  (`esp/`, `boot.img`, `root.img`, `safyre.icns` made from `art/logo.svg`),
+  `.sha256`, `installer_data.json` (`package` = `$SAFYRE_PACKAGE_URL` or the
+  zip name) and `...-mac-esp.img.zst` (the ESP as kiwi made it; for VM tests,
+  not released). Fails if the zip is not under 2 GiB (build.sh prints the
+  biggest packages first).
+- `supported-fw.sh RELEASE`: `supported_fw` from Fedora Asahi Remix RELEASE's
+  entry (Minimal preferred) in Asahi's live prod installer data; fails if it
+  can't be fetched/parsed or is empty. No fallback list.
+- `check-image.sh ZIP JSON`: offline checks (`make check-mac-image ZIP=...`).
+- `spike-vm.sh`: Task 1's KVM boot script, kept until Task 4's
+  `tests/vm/mac-check.sh` replaces it.
+
+## Root UUID scramble
+
+Asahi's policy for installer images: every install gets its own root file
+system UUID. Fedora Asahi Remix has no such step (see Findings), so Safyre
+adds one. The image's BLS entry says `root=UUID=<build fsid>` and fstab names
+it for `/` and `/home`, so the change has to happen before the root is
+mounted, and everything naming the old UUID has to follow.
+
+How (`root/usr/libexec/safyre-root-uuid`, one script, two steps):
+
+1. **initrd** (`safyre-root-uuid-initrd.service`, from the dracut module
+   `root/usr/lib/dracut/modules.d/90safyre-root-uuid`, always included via
+   `root/etc/dracut.conf.d/90-safyre-root-uuid.conf`; ordered before
+   `initrd-root-device.target`, `systemd-fsck-root` and `sysroot.mount`).
+   Waits for the `root=UUID=X` device. If its btrfs superblock has no
+   `METADATA_UUID` flag (a fresh image), it writes a udev rule in
+   `/run/udev/rules.d` that keeps `/dev/disk/by-uuid/X` on that device, then
+   runs `btrfstune -M <random>`: a superblock-only change (the old fsid stays
+   as `metadata_uuid`, no metadata rewrite, done in milliseconds), and
+   retriggers udev. The root mounts by the old name as planned; `/run` (and
+   the rule) carries into the real root, so fstab's old UUIDs still work for
+   the rest of this boot.
+2. **finish** (`safyre-root-uuid.service`, every boot after local-fs; a
+   no-op once done). Reads `metadata_uuid` (old) and `fsid` (new) of `/` and
+   rewrites old -> new in `/etc/fstab`, `/etc/kernel/cmdline`,
+   `/etc/default/grub`, `/boot/grub2/grubenv`, `/boot/grub2/grub.cfg`, the
+   ESP grub.cfg and `/boot/loader/entries/*.conf` (same-length `sed -i`
+   per file = temp file + rename, then fsync; fstab first, boot entries last).
+
+Why this way:
+- `btrfstune -M` vs `-u`: `-u` rewrites every metadata block (slow, and a
+  power cut needs a resume); `-M` is one superblock write, needs kernel >= 5.0
+  (we ship 7.x); GRUB never reads the btrfs root (it reads /boot, ext4).
+- No marker files: "needs scrambling" = the superblock lacks
+  `METADATA_UUID`. A power cut before the write leaves the image UUID, so
+  the next boot simply tries again; after it, the flag is set.
+- Self-healing: if the boot entry still names the old UUID (finish was
+  interrupted, or a kernel update copied the first boot's `/proc/cmdline`),
+  the initrd finds the root by `metadata_uuid` and adds the old name again;
+  finish then fixes the files. On every boot of a scrambled root the old name
+  is added as a low-priority (`link_priority=-100`) alias, so a missed
+  reference can never stop a boot, and a second install of the same image
+  (which really has that UUID) keeps the name.
+- Never blocks a boot: no root= UUID, a non-btrfs root, a device that never
+  shows up (300 s) or a `btrfstune` failure all just log and go on.
+- Labels/PARTUUIDs were rejected: the label is `fedora` (same as Fedora's
+  installs on the same Mac) and the installer makes the partitions, so no
+  stable unique name exists at build time.
+- Residual risk (documented, not handled): two installs of the *same build*
+  on one Mac where the first one's finish step was interrupted: its stale
+  boot entry could find the second install's root by the shared old UUID.
+- The `/boot` ext4 UUID and the ESP volume id stay as built (Fedora's do too;
+  each install has its own ESP, which searches its /boot by UUID).
+
+Tests: `tests/images/mac-root-uuid.bats` (real btrfs images + btrfstune,
+stub udev: first boot, rerun, stale entry, later boot, second install, no
+root=UUID, missing device, non-btrfs, btrfstune failure, finish rewrite +
+idempotence). End to end in a VM: Task 4 (`fsid` != build UUID after first
+boot, `metadata_uuid` == build UUID, second boot still reaches the greeter,
+no file on / or /boot names the build UUID).
 
 ## Findings
 

@@ -1,0 +1,15 @@
+# Safyre OS: after the first-boot root UUID scramble (initrd), point fstab,
+# the kernel command line files and the boot entries at the new UUID.
+# A no-op once done. See /usr/libexec/safyre-root-uuid.
+[Unit]
+Description=Safyre OS root UUID in boot files
+After=local-fs.target
+Before=systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/safyre-root-uuid finish
+
+[Install]
+WantedBy=multi-user.target

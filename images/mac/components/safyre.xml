@@ -58,6 +58,8 @@
 		<ignore name="nvidia-gpu-firmware"/>
 		<ignore name="qcom-firmware"/>
 		<ignore name="calamares-firstboot-config"/>
+		<!-- Safyre: no Flatpak (spec 6.6) -->
+		<ignore name="flatpak"/>
 	</packages>
 	<users>
 		<!-- The password does not matter: config.sh deletes and locks it. -->

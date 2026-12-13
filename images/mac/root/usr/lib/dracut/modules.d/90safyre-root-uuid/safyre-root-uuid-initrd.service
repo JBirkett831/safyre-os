@@ -1,0 +1,16 @@
+# Safyre OS: on first boot, give the root file system its own UUID before it
+# is mounted (Asahi policy). Later boots: keep a stale boot entry working.
+# See /usr/libexec/safyre-root-uuid.
+[Unit]
+Description=Safyre OS root file system UUID
+DefaultDependencies=no
+ConditionPathExists=/etc/initrd-release
+After=systemd-udevd.service systemd-udev-trigger.service
+Before=initrd-root-device.target sysroot.mount systemd-fsck-root.service
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/safyre-root-uuid initrd
+TimeoutStartSec=400

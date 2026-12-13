@@ -1,0 +1,32 @@
+{
+  "os_list": [
+    {
+      "name": "UEFI environment only (m1n1 + U-Boot + ESP)",
+      "default_os_name": "UEFI boot",
+      "package": "uefi-only-20261002-asahi-7.1.13-2.zip",
+      "supported_fw": [
+        "13.5",
+        "14.8.3"
+      ],
+      "icon": null
+    },
+    {
+      "name": "UEFI environment only (previous version, 6.18 DTS)",
+      "default_os_name": "UEFI boot",
+      "package": "uefi-only-20260301-asahi-6.18.10-1.zip",
+      "supported_fw": [
+        "12.3",
+        "12.3.1",
+        "13.5"
+      ],
+      "icon": null
+    },
+    {
+      "name": "Tethered boot (m1n1, for development)",
+      "default_os_name": "m1n1 proxy",
+      "package": null,
+      "supported_fw": null,
+      "icon": null
+    }
+  ]
+}

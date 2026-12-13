@@ -1,0 +1,11 @@
+{
+  "os_list": [
+    {
+      "name": "Fedora Asahi Remix 45 with KDE Plasma",
+      "default_os_name": "Fedora Linux with KDE Plasma",
+      "package": "https://asahilinux-fedora.b-cdn.net/os/fedora-45-kde-202611011600.zip",
+      "supported_fw": [
+        "12.3",
+        "12.3.1",
+        "13.5",
+ 

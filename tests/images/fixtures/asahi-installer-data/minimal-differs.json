@@ -1,0 +1,79 @@
+{
+  "os_list": [
+    {
+      "name": "Fedora Asahi Remix 45 with KDE Plasma",
+      "default_os_name": "Fedora Linux with KDE Plasma",
+      "package": "https://asahilinux-fedora.b-cdn.net/os/fedora-45-kde-202611011600.zip",
+      "supported_fw": [
+        "12.3",
+        "12.3.1",
+        "13.5",
+        "14.8.3"
+      ],
+      "icon": "fedora.icns"
+    },
+    {
+      "name": "Fedora Asahi Remix 45 with GNOME",
+      "default_os_name": "Fedora Linux with GNOME",
+      "package": "https://asahilinux-fedora.b-cdn.net/os/fedora-45-gnome-202611011600.zip",
+      "supported_fw": [
+        "12.3",
+        "12.3.1",
+        "13.5",
+        "14.8.3"
+      ],
+      "icon": "fedora.icns"
+    },
+    {
+      "name": "Fedora Asahi Remix 45 Server",
+      "default_os_name": "Fedora Linux Server",
+      "package": "https://asahilinux-fedora.b-cdn.net/os/fedora-45-server-202611011600.zip",
+      "supported_fw": [
+        "12.3",
+        "12.3.1",
+        "13.5",
+        "14.8.3"
+      ],
+      "icon": "fedora.icns"
+    },
+    {
+      "name": "Fedora Asahi Remix 45 Minimal",
+      "default_os_name": "Fedora Linux Minimal",
+      "package": "https://asahilinux-fedora.b-cdn.net/os/fedora-45-minimal-202611011600.zip",
+      "supported_fw": [
+        "13.5",
+        "14.8.3",
+        "15.1"
+      ],
+      "icon": "fedora.icns"
+    },
+    {
+      "name": "UEFI environment only (m1n1 + U-Boot + ESP)",
+      "default_os_name": "UEFI boot",
+      "package": "uefi-only-20261002-asahi-7.1.13-2.zip",
+      "supported_fw": [
+        "13.5",
+        "14.8.3"
+      ],
+      "icon": null
+    },
+    {
+      "name": "UEFI environment only (previous version, 6.18 DTS)",
+      "default_os_name": "UEFI boot",
+      "package": "uefi-only-20260301-asahi-6.18.10-1.zip",
+      "supported_fw": [
+        "12.3",
+        "12.3.1",
+        "13.5"
+      ],
+      "icon": null
+    },
+    {
+      "name": "Tethered boot (m1n1, for development)",
+      "default_os_name": "m1n1 proxy",
+      "package": null,
+      "supported_fw": null,
+      "icon": null
+    }
+  ]
+}

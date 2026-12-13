@@ -1,13 +1,17 @@
 #!/bin/bash
 # kiwi runs this inside the finished image root. Adapted from Fedora Asahi
 # Remix's config.sh (kiwi-descriptions f45, upstream/config.sh) for Safyre:
-# no initial-setup, greetd + setup drop, graphical target. SPIKE (Task 1).
+# no initial-setup, greetd + setup drop, graphical target, root UUID
+# scrambled on first boot (README.md, "Root UUID scramble").
 set -euxo pipefail
 
 fail() { echo "config.sh: $*" >&2; exit 1; }
 
+# shellcheck disable=SC1091,SC2154 # kiwi's files and variables
 test -f /.kconfig && . /.kconfig
+# shellcheck disable=SC1091
 test -f /.profile && . /.profile
+# shellcheck disable=SC2154
 echo "Configure image: [$kiwi_iname]-[$kiwi_profiles]..."
 
 # Machine-specific state: each install makes its own.
@@ -16,9 +20,11 @@ echo 'uninitialized' >/etc/machine-id
 rm -f /var/lib/systemd/random-seed
 
 # GRUB as upstream (OS selection on Apple Silicon is the Mac's startup disk).
-echo "GRUB_DISABLE_SUBMENU=true" >>/etc/default/grub
-echo "GRUB_DISABLE_RECOVERY=true" >>/etc/default/grub
-echo "GRUB_DISABLE_OS_PROBER=true" >>/etc/default/grub
+{
+  echo "GRUB_DISABLE_SUBMENU=true"
+  echo "GRUB_DISABLE_RECOVERY=true"
+  echo "GRUB_DISABLE_OS_PROBER=true"
+} >>/etc/default/grub
 grub2-editenv /boot/grub2/grubenv set menu_auto_hide=1 boot_indeterminate=1
 
 # Root locked, nobody else: the setup drop makes the first person.
@@ -36,11 +42,20 @@ mkdir -p /var/log/journal
 systemctl enable asahi-setup-swap-firstboot.service
 systemctl enable asahi-extras-firstboot.service
 
+# Asahi policy: every install gets its own root UUID (initrd step from the
+# dracut module in root/, boot files rewritten by this unit). Root grows on
+# first boot via x-systemd.growfs (components/safyre.xml).
+systemctl enable safyre-root-uuid.service
+
 # Safyre: greeter + first-start setup drop, graphical boot.
 systemctl enable greetd.service
 systemctl enable safyre-setup.socket
 systemctl set-default graphical.target
 plymouth-set-default-theme safyre
+
+# No Flatpak remotes (Safyre ships no Flatpak; mask the remote-adder if
+# anything pulled flatpak in).
+if rpm -q flatpak >/dev/null 2>&1; then systemctl mask flatpak-add-fedora-repos.service; fi
 
 # Repositories: no Cisco openh264 (as the ISO).
 mkdir -p /etc/dnf/repos.override.d
@@ -51,7 +66,7 @@ enabled=0
 REPO_EOF
 
 releasever=$(rpm --eval '%{fedora}')
-rpm --import /usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-$releasever-primary
+rpm --import "/usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-$releasever-primary"
 echo "Packages within this disk image"
 rpm -qa --qf '%{size}\t%{name}-%{version}-%{release}.%{arch}\n' | sort -rn
 rm -f /var/lib/rpm/__db*

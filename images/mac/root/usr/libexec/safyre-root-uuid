@@ -1,0 +1,140 @@
+#!/bin/bash
+# safyre-root-uuid initrd|finish: gives every Safyre OS Mac install its own
+# root file system UUID (Asahi policy: installer images must scramble it, so
+# two installs on one Mac never share a UUID). Design: images/mac/README.md,
+# "Root UUID scramble".
+#
+#   initrd  (safyre-root-uuid-initrd.service, before the root is mounted)
+#           Waits for the root= device named on the kernel command line.
+#           First boot: the btrfs root still has the image's UUID: it gets a
+#           new random fsid with `btrfstune -M` (one superblock write; the old
+#           UUID is kept as the metadata_uuid). A udev rule in /run keeps the
+#           old /dev/disk/by-uuid name pointing at the root for this boot, so
+#           the root mount, fstab and the boot entry keep working until
+#           "finish" has rewritten them.
+#           Later boots: if the boot entry still names the old UUID (finish was
+#           interrupted, or a kernel update copied the old command line), the
+#           root is found by its metadata_uuid and gets the same alias.
+#   finish  (safyre-root-uuid.service, every boot, cheap when done)
+#           Rewrites the old UUID to the new one in fstab, the kernel command
+#           line files and the boot entries (same length, atomic per file;
+#           fstab first, boot entries last).
+# Never stops a boot: on any problem it logs and leaves things as they are.
+set -u
+
+CMDLINE=${SAFYRE_ROOT_UUID_CMDLINE:-/proc/cmdline}
+BYUUID=${SAFYRE_ROOT_UUID_BYUUID:-/dev/disk/by-uuid}
+RULES=${SAFYRE_ROOT_UUID_RULES:-/run/udev/rules.d}
+WAIT=${SAFYRE_ROOT_UUID_WAIT:-300}
+SYSROOT=${SAFYRE_ROOT_UUID_SYSROOT:-}
+
+log() { echo "safyre-root-uuid: $*" >&2; }
+
+# The last root=UUID=... on the command line (as the kernel/systemd use it).
+root_uuid_arg() {
+  local a u="" args=()
+  read -r -a args <"$CMDLINE" 2>/dev/null || :
+  for a in "${args[@]}"; do
+    case $a in root=UUID=*) u=${a#root=UUID=} ;; root=*) u="" ;; esac
+  done
+  u=${u,,}
+  [[ $u =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] && echo "$u"
+}
+super() { # prints nothing unless DEV has a valid btrfs superblock
+  local o
+  o=$(btrfs inspect-internal dump-super "$1" 2>/dev/null) && grep -q '^fsid' <<<"$o" && echo "$o"
+}
+field() { awk -v f="$2" '$1 == f { print $2; exit }' <<<"$1"; }
+scrambled() { grep -q METADATA_UUID <<<"$1"; }
+btrfs_devices() {
+  if [ -n "${SAFYRE_ROOT_UUID_DEVICES+x}" ]; then echo "$SAFYRE_ROOT_UUID_DEVICES"
+  else blkid -t TYPE=btrfs -o device 2>/dev/null; fi
+}
+
+# alias_rule DEV OLD: /dev/disk/by-uuid/OLD -> DEV, for this boot only (/run).
+# Low link priority: a device that really has fsid OLD (another install of
+# the same image) keeps the name.
+alias_rule() {
+  local k
+  k=$(basename "$(readlink -f "$1")")
+  mkdir -p "$RULES" || return 1
+  printf '%s\nKERNEL=="%s", SUBSYSTEM=="block", SYMLINK+="disk/by-uuid/%s", OPTIONS+="link_priority=-100"\n' \
+    "# safyre-root-uuid: the root file system's image UUID still finds it" "$k" "$2" \
+    >"$RULES/90-safyre-root-uuid.rules.tmp" &&
+    mv "$RULES/90-safyre-root-uuid.rules.tmp" "$RULES/90-safyre-root-uuid.rules" &&
+    udevadm control --reload
+}
+retrigger() {
+  udevadm trigger --action=change --settle "$1" ||
+    { udevadm trigger --action=change "$1"; udevadm settle --timeout=30; }
+    for _ in $(seq 40); do [ -e "$BYUUID/$2" ] && return 0; sleep 0.25; done
+  log "warning: $BYUUID/$2 did not appear"
+}
+
+initrd() {
+  local want dev s old new end
+  want=$(root_uuid_arg) || { log "no root=UUID= on the command line: nothing to do"; return 0; }
+  end=$((SECONDS + WAIT))
+  while :; do
+    if [ -e "$BYUUID/$want" ]; then
+      dev=$(readlink -f "$BYUUID/$want")
+      s=$(super "$dev")
+      [ -n "$s" ] || { log "root $dev is not btrfs: nothing to do"; return 0; }
+      if scrambled "$s"; then
+        old=$(field "$s" metadata_uuid)
+        # Already done. Keep the image UUID as an alias in case anything
+        # still names it (finish puts that right).
+        if [ -n "$old" ] && [ "$old" != "$want" ]; then alias_rule "$dev" "$old" && retrigger "$dev" "$old"; fi
+        return 0
+      fi
+      new=${SAFYRE_ROOT_UUID_NEW:-$(cat /proc/sys/kernel/random/uuid)}
+      log "first boot: root file system on $dev gets its own UUID $new (image UUID $want)"
+      alias_rule "$dev" "$want" || { log "cannot write the udev alias: leaving the UUID as it is"; return 0; }
+      if ! btrfstune -M "$new" "$dev"; then
+        log "btrfstune failed: booting with the image UUID"
+        return 0
+      fi
+      retrigger "$dev" "$want"
+      return 0
+    fi
+    for dev in $(btrfs_devices); do
+      s=$(super "$dev")
+      scrambled "$s" && [ "$(field "$s" metadata_uuid)" = "$want" ] || continue
+      log "the boot entry names the image UUID $want; root is $dev (now $(field "$s" fsid)): adding the old name"
+      alias_rule "$dev" "$want" && retrigger "$dev" "$want"
+      return 0
+    done
+    [ "$SECONDS" -lt "$end" ] || { log "no root device UUID=$want after ${WAIT}s: nothing done"; return 0; }
+    sleep 0.5
+  done
+}
+
+finish() {
+  local dev s old new f
+  dev=${SAFYRE_ROOT_UUID_ROOTDEV:-$(findmnt -nvo SOURCE /)}
+  s=$(super "$dev")
+  scrambled "$s" || return 0
+  old=$(field "$s" metadata_uuid); new=$(field "$s" fsid)
+  [ -n "$old" ] && [ -n "$new" ] && [ "$old" != "$new" ] || return 0
+  # fstab first: if this stops half-way, the next boot entry still names the
+  # old UUID and the initrd step adds the alias again.
+  for f in "$SYSROOT/etc/fstab" "$SYSROOT/etc/kernel/cmdline" "$SYSROOT/etc/default/grub" \
+    "$SYSROOT/boot/grub2/grubenv" "$SYSROOT/boot/grub2/grub.cfg" "$SYSROOT/boot/efi/EFI/fedora/grub.cfg" \
+    "$SYSROOT"/boot/loader/entries/*.conf; do
+    if [ ! -f "$f" ] || ! grep -qF "$old" "$f"; then continue; fi
+    if sed -i --follow-symlinks "s/$old/$new/g" "$f"; then
+      sync "$f" "$(dirname "$(readlink -f "$f")")" 2>/dev/null || sync
+      log "$f: root UUID $old -> $new"
+    else
+      log "could not update $f"
+    fi
+  done
+  return 0
+}
+
+case ${1:-} in
+  initrd) initrd ;;
+  finish) finish ;;
+  *) echo "usage: safyre-root-uuid initrd|finish" >&2; exit 2 ;;
+esac
+exit 0
