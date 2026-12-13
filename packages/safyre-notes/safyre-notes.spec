@@ -1,10 +1,10 @@
 # safyre-notes: Safyre Notes, Safyre's notes app, built from a pinned
 # commit. Rust libraries are bundled (see fetch-sources.sh).
-%global commit b8fd7c2574534928e30c75940a78a1a086a51106
+%global commit 53b8347d0047c1c68ea9c0103553b35f5f7fa92f
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           safyre-notes
-Version:        0.1.0
+Version:        0.2.0
 Release:        0.1.20261213git%{shortcommit}%{?dist}
 Summary:        Safyre Notes: write things down
 
@@ -76,6 +76,11 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-notes.desktop
 %{_datadir}/icons/hicolor/scalable/apps/safyre-notes.svg
 
 %changelog
+* Sun Dec 13 2026 Safyre OS contributors - 0.2.0-0.1.20261213git53b8347
+- A note's title is its file name, typed in a field at the top of the
+  drop, apart from the text. Ctrl+Q closes every drop; copy and paste
+  can't freeze the app; opening a missing file saves the note there.
+
 * Sun Dec 13 2026 Safyre OS contributors - 0.1.0-0.1.20261213gitb8fd7c2
 - First version: note beads, live styling, autosave, search, pins,
   rename and Trash.
