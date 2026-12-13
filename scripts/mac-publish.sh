@@ -13,7 +13,8 @@
 #      the asset's size (after redirects). Otherwise it stops and writes
 #      nothing: the page must never point at a missing or draft zip;
 #   4. writes site/installer_data.json (SAFYRE_SITE, default: this repo's
-#      site/). Committing it to main deploys the page (pages.yml).
+#      site/). Committing it to main deploys the page (pages.yml); the
+#      bootstrap's INSTALLER_DATA_ALT reads the same file from main directly.
 #
 # --auto      the weekly scheduled build: publish only if TAG's
 #             platform.sha256 equals the last published Mac release's (same

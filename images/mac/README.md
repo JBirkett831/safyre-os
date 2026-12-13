@@ -106,7 +106,10 @@ no file on / or /boot names the build UUID).
   https://github.com/AsahiLinux/asahi-installer/blob/ba24e80b74ad292a1008f4e2032fadd4707543fc/scripts/bootstrap-prod.sh
   (asahi-installer commit `ba24e80b74ad292a1008f4e2032fadd4707543fc`, 2025-05-15, MIT; still
   current on 2026-12-12). `site/install` is that file with only
-  `INSTALLER_DATA` changed (tests/scripts/mac-publish.bats diffs them).
+  `INSTALLER_DATA` (our Pages JSON), `INSTALLER_DATA_ALT` (our JSON on main,
+  raw.githubusercontent.com) and `REPORT`/`REPORT_TAG` (blank: no Asahi stats
+  prompt) changed (owner decision 2026-12-12, review I3: Safyre-only bootstrap);
+  tests/scripts/mac-publish.bats diffs them.
 
 ### Build (CI run 49020940525, `ubuntu-24.04-arm`, both variants succeeded)
 | | stock (Minimal) | safyre |

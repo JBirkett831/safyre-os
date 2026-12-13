@@ -24,10 +24,10 @@ if true; then
     export VERSION_FLAG=https://cdn.asahilinux.org/installer/latest
     export INSTALLER_BASE=https://cdn.asahilinux.org/installer
     export INSTALLER_DATA=https://jbirkett831.github.io/safyre-os/installer_data.json
-    export INSTALLER_DATA_ALT=https://alx.sh/installer_data.json
+    export INSTALLER_DATA_ALT=https://raw.githubusercontent.com/JBirkett831/safyre-os/main/site/installer_data.json
     export REPO_BASE=https://cdn.asahilinux.org
-    export REPORT=https://stats.asahilinux.org/report
-    export REPORT_TAG=alx-prod
+    export REPORT=
+    export REPORT_TAG=
 
     #TMP="$(mktemp -d)"
     TMP=/tmp/asahi-install

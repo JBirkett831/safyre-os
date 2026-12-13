@@ -58,7 +58,7 @@ As everywhere in Safyre: **not "another Linux distro" (owner)**, only Safyre's o
 
 ### 6.3 Hosting and the one line
 
-- **GitHub Pages** for the `safyre-os` repo (branch/folder `site/` or `gh-pages`, builder's call) serves `install` (our bootstrap: Asahi's `bootstrap-prod.sh` with `INSTALLER_DATA` changed, nothing else) and `installer_data.json`. URL: `https://jbirkett831.github.io/safyre-os/install` until Safyre has its own domain (a custom domain later is a one-line change).
+- **GitHub Pages** for the `safyre-os` repo (branch/folder `site/` or `gh-pages`, builder's call) serves `install` (our bootstrap: Asahi's `bootstrap-prod.sh` with `INSTALLER_DATA` changed, nothing else; amended by owner decision 2026-12-12 (review I3): also `INSTALLER_DATA_ALT` = our JSON on main via raw.githubusercontent.com and `REPORT`/`REPORT_TAG` blank, so the bootstrap is Safyre-only: never Asahi's OS menu, no Asahi stats prompt) and `installer_data.json`. URL: `https://jbirkett831.github.io/safyre-os/install` until Safyre has its own domain (a custom domain later is a one-line change).
 - The zip is a **GitHub Release asset** (`mac-<YYYYMMDD>` tags, separate from ISO releases). The JSON on Pages always points at the newest published zip.
 - Fallback if real-installer testing shows the GitHub signed URL expiring mid-download: host the zip on a plain CDN (needs an owner account) — decided only if it happens.
 

@@ -21,7 +21,7 @@
 - Installer entry: `name` and `default_os_name` exactly `Safyre OS`; icon `safyre.icns`; partitions EFI (fat, `source: esp`, `copy_firmware`, `copy_installer_data`), Boot (`boot.img`), Root (`root.img`, `expand: true`); `boot_object` `m1n1.bin`, `next_object` `m1n1/boot.bin`; `supported_fw` copied from Fedora's current prod entry at build time.
 - Zip name `Safyre-OS-<YYYYMMDD>-mac.zip`, must be < 2147483648 bytes or the build fails.
 - Release tags `mac-<YYYYMMDD>`; drafts until gated (see spec §6.4): first release = CI + Mac KVM smoke test, published as **preview** (owner); weekly refreshes auto-publish on CI pass.
-- Install line: `curl -L https://jbirkett831.github.io/safyre-os/install | sh`. Bootstrap = Asahi's `bootstrap-prod.sh` with only `INSTALLER_DATA` changed (INSTALLER_BASE/VERSION_FLAG stay on Asahi's CDN).
+- Install line: `curl -L https://jbirkett831.github.io/safyre-os/install | sh`. Bootstrap = Asahi's `bootstrap-prod.sh` with only `INSTALLER_DATA` changed (INSTALLER_BASE/VERSION_FLAG stay on Asahi's CDN). Amended by owner decision 2026-12-12 (review I3): also `INSTALLER_DATA_ALT` (our JSON on main, raw.githubusercontent.com) and `REPORT`/`REPORT_TAG` (blank) change; nothing else.
 - Never claim Asahi support; the page says "built on Fedora Asahi Remix", support = Safyre's GitHub issues.
 - Preview wording on the page and release notes: `Preview: tested in a virtual machine only.`
 
@@ -72,7 +72,7 @@
 ### Task 5: Workflow, Pages, publishing, rollback
 
 **Files:** Create `.github/workflows/mac-image.yml`, `site/install` (bootstrap), `site/index.html` (one short page: the line to paste, preview note, "built on Fedora Asahi Remix", uninstall pointer, support = GitHub issues), `site/installer_data.json` (written by CI), `scripts/mac-publish.sh <tag>`, `scripts/mac-rollback.sh <tag>`.
-- [ ] **Step 1:** Tests (`tests/scripts/mac-publish.bats`, stub `gh`/`curl`): publish refuses when the asset URL HEAD isn't 200 with Content-Length; writes JSON with the release asset URL; rollback rewrites JSON to the given tag's asset; bootstrap differs from Asahi's `bootstrap-prod.sh` only in `INSTALLER_DATA` (diff test against a vendored copy + its upstream URL/commit).
+- [ ] **Step 1:** Tests (`tests/scripts/mac-publish.bats`, stub `gh`/`curl`): publish refuses when the asset URL HEAD isn't 200 with Content-Length; writes JSON with the release asset URL; rollback rewrites JSON to the given tag's asset; bootstrap differs from Asahi's `bootstrap-prod.sh` only in `INSTALLER_DATA` (since owner decision 2026-12-12: also `INSTALLER_DATA_ALT`, `REPORT`, `REPORT_TAG`) (diff test against a vendored copy + its upstream URL/commit).
 - [ ] **Step 2:** Implement. Workflow: triggers manual, tags `mac-*`, weekly cron. Jobs: build + check → draft release `mac-<YYYYMMDD>`. Publish job: runs automatically only for scheduled builds whose Fedora release + platform-bits hash equal the last published release's (store `platform.sha256` of the kiwi platform section as a release asset); otherwise leaves the draft (manual publish via `scripts/mac-publish.sh` after the KVM test). Pages: GitHub Pages from `site/` via `actions/deploy-pages` (needs Pages enabled in repo settings — `gh api` to enable, Source = GitHub Actions).
 - [ ] **Step 3:** Push branch `mac`, run the workflow, confirm a draft release and a Pages preview deploy are produced (Pages deploy from branch `mac` only to a test path if possible; otherwise deploy only at ship).
 - [ ] **Step 4:** Commit.

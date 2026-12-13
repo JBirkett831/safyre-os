@@ -1,5 +1,6 @@
 # Deploys the Mac install page (site/: index.html, install = Asahi's
-# bootstrap-prod.sh with INSTALLER_DATA changed, installer_data.json) to
+# bootstrap-prod.sh with INSTALLER_DATA, INSTALLER_DATA_ALT and REPORT* changed,
+# installer_data.json) to
 # GitHub Pages: https://jbirkett831.github.io/safyre-os/
 # Runs on pushes to main that change site/ (a manual publish or rollback
 # commit), by hand, and from mac-image.yml after a weekly auto-publish.

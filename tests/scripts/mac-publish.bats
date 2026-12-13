@@ -279,15 +279,46 @@ empty_site() { [ "$(jq -c . "$SAFYRE_SITE/installer_data.json")" = '{"os_list":[
 # https://github.com/AsahiLinux/asahi-installer/blob/ba24e80b74ad292a1008f4e2032fadd4707543fc/scripts/bootstrap-prod.sh
 upstream_commit=ba24e80b74ad292a1008f4e2032fadd4707543fc
 
-@test "bootstrap: differs from Asahi's bootstrap-prod.sh only in INSTALLER_DATA" {
+# Allowed changes (owner decision 2026-12-12, review I3: Safyre-only
+# bootstrap): INSTALLER_DATA (our Pages JSON), INSTALLER_DATA_ALT (our JSON on
+# main via raw.githubusercontent.com, so a Pages failure never shows Asahi's OS
+# menu) and REPORT/REPORT_TAG blanked (asahi-installer's reporting.report()
+# returns before the "Help us improve Asahi Linux!" prompt when either is
+# empty, so nothing goes to stats.asahilinux.org). Nothing else may differ.
+@test "bootstrap: differs from Asahi's bootstrap-prod.sh only in INSTALLER_DATA, _ALT and REPORT*" {
   run diff "$root/images/mac/upstream/bootstrap-prod.sh" "$root/site/install"
   echo "$output"
   [ "$status" -eq 1 ]
-  [ "$output" = "26c26
+  [ "$output" = "26,27c26,27
 <     export INSTALLER_DATA=https://github.com/AsahiLinux/asahi-installer-data/raw/prod/data/installer_data.json
+<     export INSTALLER_DATA_ALT=https://alx.sh/installer_data.json
 ---
->     export INSTALLER_DATA=https://jbirkett831.github.io/safyre-os/installer_data.json" ]
+>     export INSTALLER_DATA=https://jbirkett831.github.io/safyre-os/installer_data.json
+>     export INSTALLER_DATA_ALT=https://raw.githubusercontent.com/JBirkett831/safyre-os/main/site/installer_data.json
+29,30c29,30
+<     export REPORT=https://stats.asahilinux.org/report
+<     export REPORT_TAG=alx-prod
+---
+>     export REPORT=
+>     export REPORT_TAG=" ]
   sh -n "$root/site/install"
+  ! grep -qE 'alx\.sh|stats\.asahilinux|asahi-installer-data' "$root/site/install"
+}
+
+@test "bootstrap: INSTALLER_DATA_ALT is the main-branch copy the publish job commits" {
+  alt=$(sed -n 's/^ *export INSTALLER_DATA_ALT=//p' "$root/site/install")
+  [ "$alt" = "https://raw.githubusercontent.com/$repo/main/site/installer_data.json" ]
+  # Both bootstrap URLs end in installer_data.json (curl -O saves by name).
+  [ "${alt##*/}" = installer_data.json ]
+  # The publish job (schedule = default branch main) commits exactly that file,
+  # and mac-publish.sh writes it there by default.
+  wf=$root/.github/workflows/mac-image.yml
+  grep -q "git commit .* -- site/installer_data.json" "$wf"
+  grep -q "git push" "$wf"
+  grep -q "if: github.event_name == 'schedule'" "$wf"
+  grep -q 'site=${SAFYRE_SITE:-$here/../site}' "$root/scripts/mac-publish.sh"
+  [ -f "$root/site/installer_data.json" ]
+  git -C "$root" ls-files --error-unmatch site/installer_data.json >/dev/null
 }
 
 @test "bootstrap: vendored copy is upstream's at the recorded commit (SAFYRE_NET_TESTS=1)" {
