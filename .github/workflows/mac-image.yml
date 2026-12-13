@@ -109,6 +109,7 @@ jobs:
         env:
           SAFYRE_NET_TESTS: "1"
         run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           bats tests/images/mac-package.bats tests/images/mac-root-uuid.bats tests/images/package-list.bats \
             tests/scripts/mac-publish.bats
       - name: shellcheck
