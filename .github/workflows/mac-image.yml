@@ -29,21 +29,6 @@ on:
     - cron: "17 4 * * 1" # Mondays 04:17 UTC
   push:
     tags: ["mac-*"]
-    # TEMPORARY (Mac image Task 5): proves the workflow on branch mac (draft
-    # releases only, never published: publish is schedule-only). Task 7
-    # removes this trigger.
-    branches: [mac]
-    paths:
-      - images/mac/**
-      - images/safyre-packages.xml
-      - images/local-repo.sh
-      - art/logo.svg
-      - scripts/mac-*.sh
-      - site/**
-      - tests/images/mac-*.bats
-      - tests/images/fixtures/**
-      - tests/scripts/mac-publish.bats
-      - .github/workflows/mac-image.yml
 
 permissions:
   contents: read
