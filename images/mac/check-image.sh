@@ -107,12 +107,17 @@ check "BLS root=UUID= is the root fsid (${bls_root:-none})" test -n "$fsid" -a "
 r=$tmp/r
 want='/etc(/.*)?|/usr(/lib(/os-release|/sysimage(/rpm(/rpmdb\.sqlite)?)?|/dracut(/modules\.d(/90safyre-root-uuid(/.*)?)?)?|/systemd(/system(/safyre-root-uuid\.service)?)?)?|/libexec(/safyre-root-uuid)?|/local(/share(/applications(/.*)?)?)?|/share(/dnf5(/repos\.d(/.*)?)?|/flatpak(/remotes\.d(/.*)?)?)?)?|/var(/lib(/flatpak(/repo(/config)?)?)?)?'
 mkdir -p "$r"
-btrfs restore -S -i --path-regex "^(/@)?(/root)?(|$want)\$" "$tmp/root.img" "$r" >/dev/null 2>&1 || :
+btrfs restore -S -i -v --path-regex "^(/@)?(/root)?(|$want)\$" "$tmp/root.img" "$r" >"$tmp/restore.log" 2>&1 || :
 for c in "$r/root" "$r/@/root" "$r/@" "$r"; do [ -f "$c/usr/lib/os-release" ] && { r=$c; break; }; done
 has() { [ -e "$r$1" ] || [ -L "$r$1" ]; }
 cat_() { cat "$r$1" 2>/dev/null; }
 link() { readlink "$r$1" 2>/dev/null || :; }
 check "read the root subvolume (usr/lib/os-release)" has /usr/lib/os-release
+if [ ! -s "$r/etc/fstab" ] || [ -n "${CHECK_IMAGE_DEBUG:-}" ]; then
+  echo "--- debug: btrfs restore (tail), etc/, os-release"
+  tail -n 30 "$tmp/restore.log"; grep -ciE 'error|warn' "$tmp/restore.log" || :
+  find "$r/etc" -maxdepth 1 -printf "%M %s %p -> %l\n" | head -n 40; ls -la "$r/usr/lib/os-release" "$r/etc/fstab" "$r/etc/shadow" || :
+fi
 
 fstab=$(cat_ /etc/fstab || :)
 fst() { awk -v m="$1" '$2 == m { print $1 }' <<<"$fstab"; }
@@ -186,7 +191,7 @@ check "Fedora + updates enabled" test "$(tr ' ' '\n' <<<"$enabled" | grep -cxE '
 if installed flatpak; then
   check "flatpak-add-fedora-repos is masked" test "$(link /etc/systemd/system/flatpak-add-fedora-repos.service)" = /dev/null
 fi
-remotes=$( { ls "$r/etc/flatpak/remotes.d" "$r/usr/share/flatpak/remotes.d"; } 2>/dev/null | paste -sd' ' || :)
+remotes=$(find "$r/etc/flatpak/remotes.d" "$r/usr/share/flatpak/remotes.d" -mindepth 1 -printf '%f\n' 2>/dev/null | paste -sd' ' || :)
 check "no Flatpak remote files${remotes:+ ($remotes)}" test -z "$remotes"
 check "no Flatpak system repo" not has /var/lib/flatpak/repo/config
 
