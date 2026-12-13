@@ -35,10 +35,46 @@ it against `SHA256SUMS`.
 - After restarting, Safyre asks for your name and a password, and you're in.
 
 The ISOs carry only Safyre's own apps. The x86_64 ISO has been tested in
-QEMU only, not yet on real PCs. A bare Apple Silicon Mac needs the Asahi
-route below, not these ISOs.
+QEMU only, not yet on real PCs. A bare Apple Silicon Mac needs the Mac
+install below, not these ISOs.
 
-## Install
+## Install on an Apple Silicon Mac
+
+**Preview: tested in a virtual machine only.**
+
+This is for a Mac with an M1 or M2 chip that has never had Linux on it. Safyre OS
+installs next to macOS. macOS stays as it is.
+
+You need:
+
+- macOS 13.5 or later.
+- About 20 GB free in macOS.
+- An internet connection.
+
+Open Terminal and paste this line:
+
+```sh
+curl -L https://jbirkett831.github.io/safyre-os/install | sh
+```
+
+Choose **Safyre OS** from the list and follow the steps. Partway through, the
+installer tells you to shut the Mac down and start it into Recovery. It shows
+you how. Follow what it says on screen. When it is done, start the Mac again.
+The first start opens Safyre's setup, which asks for your name and a password.
+
+This Mac image is built on Fedora Asahi Remix. It is made by Safyre, not by the
+Asahi Linux or Fedora projects. If something goes wrong, please open an issue on
+[Safyre's GitHub issues](https://github.com/JBirkett831/safyre-os/issues). Don't
+ask the Asahi or Fedora projects for help with it.
+
+**To remove it later,** delete the Safyre OS partitions from macOS. Asahi's
+[partitioning cheatsheet](https://github.com/AsahiLinux/docs/wiki/Partitioning-cheatsheet)
+explains how.
+
+This route is for new installs only. If you already run Fedora Asahi Remix, use
+the install below.
+
+## Install on an existing Fedora install
 
 Open a terminal (Konsole) and run:
 
