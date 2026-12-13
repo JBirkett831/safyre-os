@@ -29,8 +29,8 @@ it into an Asahi installer package.
   entry (Minimal preferred) in Asahi's live prod installer data; fails if it
   can't be fetched/parsed or is empty. No fallback list.
 - `check-image.sh ZIP JSON`: offline checks (`make check-mac-image ZIP=...`).
-- `spike-vm.sh`: Task 1's KVM boot script, kept until Task 4's
-  `tests/vm/mac-check.sh` replaces it.
+- `../../tests/vm/mac-check.sh ZIP`: the KVM smoke test (replaced Task 1's
+  `spike-vm.sh`; see tests/vm/README.md).
 
 ## Root UUID scramble
 

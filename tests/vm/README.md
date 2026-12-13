@@ -121,3 +121,46 @@ Needs `qemu-system-<arch>`, `qemu-img`, `python3`, UEFI firmware (Fedora:
 - Timeouts per boot: 20 min (kvm), 120 min (tcg). `--keep` keeps the disk.
 - `qmp.py SOCKET shot|dump|key|type|click|powerdown|quit|status` drives a VM by
   hand (screenshots, keys for the tty9 shell).
+
+## Mac image check (`mac-check.sh`)
+
+    tests/vm/mac-check.sh Safyre-OS-<date>-mac.zip [--esp Safyre-OS-<date>-mac-esp.img.zst] --out DIR
+
+The KVM smoke test that gates the first (preview) Mac release. Run it on the
+Asahi Mac. Needs `unzip`, `zstd`, `sfdisk`, `debugfs`, `btrfs`, `7z`,
+`python3`, `qemu-system-aarch64` + `edk2-aarch64`, `/dev/kvm`; no root. The ESP
+image (`...-mac-esp.img.zst`, from the build's `mac-image-meta` artifact; by
+default looked up next to the zip) is the one kiwi made: without mtools the
+harness cannot build a FAT from the zip's `esp/`, so it checks that every file
+of `esp/` is on that image. Disk: the zip is streamed into sparse files (ESP,
+`boot.img`, `root.img`; the root partition is grown to 24 GiB, as the
+installer's `expand` does); about 3 GB is really used. Work files are deleted
+at the end (`--keep` keeps them).
+
+- **Boot 1 (first boot).** The BLS entry gets harness-only arguments
+  (`console=tty0 console=ttyAMA0 systemd.journald.forward_to_console=1`).
+  Waits for `greetd.service`, then a drawn screen: `setup.png` (the setup
+  drop). Power off.
+- **Offline, from the raw disk.** Root `fsid` != the build UUID and
+  `metadata_uuid` == the build UUID; the BLS entry names the new UUID and not
+  the build UUID; `total_bytes` is within 1% of the 24 GiB partition; the
+  serial log shows both `safyre-root-uuid` steps and growfs; no `[FAILED]`
+  line on boot 1's console.
+- **Boot 2 (second boot, by the new UUID).** A root debug shell on tty9 (typed through QMP) runs
+  `mac-guest-checks.sh` (delivered as a tiny raw disk (serial `machk`)) inside the real
+  system, `/` and `/home` mounted by the new UUID, no file in
+  `/etc` or `/boot` names the build UUID, fstab / `/etc/kernel/cmdline` / BLS
+  name the new one, 16k pages, root fills the partition, no people accounts,
+  root locked, console keymap and X11 layout `us`, greetd + `safyre-greeter`
+  running, `safyre-setup.socket` active, no failed units, no error-level
+  journal lines outside the allow-list.
+- **Allow-list (VM only).** `Missing asahi,efi-system-partition variable`:
+  m1n1/U-Boot sets it on a real Mac, a VM has no m1n1, so no firmware is
+  loaded from the ESP. initrd `Failed to preset ... Read-only file system`:
+  the initrd presets on a read-only `/etc`. Asahi units with
+  `ConditionVirtualization=no` do not run (skipped, not failed). Anything else
+  is a failure; extend the lists in `mac-check.sh` / `mac-guest-checks.sh`
+  with a reason.
+- **Outputs** in `--out`: `setup.png`, `serial-1.log`, `serial-2.log`,
+  `guest-checks.txt`, `mac-check.txt` (the PASS/FAIL list). Exit 0 = all pass.
+  Not covered (needs real hardware): m1n1/U-Boot boot, firmware, Wi-Fi, GPU.
