@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safyre OS for Mac</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<style>
+  :root { --bg: #f4f4f2; --fg: #1c1c1b; --muted: #5d5d5a; --card: #ffffff; --line: #d6d6d3; --note: #fff6dc; --note-line: #e2c56a; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161615; --fg: #ececea; --muted: #a3a3a0; --card: #222221; --line: #3a3a38; --note: #2f2a1a; --note-line: #8a7433; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 48px 16px 64px; }
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; }
+  header img { width: 56px; height: 56px; }
+  h1 { font-size: 28px; margin: 0; }
+  h2 { font-size: 19px; margin: 32px 0 8px; }
+  .note { background: var(--note); border: 1px solid var(--note-line); border-radius: 10px; padding: 10px 14px; font-weight: 600; }
+  pre { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; overflow-x: auto; font-size: 15px; }
+  code { font-family: ui-monospace, Menlo, monospace; }
+  a { color: inherit; }
+  .muted { color: var(--muted); font-size: 15px; }
+</style>
+</head>
+<body>
+<main>
+  <header><img src="logo.svg" alt=""><h1>Safyre OS for Apple Silicon Macs</h1></header>
+
+  <p class="note">Preview: tested in a virtual machine only.</p>
+
+  <h2>Install</h2>
+  <p>On a Mac with an M1 or M2 chip, macOS 13.5 or later and about 20 GB free, open Terminal and paste:</p>
+  <pre><code>curl -L https://jbirkett831.github.io/safyre-os/install | sh</code></pre>
+  <p>Choose <strong>Safyre OS</strong> from the list and follow the steps. Safyre OS installs next to macOS; macOS stays as it is.</p>
+
+  <h2>Remove it</h2>
+  <p>Delete the Safyre OS partitions from macOS as described in the
+  <a href="https://asahilinux.org/docs/sw/partitioning-cheatsheet/">partitioning cheatsheet</a>.</p>
+
+  <h2>Help</h2>
+  <p>Safyre OS for Mac is built on Fedora Asahi Remix. It is made by Safyre, not by the Asahi Linux or Fedora projects:
+  please report problems as <a href="https://github.com/JBirkett831/safyre-os/issues">Safyre OS issues on GitHub</a>, not to them.</p>
+
+  <p class="muted"><a href="https://github.com/JBirkett831/safyre-os">Source</a> ·
+  <a href="https://github.com/JBirkett831/safyre-os/releases">Releases</a></p>
+</main>
+</body>
+</html>

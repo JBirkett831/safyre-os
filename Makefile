@@ -4,7 +4,7 @@ FEDORA ?= $(shell rpm -E %fedora)
 IMAGE  ?= registry.fedoraproject.org/fedora:$(FEDORA)
 OUT    ?= $(CURDIR)/build/srpms
 SPECS  := $(wildcard packages/*/*.spec)
-SHELL_FILES := $(wildcard scripts/*.sh scripts/lib/*.sh scripts/session/* tests/*.sh tests/identity/*.sh tests/vm/*.sh tests/helpers/*.bash images/local-repo.sh images/build.sh images/check-image.sh images/config.sh images/mac/build.sh images/mac/make-package.sh images/mac/supported-fw.sh images/mac/check-image.sh images/mac/config.sh images/mac/root/usr/libexec/safyre-root-uuid images/mac/root/usr/lib/dracut/modules.d/90safyre-root-uuid/module-setup.sh images/root/usr/libexec/safyre-install-post packages/*/*.sh packages/safnet-search/safnet-search-check packages/safyre-release-identity/safyre-boot-name.in packages/safyre-release-identity-fedora/upstream.env)
+SHELL_FILES := $(wildcard scripts/*.sh scripts/lib/*.sh scripts/session/* tests/*.sh tests/identity/*.sh tests/vm/*.sh tests/helpers/*.bash images/local-repo.sh images/build.sh images/check-image.sh images/config.sh images/mac/build.sh images/mac/make-package.sh images/mac/supported-fw.sh images/mac/check-image.sh images/mac/platform-hash.sh images/mac/config.sh images/mac/root/usr/libexec/safyre-root-uuid images/mac/root/usr/lib/dracut/modules.d/90safyre-root-uuid/module-setup.sh images/root/usr/libexec/safyre-install-post packages/*/*.sh packages/safnet-search/safnet-search-check packages/safyre-release-identity/safyre-boot-name.in packages/safyre-release-identity-fedora/upstream.env)
 
 .PHONY: help lint iso check-iso mac-image check-mac-image test-scripts test-packages test-install-package test-removal test-identity availability srpms clean
 

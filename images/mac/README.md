@@ -18,7 +18,8 @@ it into an Asahi installer package.
 - `build.sh OUTDIR [--copr-only|--local-packages]`: kiwi (oem, profile
   Safyre) + `make-package.sh`, as root in a privileged Fedora 45 aarch64
   container with the host's `/dev` (`make mac-image`; CI:
-  `.github/workflows/mac-build.yml`, temporary until Task 5's mac-image.yml).
+  `.github/workflows/mac-image.yml`, which also drafts the release; see
+  `scripts/mac-publish.sh`, `scripts/mac-rollback.sh`, `site/`).
 - `make-package.sh RAW OUTDIR`: raw disk -> `Safyre-OS-<YYYYMMDD>-mac.zip`
   (`esp/`, `boot.img`, `root.img`, `safyre.icns` made from `art/logo.svg`),
   `.sha256`, `installer_data.json` (`package` = `$SAFYRE_PACKAGE_URL` or the
@@ -101,6 +102,11 @@ no file on / or /boot names the build UUID).
   commit `cfca689774f52563c6c3ce992b10a09d48e7663d` (2026-09-08), GPL-3.0.
   (pagure.io/fedora-asahi/kiwi-descriptions is stale: no f45 branch.)
 - Packaging script: `make-asahi-installer-package.sh` from the same commit.
+- Install bootstrap: `upstream/bootstrap-prod.sh` is Asahi's
+  https://github.com/AsahiLinux/asahi-installer/blob/ba24e80b74ad292a1008f4e2032fadd4707543fc/scripts/bootstrap-prod.sh
+  (asahi-installer commit `ba24e80b74ad292a1008f4e2032fadd4707543fc`, 2025-05-15, MIT; still
+  current on 2026-12-12). `site/install` is that file with only
+  `INSTALLER_DATA` changed (tests/scripts/mac-publish.bats diffs them).
 
 ### Build (CI run 49020940525, `ubuntu-24.04-arm`, both variants succeeded)
 | | stock (Minimal) | safyre |

@@ -1,0 +1,235 @@
+# Builds the Safyre OS Mac image (Asahi installer package, images/mac/build.sh),
+# checks it (images/mac/check-image.sh) and attaches it to a DRAFT release
+# mac-<YYYYMMDD> (spec 6.4):
+#   zip, .sha256, .packages, installer_data.json ("package" = the zip's
+#   release download URL), platform.sha256 (images/mac/platform-hash.sh:
+#   Fedora release + platform bits) and the ESP image (*-mac-esp.img.zst,
+#   only for the KVM test tests/vm/mac-check.sh; the installer ignores it).
+# Gate: build.sh's exit code (a zip over 2 GiB is left in out/ while the build
+# fails), then check-image.sh. Nothing is released if either fails.
+#
+# Publishing (un-draft + site/installer_data.json + Pages):
+#   schedule (weekly): automatic, only if platform.sha256 equals the last
+#     published Mac release's (scripts/mac-publish.sh --auto); then commits
+#     site/installer_data.json to main and deploys Pages (pages.yml).
+#   anything else (first release, Fedora bump, platform change): stays a
+#     draft; after the Mac KVM test: scripts/mac-publish.sh mac-<date>, commit
+#     site/installer_data.json to main (pages.yml deploys it).
+#   Rollback: scripts/mac-rollback.sh mac-<older date>, commit (one JSON change).
+name: mac-image
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * 1" # Mondays 04:17 UTC
+  push:
+    tags: ["mac-*"]
+    # TEMPORARY (Mac image Task 5): proves the workflow on branch mac (draft
+    # releases only, never published: publish is schedule-only). Task 7
+    # removes this trigger.
+    branches: [mac]
+    paths:
+      - images/mac/**
+      - images/safyre-packages.xml
+      - images/local-repo.sh
+      - art/logo.svg
+      - scripts/mac-*.sh
+      - site/**
+      - tests/images/mac-*.bats
+      - tests/images/fixtures/**
+      - tests/scripts/mac-publish.bats
+      - .github/workflows/mac-image.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04-arm
+    container: registry.fedoraproject.org/fedora:45
+    steps:
+      - name: Tools
+        run: dnf -y -q install git-core bats jq curl mtools dosfstools /usr/bin/7z file zstd librsvg2-tools e2fsprogs util-linux btrfs-progs diffutils libxml2 python3 shellcheck >/dev/null
+      - uses: actions/checkout@v4
+      - name: bats (Mac package, root UUID scramble, shared package list, publish/rollback/bootstrap)
+        env:
+          SAFYRE_NET_TESTS: "1"
+        run: |
+          bats tests/images/mac-package.bats tests/images/mac-root-uuid.bats tests/images/package-list.bats \
+            tests/scripts/mac-publish.bats
+      - name: shellcheck
+        run: |
+          shellcheck -x images/mac/build.sh images/mac/make-package.sh images/mac/supported-fw.sh \
+            images/mac/check-image.sh images/mac/platform-hash.sh images/mac/config.sh \
+            images/mac/root/usr/libexec/safyre-root-uuid \
+            images/mac/root/usr/lib/dracut/modules.d/90safyre-root-uuid/module-setup.sh \
+            scripts/mac-publish.sh scripts/mac-rollback.sh
+
+  build:
+    needs: tests
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    permissions:
+      contents: write # the draft release
+    outputs:
+      tag: ${{ steps.name.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Release name
+        id: name
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            tag=$GITHUB_REF_NAME
+            [[ $tag =~ ^mac-[0-9]{8}$ ]] || { echo "tag must be mac-YYYYMMDD (got $tag)"; exit 1; }
+          else
+            tag=mac-$(date -u +%Y%m%d)
+          fi
+          date=${tag#mac-}
+          {
+            echo "tag=$tag"
+            echo "date=$date"
+            echo "url=https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/Safyre-OS-$date-mac.zip"
+          } | tee -a "$GITHUB_OUTPUT"
+
+      - name: Free runner disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
+            /opt/hostedtoolcache /usr/share/swift /usr/local/share/boost || true
+          df -h /
+
+      - name: Build (kiwi in a privileged Fedora 45 container; gate = build.sh exit code)
+        env:
+          SAFYRE_BUILD_DATE: ${{ steps.name.outputs.date }}
+          SAFYRE_PACKAGE_URL: ${{ steps.name.outputs.url }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/work" out
+          rc=0
+          sudo docker run --rm --privileged -v /dev:/dev \
+            -e SAFYRE_BUILD_DATE -e SAFYRE_PACKAGE_URL \
+            -v "$PWD":/src -v "$RUNNER_TEMP/work":/work \
+            registry.fedoraproject.org/fedora:45 \
+            /src/images/mac/build.sh /src/out --copr-only || rc=$?
+          sudo cp "$RUNNER_TEMP/work/kiwi.log" out/kiwi.log 2>/dev/null || true
+          sudo chown -R "$(id -u):$(id -g)" out
+          sudo rm -rf "$RUNNER_TEMP/work"
+          ls -l out
+          df -h /
+          echo "build.sh exit: $rc"
+          exit "$rc"
+
+      - name: check-image.sh
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/check"
+          sudo docker run --rm -v "$PWD":/src -v "$RUNNER_TEMP/check":/tmpw -e TMPDIR=/tmpw \
+            registry.fedoraproject.org/fedora:45 bash -c '
+            dnf -y -q install unzip jq btrfs-progs e2fsprogs rpm dracut grub2-tools-extra >/dev/null
+            cd /src/out && /src/images/mac/check-image.sh Safyre-OS-*-mac.zip installer_data.json' | tee out/check-image.txt
+
+      - name: platform.sha256
+        run: images/mac/platform-hash.sh | tee out/platform.sha256
+
+      - name: Draft release ${{ steps.name.outputs.tag }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.name.outputs.tag }}
+          DATE: ${{ steps.name.outputs.date }}
+        run: |
+          cd out
+          name=Safyre-OS-$DATE-mac
+          assets=("$name.zip" "$name.zip.sha256" "$name.zip.packages" installer_data.json platform.sha256 "$name-esp.img.zst")
+          ls -l "${assets[@]}"
+          [ "$(jq -r '.os_list[0].package' installer_data.json)" = "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$name.zip" ] \
+            || { echo "installer_data.json does not name the release asset"; exit 1; }
+          # A published $TAG is never replaced; older drafts of $TAG are (same day rebuilds).
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            | jq -s -r --arg t "$TAG" 'add[]? | select(.tag_name == $t) | "\(.id) \(.draft)"' >same
+          if grep -q ' false$' same; then echo "$TAG is already published"; exit 1; fi
+          while read -r id _; do
+            echo "Deleting older draft $id of $TAG"
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+          done <same
+          verify=()
+          [ "$GITHUB_REF_TYPE" != tag ] || verify=(--verify-tag)
+          cat >notes.md <<EOF
+          Safyre OS for Apple Silicon Macs, built $DATE from $GITHUB_SHA ($GITHUB_REF_NAME).
+
+          **Preview: tested in a virtual machine only.**
+
+          Install from macOS (Terminal): \`curl -L https://jbirkett831.github.io/safyre-os/install | sh\`, then choose Safyre OS. Details: https://jbirkett831.github.io/safyre-os/
+
+          Built on Fedora Asahi Remix. Safyre OS is not made or supported by the Asahi Linux or Fedora projects: report problems at https://github.com/$GITHUB_REPOSITORY/issues.
+
+          - \`$name.zip\`: the installer package (+ \`.sha256\`, \`.packages\` = package list)
+          - \`installer_data.json\`: its installer entry
+          - \`platform.sha256\`: Fedora release + platform-bits manifest (weekly builds with an unchanged one publish automatically)
+          - \`$name-esp.img.zst\`: the ESP image, only for the KVM test (\`tests/vm/mac-check.sh\`); the installer does not use it
+
+          CI: build + \`images/mac/check-image.sh\` passed (run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID).
+          EOF
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft "${verify[@]}" --target "$GITHUB_SHA" \
+            --title "Safyre OS for Mac ($TAG)" --notes-file notes.md "${assets[@]}"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            | jq -s -r --arg t "$TAG" 'add[]? | select(.tag_name == $t) | "Draft \(.id): \(.html_url)"' | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-image-meta
+          path: |
+            out/installer_data.json
+            out/*.sha256
+            out/*.packages
+            out/check-image.txt
+            out/kiwi.log
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # Weekly refreshes only (schedule runs on the default branch).
+  publish:
+    if: github.event_name == 'schedule'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # un-draft + commit site/installer_data.json
+    outputs:
+      changed: ${{ steps.publish.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: scripts/mac-publish.sh --auto ${{ needs.build.outputs.tag }}
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SAFYRE_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          scripts/mac-publish.sh --auto "$TAG"
+          if git diff --quiet -- site/installer_data.json; then
+            echo "changed=false" >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "site: Mac install points at $TAG (weekly refresh)" -- site/installer_data.json
+          git pull --rebase -q
+          git push
+          echo "changed=true" >>"$GITHUB_OUTPUT"
+
+  pages:
+    needs: publish
+    if: needs.publish.outputs.changed == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+    with:
+      ref: ${{ github.ref_name }}

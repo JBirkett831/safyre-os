@@ -1,0 +1,62 @@
+# Deploys the Mac install page (site/: index.html, install = Asahi's
+# bootstrap-prod.sh with INSTALLER_DATA changed, installer_data.json) to
+# GitHub Pages: https://jbirkett831.github.io/safyre-os/
+# Runs on pushes to main that change site/ (a manual publish or rollback
+# commit), by hand, and from mac-image.yml after a weekly auto-publish.
+# Needs Pages enabled with Source = GitHub Actions (build_type workflow).
+# Never deploys a JSON whose zip isn't downloadable (scripts/mac-publish.sh
+# --check-site: HEAD 200 + Content-Length for every "package"), and never
+# from a branch other than main.
+name: pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - site/**
+      - art/logo.svg
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit/branch to deploy site/ from
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - name: Check installer_data.json (every package downloadable)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/mac-publish.sh --check-site
+      - name: Assemble
+        run: |
+          mkdir _site
+          cp site/index.html site/install site/installer_data.json _site/
+          cp art/logo.svg _site/logo.svg
+          ls -l _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
