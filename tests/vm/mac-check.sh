@@ -19,8 +19,9 @@
 #           system: new UUID mounted, no file still names the build UUID, root
 #           fills the partition, no people, keymap us, greetd + safyre-greeter
 #           running, no unexpected failed units / error-level journal lines.
-# The ESP is the one kiwi made (Safyre-OS-<date>-mac-esp.img.zst from the
-# build's meta artifact, default: next to ZIP); there is no mtools here to
+# The ESP is the one kiwi made (Safyre-OS-<date>-mac-esp.img.zst, a release
+# asset: gh release download mac-<date> -p 'Safyre-OS-*-mac.zip'
+# -p 'Safyre-OS-*-mac-esp.img.zst'; default: next to ZIP); there is no mtools here to
 # build a FAT from esp/ without root. Its files are compared with the zip's
 # esp/ (7z).
 #

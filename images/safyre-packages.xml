@@ -19,13 +19,12 @@
 		<package name="safyre-settings"/>
 		<package name="safyre-files"/>
 		<package name="safnet"/>
-		<package name="safnet-search"/>
 		<package name="safyre-terminal"/>
 		<package name="safyre-battery"/>
 		<package name="safyre-image"/>
 		<package name="saf3d"/>
 		<package name="safyre-voice"/>
-		<package name="efibootmgr"/>
+		<package name="saf-store"/>
 		<!-- Never on Safyre (owner: only Safyre-built apps; no Flatpak remotes, no third-party repos) -->
 		<ignore name="kernel-*debug*"/>
 		<ignore name="glibc-all-langpacks"/>

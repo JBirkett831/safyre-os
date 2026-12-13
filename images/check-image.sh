@@ -97,7 +97,7 @@ installed() { grep -qx -- "$1" "$tmp/pkgs"; }
 shared_list=$(dirname "$(readlink -f "$0")")/safyre-packages.xml
 mapfile -t shared < <(sed -n 's/^[[:space:]]*<package name="\([^"]*\)"\/>.*/\1/p' "$shared_list")
 check "shared Safyre package list read (${#shared[@]} packages)" test "${#shared[@]}" -ge 16
-need=("${shared[@]}" safyre-release-identity-fedora safyre-install
+need=("${shared[@]}" safnet-search safyre-app-icons safyre-release-identity-fedora safyre-install efibootmgr
   livesys-scripts greetd anaconda-core anaconda-tui rsync kitty glibc-langpack-en)
 for p in "${need[@]}"; do check "installed: $p" installed "$p"; done
 never=(blender firefox code vivaldi-stable initial-setup initial-setup-gui plasma-setup

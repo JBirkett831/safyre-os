@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Prepares the sources for the saf-store package (run by `make srpms`).
+#
+# saf-store is Saf Store, Safyre's app store (github.com/JBirkett831/saf-store).
+# This downloads a pinned commit, checks it against a known checksum, and
+# bundles ("vendors") the Rust libraries it needs, so the RPM build itself
+# needs no network access. To update: change commit and sha256 (and
+# Version/Release in the spec).
+#
+# Before the GitHub repo is published, set SAF_STORE_LOCAL_SRC to a
+# saf-store git checkout: the tarball is then made from that checkout (no
+# checksum check).
+#
+# Usage: fetch-sources.sh <output-dir>
+set -euo pipefail
+
+commit=6930edfc87ac4609da525f0f55b2c5f1430a0ebe
+# Checksum of the GitHub archive of the pinned commit.
+sha256=2f130f9237a5cba09eb0d96475229f04df777b677598466078ecf852ce70791f
+out=${1:?usage: fetch-sources.sh <output-dir>}
+tarball="$out/saf-store-$commit.tar.gz"
+vendor="$out/saf-store-$commit-vendor.tar.xz"
+
+mkdir -p "$out"
+if [ -z "${SAF_STORE_LOCAL_SRC:-}" ] && [ -f "$tarball" ] && [ -f "$vendor" ] &&
+  echo "$sha256  $tarball" | sha256sum -c --quiet - 2>/dev/null; then
+  exit 0
+fi
+
+if [ -n "${SAF_STORE_LOCAL_SRC:-}" ]; then
+  git -C "$SAF_STORE_LOCAL_SRC" archive --prefix="saf-store-$commit/" "$commit" | gzip -n >"$tarball"
+else
+  curl -fsSL --retry 3 -o "$tarball" \
+    "https://github.com/JBirkett831/saf-store/archive/$commit.tar.gz"
+  echo "$sha256  $tarball" | sha256sum -c --quiet -
+fi
+
+work=$(mktemp -d)
+cleanup() { [ -n "${work:-}" ] && [ -d "$work" ] && rm -r -- "$work"; }
+trap cleanup EXIT
+tar -xzf "$tarball" -C "$work"
+(cd "$work/saf-store-$commit" && cargo vendor --locked --versioned-dirs vendor >/dev/null)
+tar -cJf "$vendor" -C "$work/saf-store-$commit" vendor

@@ -1,13 +1,15 @@
 # saf3d: Safyre's 3D designer (shapes, materials, ray-traced pictures),
 # built from a pinned commit. Rust libraries are bundled (see fetch-sources.sh).
 # Built without the "demo" feature, which is only for timing checks.
-%global commit 08dc1e43cc47afbc9f98eb26489845c15d1c973c
+%global commit 84a16c0ada1580710f49abd354347fdcb4327103
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           saf3d
 Version:        0.6.0
-Release:        0.1.20261211git%{shortcommit}%{?dist}
-Summary:        Safyre's drop 3D designer
+Release:        0.3.20261212git%{shortcommit}%{?dist}
+Summary:        Saf3D: design 3D scenes
+# Listed in Saf Store.
+Provides:       safyre-app = 1
 
 # saf3d itself is MIT. The rest comes from the bundled Rust libraries
 # (from %%cargo_license_summary; per-library list in LICENSE.dependencies).
@@ -72,6 +74,14 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/saf3d.desktop
 %{_datadir}/applications/saf3d.desktop
 
 %changelog
+* Sat Dec 12 2026 Safyre OS contributors - 0.6.0-0.3.20261212git84a16c0
+- Listed in Saf Store (safyre-app tag, store summary).
+
+* Sat Dec 12 2026 Safyre OS contributors - 0.6.0-0.2.20261212git84a16c0
+- Terrain brush keeps sculpting while held still.
+- Glass and other see-through materials no longer show the windows behind.
+- No white dots on a checker ground in renders.
+
 * Fri Dec 11 2026 Safyre OS contributors - 0.6.0-0.1.20261211git08dc1e4
 - Booleans (cuts, joins, keeps overlap), metaball blobs, rock and tree
   makers, symmetric lattices, JPEG saving, and drag a bead onto another to

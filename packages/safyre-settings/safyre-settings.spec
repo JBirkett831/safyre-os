@@ -1,13 +1,15 @@
 # safyre-settings: Safyre's settings app (replaces Plasma's System Settings on
 # meniscus), built from a pinned commit. Rust libraries are bundled (see
 # fetch-sources.sh).
-%global commit 8bcd5e439b8d10f3843ca406a39d7004f6327733
+%global commit 06614af58f31a6211de67d62e1bfd9cb36ceb92e
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           safyre-settings
 Version:        0.1.0
-Release:        0.8.20261212git%{shortcommit}%{?dist}
-Summary:        Safyre's settings app
+Release:        0.10.20261212git%{shortcommit}%{?dist}
+Summary:        Safyre Settings: change how Safyre looks and works
+# Listed in Saf Store.
+Provides:       safyre-app = 1
 
 # safyre-settings itself is MIT. The rest comes from the bundled Rust libraries
 # (from %%cargo_license_summary; per-library list in LICENSE.dependencies).
@@ -150,6 +152,12 @@ systemctl --no-reload --global preset safyre-updates.timer >/dev/null 2>&1 || :
 %{_datadir}/polkit-1/actions/org.safyre.install.policy
 
 %changelog
+* Sat Dec 12 2026 Safyre OS contributors - 0.1.0-0.10.20261212git06614af
+- Listed in Saf Store (safyre-app tag, store summary).
+
+* Sat Dec 12 2026 Safyre OS contributors - 0.1.0-0.9.20261212git06614af
+- Look page says "color", not "colour".
+
 * Sat Dec 12 2026 Safyre OS contributors - 0.1.0-0.8.20261212git8bcd5e4
 - New safyre-install subpackage: the Install drop for Safyre live ISOs.
 

@@ -5,8 +5,10 @@
 
 Name:           safnet
 Version:        0.1.0
-Release:        0.8.20261210git%{shortcommit}%{?dist}
-Summary:        Safyre's private web browser
+Release:        0.9.20261212git%{shortcommit}%{?dist}
+Summary:        SafNet: private web browser
+# Listed in Saf Store.
+Provides:       safyre-app = 1
 
 # safnet itself is MIT. The rest comes from the bundled Rust libraries
 # (from %%cargo_license_summary; per-library list in LICENSE.dependencies).
@@ -67,6 +69,9 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safnet.desktop
 %{_datadir}/icons/hicolor/scalable/apps/safnet.svg
 
 %changelog
+* Sat Dec 12 2026 Safyre OS contributors - 0.1.0-0.9.20261212git9f6a23f
+- Listed in Saf Store (safyre-app tag, store summary).
+
 * Thu Dec 10 2026 Safyre OS contributors - 0.1.0-0.8.20261210git9f6a23f
 - Shopping tab removed from SafNet search (no reliable prices).
 

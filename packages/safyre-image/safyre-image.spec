@@ -1,12 +1,14 @@
 # safyre-image: Safyre's image editor (layers, magic wand, recolour, text),
 # built from a pinned commit. Rust libraries are bundled (see fetch-sources.sh).
-%global commit ce1910ba05dedd7cefe098bb9dab3798cf099618
+%global commit 66bb788ce00390f14dded45a1d46244d3f5a4dd0
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           safyre-image
 Version:        0.2.0
-Release:        0.1.20261210git%{shortcommit}%{?dist}
-Summary:        Safyre's drop image editor
+Release:        0.3.20261212git%{shortcommit}%{?dist}
+Summary:        Safyre Image: edit pictures and photos
+# Listed in Saf Store.
+Provides:       safyre-app = 1
 
 # safyre-image itself is MIT. The rest comes from the bundled Rust libraries
 # (from %%cargo_license_summary; per-library list in LICENSE.dependencies).
@@ -71,6 +73,12 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-image.desktop
 %{_datadir}/applications/safyre-image.desktop
 
 %changelog
+* Sat Dec 12 2026 Safyre OS contributors - 0.2.0-0.3.20261212git66bb788
+- Listed in Saf Store (safyre-app tag, store summary).
+
+* Sat Dec 12 2026 Safyre OS contributors - 0.2.0-0.2.20261212git66bb788
+- Fill tool (bucket, key G): fills the area like the clicked spot.
+
 * Thu Dec 10 2026 Safyre OS contributors - 0.2.0-0.1.20261210gitce1910b
 - Select tool (choose, move and resize layers by their dotted edges; type
   X and Y), Back to gallery, New picture of any size, Picture size (scale

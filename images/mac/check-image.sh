@@ -147,7 +147,7 @@ installed() { grep -qx -- "$1" "$tmp/pkgs"; }
 shared_list=$(dirname "$(readlink -f "$0")")/../safyre-packages.xml
 mapfile -t shared < <(sed -n 's/^[[:space:]]*<package name="\([^"]*\)"\/>.*/\1/p' "$shared_list")
 check "shared Safyre package list read (${#shared[@]} packages)" test "${#shared[@]}" -ge 16
-need=("${shared[@]}" safyre-release-identity greetd glibc-langpack-en btrfs-progs
+need=("${shared[@]}" safnet-search safyre-app-icons safyre-release-identity greetd glibc-langpack-en btrfs-progs
   kernel-16k kernel-16k-modules-extra asahi-scripts dracut-asahi update-m1n1 m1n1 uboot-images-armv8
   asahi-fwupdate asahi-platform-metapackage fedora-asahi-remix-scripts fedora-asahi-remix-release
   alsa-ucm-asahi tiny-dfr)

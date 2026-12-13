@@ -129,7 +129,7 @@ Needs `qemu-system-<arch>`, `qemu-img`, `python3`, UEFI firmware (Fedora:
 The KVM smoke test that gates the first (preview) Mac release. Run it on the
 Asahi Mac. Needs `unzip`, `zstd`, `sfdisk`, `debugfs`, `btrfs`, `7z`,
 `python3`, `qemu-system-aarch64` + `edk2-aarch64`, `/dev/kvm`; no root. The ESP
-image (`...-mac-esp.img.zst`, from the build's `mac-image-meta` artifact; by
+image (`...-mac-esp.img.zst`, a release asset, draft included: `gh release download mac-<date> -p 'Safyre-OS-*-mac.zip' -p 'Safyre-OS-*-mac-esp.img.zst'`; by
 default looked up next to the zip) is the one kiwi made: without mtools the
 harness cannot build a FAT from the zip's `esp/`, so it checks that every file
 of `esp/` is on that image. Disk: the zip is streamed into sparse files (ESP,

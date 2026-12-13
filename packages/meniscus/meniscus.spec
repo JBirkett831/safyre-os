@@ -1,11 +1,11 @@
 # meniscus: Safyre's own Wayland compositor (the drop desktop), built from a
 # pinned commit. Rust libraries are bundled (see fetch-sources.sh).
-%global commit d69434694e39465c9c37faadca2d871676229a1f
+%global commit 7b54a37b648fb77dea7c7a9eb0c12d1855af44de
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           meniscus
 Version:        0.1.0
-Release:        0.34.20261211git%{shortcommit}%{?dist}
+Release:        0.36.20261212git%{shortcommit}%{?dist}
 Summary:        The drop desktop: Safyre's Wayland compositor
 
 # meniscus itself is MIT. The rest comes from the bundled Rust libraries
@@ -44,6 +44,8 @@ Recommends:     safyre-image
 Recommends:     saf3d
 # Safyre's live voice changer.
 Recommends:     safyre-voice
+# Saf Store: get Safyre apps back, and new ones.
+Recommends:     saf-store
 Provides:       bundled(crate(meniscus)) = %{version}
 
 %description
@@ -78,6 +80,15 @@ install -Dpm 0755 target/rpm/safyre-setup-helper %{buildroot}%{_libexecdir}/safy
 %{_libexecdir}/safyre-setup-helper
 
 %changelog
+* Sat Dec 12 2026 Safyre OS contributors - 0.1.0-0.36.20261212git7b54a37
+- Recommends saf-store (Saf Store).
+
+* Sat Dec 12 2026 Safyre OS contributors - 0.1.0-0.35.20261212git7b54a37
+- Super+A selects all (like Super+C/V).
+- Beads sit behind drops unless the drop they hang from is in front.
+- Waits for an app's GPU to finish a frame before showing it (SafNet
+  GIFs flashed white between frames).
+
 * Fri Dec 11 2026 Safyre OS contributors - 0.1.0-0.34.20261211gitd694346
 - First-start setup: a fresh Safyre with no accounts shows one drop (Wi-Fi
   only if offline, then name and password) and logs straight in; the

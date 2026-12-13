@@ -23,8 +23,8 @@ it into an Asahi installer package.
 - `make-package.sh RAW OUTDIR`: raw disk -> `Safyre-OS-<YYYYMMDD>-mac.zip`
   (`esp/`, `boot.img`, `root.img`, `safyre.icns` made from `art/logo.svg`),
   `.sha256`, `installer_data.json` (`package` = `$SAFYRE_PACKAGE_URL` or the
-  zip name) and `...-mac-esp.img.zst` (the ESP as kiwi made it; for VM tests,
-  not released). Fails if the zip is not under 2 GiB (build.sh prints the
+  zip name) and `...-mac-esp.img.zst` (the ESP as kiwi made it; for the KVM test
+  only; released as an asset, the installer ignores it). Fails if the zip is not under 2 GiB (build.sh prints the
   biggest packages first).
 - `supported-fw.sh RELEASE`: `supported_fw` from Fedora Asahi Remix RELEASE's
   entry (Minimal preferred) in Asahi's live prod installer data; fails if it

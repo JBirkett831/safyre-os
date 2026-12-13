@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Safyre Image: a picture. A round glass drop, greyscale, like SafNet's and the rest of Safyre.
+       Copyright 2026 The Safyre OS contributors. CC BY-SA 4.0 (see LICENSE-art). -->
+  <defs>
+    <radialGradient id="glass" cx="0.4" cy="0.36" r="0.68">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.6" stop-color="#ececea"/>
+      <stop offset="1" stop-color="#c4c4c2"/>
+    </radialGradient>
+    <clipPath id="inside">
+      <circle cx="64" cy="64" r="55"/>
+    </clipPath>
+  </defs>
+  <circle cx="64" cy="64" r="56" fill="url(#glass)" stroke="#b4b4b2" stroke-width="2"/>
+  <circle cx="64" cy="64" r="51" fill="none" stroke="#ffffff" stroke-width="1.5" opacity="0.9"/>
+  <ellipse cx="44" cy="34" rx="15" ry="7" fill="#ffffff" opacity="0.8" transform="rotate(-24 44 34)"/>
+  <g transform="translate(64 66) scale(0.5) translate(-128 -156)"><rect x="84" y="118" width="88" height="76" rx="6" fill="none" stroke="#2a2a2a" stroke-linecap="round" stroke-linejoin="round" stroke-width="8"/><path d="M90 188 L118 152 L136 172 L148 160 L166 188 Z" fill="#2a2a2a"/><circle cx="150" cy="136" r="8" fill="#2a2a2a"/></g>
+</svg>
