@@ -194,6 +194,7 @@ enabled=$( { for f in "${repo_files[@]}"; do echo "#FILE repo"; cat_ "$f"; echo;
   END { for (i in defined) if (en[i]) print i }' | sort | paste -sd' ')
 odd_repos=$(tr ' ' '\n' <<<"$enabled" | grep -vE '^(fedora|updates|copr:copr\.fedorainfracloud\.org:safyre:safyre|copr:copr\.fedorainfracloud\.org:group_asahi:[A-Za-z0-9_.-]+|fedora-asahi-remix-hotfixes)$' | paste -sd' ' || :)
 check "enabled repos: Fedora, updates, Asahi, Safyre COPR only (got '$enabled')" test -z "$odd_repos"
+check "Asahi Steam COPR not enabled" not grep -qw 'copr:copr.fedorainfracloud.org:group_asahi:steam' <<<"$enabled"
 check "Safyre COPR enabled" grep -qw 'copr:copr.fedorainfracloud.org:safyre:safyre' <<<"$enabled"
 check "Fedora + updates enabled" test "$(tr ' ' '\n' <<<"$enabled" | grep -cxE 'fedora|updates')" -eq 2
 

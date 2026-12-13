@@ -57,11 +57,16 @@ plymouth-set-default-theme safyre
 # anything pulled flatpak in).
 if rpm -q flatpak >/dev/null 2>&1; then systemctl mask flatpak-add-fedora-repos.service; fi
 
-# Repositories: no Cisco openh264 (as the ISO).
+# Repositories: no Cisco openh264 (as the ISO), and no Asahi Steam COPR
+# (owner decision; the repo file stays, so `dnf config-manager setopt` can
+# re-enable it. An override drop-in survives asahi-repos updates).
 mkdir -p /etc/dnf/repos.override.d
 cat >/etc/dnf/repos.override.d/80-safyre.repo <<'REPO_EOF'
 # Safyre OS: Fedora, its updates, the Asahi COPRs and the Safyre COPR only.
 [fedora-cisco-openh264]
+enabled=0
+
+[copr:copr.fedorainfracloud.org:group_asahi:steam]
 enabled=0
 REPO_EOF
 

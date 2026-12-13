@@ -34,3 +34,8 @@ setup() {
     grep -qx "$t=safnet.desktop" "$f"
   done
 }
+
+@test "mac config.sh overrides the Asahi Steam COPR repo to enabled=0" {
+  awk '/^\[copr:copr.fedorainfracloud.org:group_asahi:steam\]$/ {s=1; next} s && /^enabled=0$/ {ok=1} /^\[/ {s=0} END {exit !ok}' \
+    "$BATS_TEST_DIRNAME/../../images/mac/config.sh"
+}
