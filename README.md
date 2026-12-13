@@ -68,7 +68,7 @@ Asahi Linux or Fedora projects. If something goes wrong, please open an issue on
 ask the Asahi or Fedora projects for help with it.
 
 **To remove it later,** delete the Safyre OS partitions from macOS. Asahi's
-[partitioning cheatsheet](https://github.com/AsahiLinux/docs/wiki/Partitioning-cheatsheet)
+[partitioning cheatsheet](https://asahilinux.org/docs/sw/partitioning-cheatsheet/)
 explains how.
 
 This route is for new installs only. If you already run Fedora Asahi Remix, use
