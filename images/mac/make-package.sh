@@ -58,7 +58,9 @@ rm -f "$pkg/esp/EFI/BOOT/grubaa64.efi" "$pkg/esp/EFI/BOOT/grub.cfg"
 [ -f "$pkg/esp/m1n1/boot.bin" ] || die "no m1n1/boot.bin on the ESP"
 
 esp_volume_id=$(file "$work/p1" | awk -v 'RS=,' '/serial number/ { print $3 }')
-[[ $esp_volume_id =~ ^0x[0-9a-f]{8}$ ]] || die "cannot read the ESP volume id (got '$esp_volume_id')"
+# `file` drops leading zeros (0x841b46d); write all 8 digits, as fstab has them.
+[[ $esp_volume_id =~ ^0x[0-9a-f]{1,8}$ ]] || die "cannot read the ESP volume id (got '$esp_volume_id')"
+esp_volume_id=$(printf '0x%08x' "$esp_volume_id")
 esp_size=$(stat -c %s "$work/p1")
 boot_size=$(stat -c %s "$pkg/boot.img")
 root_size=$(stat -c %s "$pkg/root.img")

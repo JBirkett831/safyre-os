@@ -72,8 +72,8 @@ fw() { SAFYRE_ASAHI_DATA_URL="file://$F/$1" run "$M/supported-fw.sh" 45; }
     command -v "$t" >/dev/null || skip "$t missing"
   done
   T=$BATS_TEST_TMPDIR
-  # ESP (FAT, volume id 1AEA5AD9) as kiwi + update-m1n1 leave it
-  truncate -s 40M "$T/esp"; mkfs.vfat -i 1AEA5AD9 "$T/esp" >/dev/null
+  # ESP (FAT, volume id 0AEA5AD9: a leading zero `file` drops) as kiwi + update-m1n1 leave it
+  truncate -s 40M "$T/esp"; mkfs.vfat -i 0AEA5AD9 "$T/esp" >/dev/null
   mmd -i "$T/esp" ::/EFI ::/EFI/BOOT ::/EFI/fedora ::/m1n1
   printf 'search --fs-uuid --set=root 27840e4b-802d-433b-99fe-2a563ad49994\nset prefix=($root)/grub2\nsource ($root)/grub2/grub.cfg\n' >"$T/grub.cfg"
   echo m1n1 >"$T/boot.bin"; echo efi >"$T/x.efi"
@@ -123,7 +123,7 @@ EOF
     .name == "Safyre OS" and .default_os_name == "Safyre OS" and .icon == "safyre.icns"
     and .boot_object == "m1n1.bin" and .next_object == "m1n1/boot.bin"
     and .package == "Safyre-OS-20261212-mac.zip" and .supported_fw == ["12.3","12.3.1","13.5","14.8.3"]
-    and .partitions[0] == {name: "EFI", type: "EFI", size: "41943040B", format: "fat", volume_id: "0x1aea5ad9",
+    and .partitions[0] == {name: "EFI", type: "EFI", size: "41943040B", format: "fat", volume_id: "0x0aea5ad9",
       copy_firmware: true, copy_installer_data: true, source: "esp"}
     and .partitions[1] == {name: "Boot", type: "Linux", size: $boot, image: "boot.img"}
     and .partitions[2] == {name: "Root", type: "Linux", size: $root, expand: true, image: "root.img"}' "$j"
