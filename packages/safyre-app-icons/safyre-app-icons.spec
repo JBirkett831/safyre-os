@@ -1,6 +1,6 @@
 Name:           safyre-app-icons
 Version:        0.1.0
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        Icons of the Safyre apps, for Saf Store
 
 # SafNet, Safyre Terminal and Safyre Voice icons come from those apps (MIT);
@@ -31,6 +31,9 @@ install -pm 0644 art/apps/*.svg %{buildroot}%{_datadir}/saf-store/icons/
 %{_datadir}/saf-store/icons/
 
 %changelog
+* Sun Dec 13 2026 Safyre OS contributors - 0.1.0-3
+- Safyre Notes icon.
+
 * Sat Dec 12 2026 Safyre OS contributors - 0.1.0-2
 - Round glass drops, like SafNet's, for Saf Store, Saf3D, Battery, Files,
   Image and Settings.

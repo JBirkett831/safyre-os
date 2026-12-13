@@ -25,6 +25,7 @@
 		<package name="saf3d"/>
 		<package name="safyre-voice"/>
 		<package name="saf-store"/>
+		<package name="safyre-notes"/>
 		<!-- Never on Safyre (owner: only Safyre-built apps; no Flatpak remotes, no third-party repos) -->
 		<ignore name="kernel-*debug*"/>
 		<ignore name="glibc-all-langpacks"/>
