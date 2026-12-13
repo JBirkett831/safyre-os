@@ -4,6 +4,9 @@
 [Unit]
 Description=Safyre OS root UUID in boot files
 After=local-fs.target
+# Asahi's first-boot swap setup appends to /etc/fstab: never at the same
+# time as the rewrite here.
+Before=asahi-setup-swap-firstboot.service
 Before=systemd-user-sessions.service
 
 [Service]

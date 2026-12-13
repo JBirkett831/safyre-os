@@ -73,18 +73,19 @@ Why this way:
   the initrd finds the root by `metadata_uuid` and adds the old name again;
   finish then fixes the files. On every boot of a scrambled root the old name
   is added as a low-priority (`link_priority=-100`) alias, so a missed
-  reference can never stop a boot, and a second install of the same image
-  (which really has that UUID) keeps the name.
+  reference can never stop a boot. A device that still really has the old
+  UUID (not scrambled) always wins over the alias and over a metadata_uuid
+  match.
 - Never blocks a boot: no root= UUID, a non-btrfs root, a device that never
   shows up (300 s) or a `btrfstune` failure all just log and go on.
 - Labels/PARTUUIDs were rejected: the label is `fedora` (same as Fedora's
   installs on the same Mac) and the installer makes the partitions, so no
   stable unique name exists at build time.
-- Residual risk (documented, not handled): two installs of the *same build*
-  on one Mac where the first one's finish step was interrupted: its stale
-  boot entry could find the second install's root by the shared old UUID.
-- The `/boot` ext4 UUID and the ESP volume id stay as built (Fedora's do too;
-  each install has its own ESP, which searches its /boot by UUID).
+- **Not supported: two installs of the same build on one Mac.** The root
+  UUIDs differ after first boot, but the `/boot` ext4 UUID and the ESP
+  volume id stay as built (as Fedora's), so one install's ESP GRUB
+  (`search --fs-uuid`) can pick the other's /boot; scrambling /boot is out of
+  scope. Different builds (and Safyre next to Fedora or macOS) are fine.
 
 Tests: `tests/images/mac-root-uuid.bats` (real btrfs images + btrfstune,
 stub udev: first boot, rerun, stale entry, later boot, second install, no

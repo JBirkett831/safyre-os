@@ -94,7 +94,7 @@ reboot_() { rm -rf "$T/rules"; udevadm trigger; }   # /run is gone after a reboo
   [ "$(meta "$T/root.img")" = "$OLD" ]
 }
 
-@test "another install of the same image keeps the image UUID name (native beats alias)" {
+@test "a device that really has the image UUID keeps the name (native beats alias)" {
   truncate -s 300M "$T/other.img"
   mkfs.btrfs -q -U "$OLD" "$T/other.img" 2>/dev/null
   echo "root=UUID=$OLD" >"$T/cmdline"
@@ -196,5 +196,20 @@ reboot_() { rm -rf "$T/rules"; udevadm trigger; }   # /run is gone after a reboo
   grep -q 'initrd-root-device.target.wants/safyre-root-uuid-initrd.service' "$M/usr/lib/dracut/modules.d/90safyre-root-uuid/module-setup.sh"
   grep -qx 'add_dracutmodules+=" safyre-root-uuid "' "$M/etc/dracut.conf.d/90-safyre-root-uuid.conf"
   grep -qx 'ExecStart=/usr/libexec/safyre-root-uuid finish' "$M/usr/lib/systemd/system/safyre-root-uuid.service"
+  grep -qx 'Before=asahi-setup-swap-firstboot.service' "$M/usr/lib/systemd/system/safyre-root-uuid.service"
   grep -q 'systemctl enable safyre-root-uuid.service' "$BATS_TEST_DIRNAME/../../images/mac/config.sh"
+}
+
+@test "no by-uuid link yet: a device that really has the old fsid beats a scrambled install's metadata_uuid" {
+  echo "root=UUID=$OLD" >"$T/cmdline"
+  "$S" initrd                                  # root.img = install A, scrambled
+  a_new=$(fsid "$T/root.img")
+  truncate -s 300M "$T/other.img"; mkfs.btrfs -q -U "$OLD" "$T/other.img" 2>/dev/null   # install B, fresh
+  export SAFYRE_ROOT_UUID_DEVICES="$T/root.img $T/other.img" SAFYRE_ROOT_UUID_WAIT=2
+  rm -rf "$T/rules" "$T/by-uuid"/*             # B's boot, udev hasn't linked anything yet
+  run "$S" initrd
+  [ "$status" -eq 0 ]
+  [ ! -e "$T/rules/90-safyre-root-uuid.rules" ]   # no alias to install A
+  [ "$(fsid "$T/root.img")" = "$a_new" ]
+  [ "$(fsid "$T/other.img")" = "$OLD" ]
 }

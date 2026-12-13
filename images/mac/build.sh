@@ -77,5 +77,8 @@ fi
 step "Packaging (make-package.sh)"
 "$here/make-package.sh" "$raw" "$out"
 zip=$(find "$out" -maxdepth 1 -name 'Safyre-OS-*-mac.zip' -newer "$raw" -printf '%f\n' | head -n1)
-cp "$work/kiwi"/*.packages "$out/$zip.packages" 2>/dev/null || :
+[ -n "$zip" ] || { echo "build.sh: make-package.sh made no zip" >&2; exit 1; }
+pkgs=$(find "$work/kiwi" -maxdepth 1 -name '*.packages' | head -n1)
+[ -n "$pkgs" ] || { echo "build.sh: kiwi made no .packages list" >&2; exit 1; }
+cp "$pkgs" "$out/$zip.packages"
 ls -l "$out"

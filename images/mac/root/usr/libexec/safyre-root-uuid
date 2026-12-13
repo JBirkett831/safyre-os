@@ -97,13 +97,23 @@ initrd() {
       retrigger "$dev" "$want"
       return 0
     fi
+    # No by-uuid link yet. A device that still really has fsid $want (not
+    # scrambled) wins: udev just hasn't linked it yet, so wait for it rather
+    # than alias the name to another install's scrambled root.
+    local native="" meta=""
     for dev in $(btrfs_devices); do
       s=$(super "$dev")
-      scrambled "$s" && [ "$(field "$s" metadata_uuid)" = "$want" ] || continue
-      log "the boot entry names the image UUID $want; root is $dev (now $(field "$s" fsid)): adding the old name"
-      alias_rule "$dev" "$want" && retrigger "$dev" "$want"
-      return 0
+      if scrambled "$s"; then
+        [ "$(field "$s" metadata_uuid)" = "$want" ] && [ -z "$meta" ] && meta=$dev
+      elif [ "$(field "$s" fsid)" = "$want" ]; then
+        native=$dev
+      fi
     done
+    if [ -z "$native" ] && [ -n "$meta" ]; then
+      log "the boot entry names the image UUID $want; root is $meta (now $(field "$(super "$meta")" fsid)): adding the old name"
+      alias_rule "$meta" "$want" && retrigger "$meta" "$want"
+      return 0
+    fi
     [ "$SECONDS" -lt "$end" ] || { log "no root device UUID=$want after ${WAIT}s: nothing done"; return 0; }
     sleep 0.5
   done
