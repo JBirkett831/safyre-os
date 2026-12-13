@@ -2,12 +2,12 @@
 # microphone in PipeWire), built from a pinned commit. Rust libraries are
 # bundled (see fetch-sources.sh). The neural voice model is not shipped: the
 # app downloads it on request into ~/.local/share/safyre-voice/models.
-%global commit bf047a18aead7411fb5c642d26c6c98cc8e67358
+%global commit a89b605a8fe695ff08bfc211a127e8cde8af29be
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           safyre-voice
-Version:        0.1.0
-Release:        0.2.20261212git%{shortcommit}%{?dist}
+Version:        0.2.0
+Release:        0.1.20261212git%{shortcommit}%{?dist}
 Summary:        Safyre Voice: change your voice live
 # Listed in Saf Store.
 Provides:       safyre-app = 1
@@ -40,12 +40,12 @@ Requires:       hicolor-icon-theme
 Provides:       bundled(crate(safyre-voice)) = %{version}
 
 %description
-Safyre Voice turns a male voice feminine, live. It adds a microphone called
-"Safyre Voice" that Discord, OBS, browsers and any other app can pick. The
-Natural engine is pure signal processing (about 12 ms); the optional neural
-voice (the LLVC model, downloaded on request) takes about 28 ms. Tune it to
-your voice in six seconds, pick a preset, or adjust pitch, formants,
-intonation, breath and brightness.
+Safyre Voice changes your voice live, feminine or masculine. It adds a
+microphone called "Safyre Voice" that Discord, OBS, browsers and any other
+app can pick. The Natural engine is pure signal processing (about 12 ms);
+the optional neural voice (the LLVC model, downloaded on request; feminine
+only) takes about 28 ms. Tune it to your voice in six seconds, pick a
+preset, or adjust pitch, formants, intonation, breath and brightness.
 
 %prep
 %autosetup -n %{name}-%{commit} -a1
@@ -77,6 +77,10 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-voice.desktop
 %{_datadir}/icons/hicolor/scalable/apps/safyre-voice.svg
 
 %changelog
+* Sat Dec 12 2026 Safyre OS contributors - 0.2.0-0.1.20261212gita89b605
+- Masculine mode: Feminine | Masculine choice, masculine presets (Natural,
+  Deep, Soft, Subtle), Tune to my voice both ways; lowering past an octave.
+
 * Sat Dec 12 2026 Safyre OS contributors - 0.1.0-0.2.20261212gitbf047a1
 - Listed in Saf Store (safyre-app tag, store summary).
 

@@ -14,9 +14,9 @@
 # Usage: fetch-sources.sh <output-dir>
 set -euo pipefail
 
-commit=bf047a18aead7411fb5c642d26c6c98cc8e67358
+commit=a89b605a8fe695ff08bfc211a127e8cde8af29be
 # Checksum of the GitHub archive of the pinned commit.
-sha256=85a189c8e52b4f736a531e926737b5e3783b75ab832d5fa5f6979153e5af5427
+sha256=5ac46e644d156bd5ca6f741d37cf6dc1cdbc85b1d64ab51ad9c9dfa1a989621f
 out=${1:?usage: fetch-sources.sh <output-dir>}
 tarball="$out/safyre-voice-$commit.tar.gz"
 vendor="$out/safyre-voice-$commit-vendor.tar.xz"
