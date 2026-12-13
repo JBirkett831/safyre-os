@@ -1,6 +1,6 @@
 # safyre-notes: Safyre Notes, Safyre's notes app, built from a pinned
 # commit. Rust libraries are bundled (see fetch-sources.sh).
-%global commit e9a47a0459ac5f5a8501a59a245ed0f114d80868
+%global commit b8fd7c2574534928e30c75940a78a1a086a51106
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           safyre-notes
@@ -69,13 +69,13 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/safyre-notes.desktop
 %cargo_test -- --lib
 
 %files
-%license LICENSE LICENSE.dependencies cargo-vendor.txt
+%license LICENSE LICENSE-art LICENSE.dependencies cargo-vendor.txt
 %doc README.md
 %{_bindir}/safyre-notes
 %{_datadir}/applications/safyre-notes.desktop
 %{_datadir}/icons/hicolor/scalable/apps/safyre-notes.svg
 
 %changelog
-* Sun Dec 13 2026 Safyre OS contributors - 0.1.0-0.1.20261213gite9a47a0
+* Sun Dec 13 2026 Safyre OS contributors - 0.1.0-0.1.20261213gitb8fd7c2
 - First version: note beads, live styling, autosave, search, pins,
   rename and Trash.
