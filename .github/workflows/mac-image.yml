@@ -6,7 +6,10 @@
 #   Fedora release + platform bits) and the ESP image (*-mac-esp.img.zst,
 #   only for the KVM test tests/vm/mac-check.sh; the installer ignores it).
 # Gate: build.sh's exit code (a zip over 2 GiB is left in out/ while the build
-# fails), then check-image.sh. Nothing is released if either fails.
+# fails), then check-image.sh. Nothing is released if either fails. The build
+# job has a read-only token; a separate release job drafts the release.
+# A tag push for an already published release (publishing a draft creates its
+# tag) builds nothing (gate job, scripts/mac-publish.sh --is-published).
 #
 # Publishing (un-draft + site/installer_data.json + Pages):
 #   schedule (weekly): automatic, only if platform.sha256 equals the last
@@ -16,6 +19,8 @@
 #     draft; after the Mac KVM test: scripts/mac-publish.sh mac-<date>, commit
 #     site/installer_data.json to main (pages.yml deploys it).
 #   Rollback: scripts/mac-rollback.sh mac-<older date>, commit (one JSON change).
+#     It holds: --auto leaves weekly builds as drafts while the page points at
+#     anything but the last published release; a manual publish resumes.
 name: mac-image
 
 on:
@@ -48,13 +53,58 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Release name, and the tag-push skip: publishing a draft by hand
+  # (scripts/mac-publish.sh, with a person's token) creates tag mac-<date>,
+  # which fires this workflow's tag trigger; that release is already
+  # published, so nothing is built.
+  gate:
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.name.outputs.tag }}
+      date: ${{ steps.name.outputs.date }}
+      url: ${{ steps.name.outputs.url }}
+      skip: ${{ steps.name.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Release name
+        id: name
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SAFYRE_REPO: ${{ github.repository }}
+        run: |
+          skip=false
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            tag=$GITHUB_REF_NAME
+            [[ $tag =~ ^mac-[0-9]{8}$ ]] || { echo "tag must be mac-YYYYMMDD (got $tag)"; exit 1; }
+            state=$(scripts/mac-publish.sh --is-published "$tag")
+            if [ "$state" = published ]; then
+              skip=true
+              echo "$tag is already a published release (tag made by publishing it): nothing to build." | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
+          else
+            tag=mac-$(date -u +%Y%m%d)
+          fi
+          date=${tag#mac-}
+          {
+            echo "tag=$tag"
+            echo "date=$date"
+            echo "url=https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/Safyre-OS-$date-mac.zip"
+            echo "skip=$skip"
+          } | tee -a "$GITHUB_OUTPUT"
+
   tests:
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
     runs-on: ubuntu-24.04-arm
     container: registry.fedoraproject.org/fedora:45
     steps:
       - name: Tools
         run: dnf -y -q install git-core bats jq curl mtools dosfstools /usr/bin/7z file zstd librsvg2-tools e2fsprogs util-linux btrfs-progs diffutils libxml2 python3 shellcheck >/dev/null
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: bats (Mac package, root UUID scramble, shared package list, publish/rollback/bootstrap)
         env:
           SAFYRE_NET_TESTS: "1"
@@ -69,32 +119,15 @@ jobs:
             images/mac/root/usr/lib/dracut/modules.d/90safyre-root-uuid/module-setup.sh \
             scripts/mac-publish.sh scripts/mac-rollback.sh
 
+  # Read-only token: the privileged kiwi build runs package scriptlets.
   build:
-    needs: tests
+    needs: [gate, tests]
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 180
-    permissions:
-      contents: write # the draft release
-    outputs:
-      tag: ${{ steps.name.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
-
-      - name: Release name
-        id: name
-        run: |
-          if [ "$GITHUB_REF_TYPE" = tag ]; then
-            tag=$GITHUB_REF_NAME
-            [[ $tag =~ ^mac-[0-9]{8}$ ]] || { echo "tag must be mac-YYYYMMDD (got $tag)"; exit 1; }
-          else
-            tag=mac-$(date -u +%Y%m%d)
-          fi
-          date=${tag#mac-}
-          {
-            echo "tag=$tag"
-            echo "date=$date"
-            echo "url=https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/Safyre-OS-$date-mac.zip"
-          } | tee -a "$GITHUB_OUTPUT"
+        with:
+          persist-credentials: false
 
       - name: Free runner disk
         run: |
@@ -104,8 +137,8 @@ jobs:
 
       - name: Build (kiwi in a privileged Fedora 45 container; gate = build.sh exit code)
         env:
-          SAFYRE_BUILD_DATE: ${{ steps.name.outputs.date }}
-          SAFYRE_PACKAGE_URL: ${{ steps.name.outputs.url }}
+          SAFYRE_BUILD_DATE: ${{ needs.gate.outputs.date }}
+          SAFYRE_PACKAGE_URL: ${{ needs.gate.outputs.url }}
         run: |
           mkdir -p "$RUNNER_TEMP/work" out
           rc=0 # sudo drops the environment: docker -e gets values, not names
@@ -133,13 +166,56 @@ jobs:
             cd /src/out && /src/images/mac/check-image.sh Safyre-OS-*-mac.zip installer_data.json' | tee out/check-image.txt
 
       - name: platform.sha256
-        run: images/mac/platform-hash.sh | tee out/platform.sha256
+        shell: bash
+        run: |
+          set -o pipefail
+          images/mac/platform-hash.sh | tee out/platform.sha256
 
-      - name: Draft release ${{ steps.name.outputs.tag }}
+      # Only reached when build + check-image + platform.sha256 all passed.
+      - name: Keep the release assets for the release job
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-image-release
+          path: |
+            out/Safyre-OS-*-mac.zip
+            out/Safyre-OS-*-mac.zip.sha256
+            out/Safyre-OS-*-mac.zip.packages
+            out/Safyre-OS-*-mac-esp.img.zst
+            out/installer_data.json
+            out/platform.sha256
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-image-meta
+          path: |
+            out/installer_data.json
+            out/*.sha256
+            out/*.packages
+            out/check-image.txt
+            out/kiwi.log
+          retention-days: 14
+          if-no-files-found: ignore
+
+  release:
+    needs: [gate, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # the draft release
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-image-release
+          path: out
+
+      - name: Draft release ${{ needs.gate.outputs.tag }}
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.name.outputs.tag }}
-          DATE: ${{ steps.name.outputs.date }}
+          TAG: ${{ needs.gate.outputs.tag }}
+          DATE: ${{ needs.gate.outputs.date }}
         run: |
           cd out
           name=Safyre-OS-$DATE-mac
@@ -152,7 +228,7 @@ jobs:
             | jq -s -r --arg t "$TAG" 'add[]? | select(.tag_name == $t) | "\(.id) \(.draft)"' >same
           if grep -q ' false$' same; then echo "$TAG is already published"; exit 1; fi
           while read -r id _; do
-            echo "Deleting older draft $id of $TAG"
+            echo "Deleting older draft $id of $TAG" | tee -a "$GITHUB_STEP_SUMMARY"
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
           done <same
           verify=()
@@ -178,23 +254,10 @@ jobs:
           gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
             | jq -s -r --arg t "$TAG" 'add[]? | select(.tag_name == $t) | "Draft \(.id): \(.html_url)"' | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: mac-image-meta
-          path: |
-            out/installer_data.json
-            out/*.sha256
-            out/*.packages
-            out/check-image.txt
-            out/kiwi.log
-          retention-days: 14
-          if-no-files-found: ignore
-
   # Weekly refreshes only (schedule runs on the default branch).
   publish:
     if: github.event_name == 'schedule'
-    needs: build
+    needs: [gate, release]
     runs-on: ubuntu-24.04
     permissions:
       contents: write # un-draft + commit site/installer_data.json
@@ -204,12 +267,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}
-      - name: scripts/mac-publish.sh --auto ${{ needs.build.outputs.tag }}
+      - name: scripts/mac-publish.sh --auto ${{ needs.gate.outputs.tag }}
         id: publish
         env:
           GH_TOKEN: ${{ github.token }}
           SAFYRE_REPO: ${{ github.repository }}
-          TAG: ${{ needs.build.outputs.tag }}
+          TAG: ${{ needs.gate.outputs.tag }}
         run: |
           scripts/mac-publish.sh --auto "$TAG"
           if git diff --quiet -- site/installer_data.json; then

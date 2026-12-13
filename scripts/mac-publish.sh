@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # mac-publish.sh [--auto | --rollback] TAG
 # mac-publish.sh --check-site
+# mac-publish.sh --is-published TAG
 #
 # Points the install page at the Safyre OS Mac release TAG (mac-YYYYMMDD):
 #   1. publishes the release if it is still a draft (gh release edit
@@ -16,13 +17,20 @@
 #
 # --auto      the weekly scheduled build: publish only if TAG's
 #             platform.sha256 equals the last published Mac release's (same
-#             Fedora release + platform bits). Else, or with no published
-#             release yet, leave TAG a draft and exit 0 without writing.
+#             Fedora release + platform bits) AND site/installer_data.json
+#             points at that last published release (no rollback active).
+#             Else (platform changed, no published release yet, or the site
+#             rolled back / pinned to an older one) leave TAG a draft and
+#             exit 0 without writing. A rollback therefore holds until the
+#             next manual publish.
 # --rollback  (scripts/mac-rollback.sh) point the page back at an already
 #             published TAG; never publishes anything. One JSON change.
 # --check-site  check site/installer_data.json before a Pages deploy: valid,
 #             at least one entry, every "package" answers HEAD 200 with a
 #             Content-Length.
+# --is-published  prints "published" if TAG is a published (non-draft)
+#             release, else "unpublished" (exit 0; errors exit non-zero). The
+#             workflow skips tag-push builds of published releases with it.
 #
 # Env: SAFYRE_REPO (default JBirkett831/safyre-os), GH_TOKEN for gh.
 # Needs: gh, jq, curl.
@@ -33,12 +41,13 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 site=${SAFYRE_SITE:-$here/../site}
 mode=publish
 die() { echo "mac-publish.sh: $*" >&2; exit 1; }
-usage() { echo "usage: mac-publish.sh [--auto | --rollback] mac-YYYYMMDD | --check-site" >&2; exit 2; }
+usage() { echo "usage: mac-publish.sh [--auto | --rollback | --is-published] mac-YYYYMMDD | --check-site" >&2; exit 2; }
 
 case ${1:-} in
   --auto) mode=auto; shift ;;
   --rollback) mode=rollback; shift ;;
   --check-site) mode=check-site; shift ;;
+  --is-published) mode=is-published; shift ;;
 esac
 tag=${1:-}
 if [ "$mode" = check-site ]; then [ -z "$tag" ] || usage; else [[ $tag =~ ^mac-[0-9]{8}$ ]] || usage; fi
@@ -92,6 +101,16 @@ asset() {
   gh api -H 'Accept: application/octet-stream' "repos/$repo/releases/assets/$id" >"$3" || die "cannot download $2"
 }
 
+if [ "$mode" = is-published ]; then
+  rels=$(gh api --paginate "repos/$repo/releases?per_page=100" | jq -s -c 'add // []') || die "cannot list releases of $repo"
+  if jq -e --arg t "$tag" 'any(.[]; .tag_name == $t and .draft == false)' <<<"$rels" >/dev/null; then
+    echo published
+  else
+    echo unpublished
+  fi
+  exit 0
+fi
+
 rel=$(release "$tag")
 draft=$(jq -r .draft <<<"$rel")
 
@@ -101,6 +120,13 @@ if [ "$mode" = auto ]; then
     | sort_by(.published_at) | last // empty')
   if [ -z "$last" ]; then
     echo "No published Mac release yet: $tag stays a draft (the first release is published by hand after the KVM test)."
+    exit 0
+  fi
+  last_tag=$(jq -r .tag_name <<<"$last")
+  last_url=$(jq -r '.assets[] | select(.name | test("^Safyre-OS-[0-9]{8}-mac\\.zip$")) | .browser_download_url' <<<"$last")
+  site_url=$(jq -r '.os_list[0].package // empty' "$site/installer_data.json" 2>/dev/null || :)
+  if [ -z "$last_url" ] || [ "$site_url" != "$last_url" ]; then
+    echo "The page points at '${site_url:-nothing}', not the last published release $last_tag (rollback active?): $tag stays a draft. Publish by hand to resume: scripts/mac-publish.sh $tag"
     exit 0
   fi
   asset "$rel" platform.sha256 "$tmp/new.platform"

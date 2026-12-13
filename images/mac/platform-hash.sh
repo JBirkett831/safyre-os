@@ -22,8 +22,9 @@ files=(
   repositories/core.xml repositories/asahi.xml components/boot.xml
   root/etc/fstab.script
 )
-while IFS= read -r f; do files+=("$f"); done < <(
-  find root/etc/dracut.conf.d root/usr/lib/dracut root/usr/lib/systemd root/usr/libexec -type f | LC_ALL=C sort)
+dirs=(root/etc/dracut.conf.d root/usr/lib/dracut root/usr/lib/systemd root/usr/libexec)
+for d in "${dirs[@]}"; do [ -d "$d" ] || { echo "platform-hash.sh: missing $d" >&2; exit 1; }; done
+while IFS= read -r f; do files+=("$f"); done < <(find "${dirs[@]}" -type f | LC_ALL=C sort)
 
 echo "fedora-release $release"
 sha256sum -- "${files[@]}"

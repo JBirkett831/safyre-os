@@ -65,6 +65,8 @@ mkrel() {
   mv "$fix/r.tmp" "$fix/releases.json"
 }
 
+# point_site TAG: the page currently points at TAG's zip.
+point_site() { jq -n --arg u "$(url "$1")" '{os_list: [{name: "Safyre OS", package: $u}]}' >"$SAFYRE_SITE/installer_data.json"; }
 site_pkg() { jq -r '.os_list[0].package' "$SAFYRE_SITE/installer_data.json"; }
 url() { echo "https://github.com/$repo/releases/download/$1/Safyre-OS-${1#mac-}-mac.zip"; }
 empty_site() { [ "$(jq -c . "$SAFYRE_SITE/installer_data.json")" = '{"os_list":[]}' ]; }
@@ -179,18 +181,20 @@ empty_site() { [ "$(jq -c . "$SAFYRE_SITE/installer_data.json")" = '{"os_list":[
 @test "auto: platform changed -> stays a draft" {
   mkrel mac-20261212 false 2026-12-12T10:00:00Z "fedora-release 45"
   mkrel mac-20261219 true "" "fedora-release 46"
+  point_site mac-20261212
   run "$root/scripts/mac-publish.sh" --auto mac-20261219
   echo "$output"
   [ "$status" -eq 0 ]
   [[ $output == *"Platform changed since mac-20261212"* ]]
   ! grep -q "release edit" "$LOG"
-  empty_site
+  [ "$(site_pkg)" = "$(url mac-20261212)" ]
 }
 
 @test "auto: same platform as the last published -> published + page updated" {
   mkrel mac-20261205 false 2026-12-05T10:00:00Z "old"
   mkrel mac-20261212 false 2026-12-12T10:00:00Z "fedora-release 45"
   mkrel mac-20261219 true "" "fedora-release 45"
+  point_site mac-20261212
   run "$root/scripts/mac-publish.sh" --auto mac-20261219
   echo "$output"
   [ "$status" -eq 0 ]
@@ -202,9 +206,55 @@ empty_site() { [ "$(jq -c . "$SAFYRE_SITE/installer_data.json")" = '{"os_list":[
 @test "auto: same platform but HEAD fails -> page unchanged, exit 1" {
   mkrel mac-20261212 false 2026-12-12T10:00:00Z "fedora-release 45"
   mkrel mac-20261219 true "" "fedora-release 45"
+  point_site mac-20261212
   HEAD_STATUS=403 run "$root/scripts/mac-publish.sh" --auto mac-20261219
   [ "$status" -eq 1 ]
+  [ "$(site_pkg)" = "$(url mac-20261212)" ]
+}
+
+@test "auto: rollback active (page on an older release) -> stays a draft, rollback kept" {
+  mkrel mac-20261205 false 2026-12-05T10:00:00Z "fedora-release 45"
+  mkrel mac-20261212 false 2026-12-12T10:00:00Z "fedora-release 45"
+  mkrel mac-20261219 true "" "fedora-release 45"
+  point_site mac-20261205
+  run "$root/scripts/mac-publish.sh" --auto mac-20261219
+  echo "$output"
+  [ "$status" -eq 0 ]
+  [[ $output == *"not the last published release mac-20261212 (rollback active?): mac-20261219 stays a draft"* ]]
+  ! grep -q "release edit" "$LOG"
+  [ "$(site_pkg)" = "$(url mac-20261205)" ]
+}
+
+@test "auto: page still empty but a release is published -> stays a draft" {
+  mkrel mac-20261212 false 2026-12-12T10:00:00Z "fedora-release 45"
+  mkrel mac-20261219 true "" "fedora-release 45"
+  run "$root/scripts/mac-publish.sh" --auto mac-20261219
+  [ "$status" -eq 0 ]
+  [[ $output == *"stays a draft"* ]]
+  ! grep -q "release edit" "$LOG"
   empty_site
+}
+
+# ---- --is-published (tag-push builds of published releases are skipped) ----
+
+@test "is-published: published, draft, missing" {
+  mkrel mac-20261212 false 2026-12-12T10:00:00Z "p"
+  mkrel mac-20261219 true "" "p"
+  run "$root/scripts/mac-publish.sh" --is-published mac-20261212
+  [ "$status" -eq 0 ] && [ "$output" = published ]
+  run "$root/scripts/mac-publish.sh" --is-published mac-20261219
+  [ "$status" -eq 0 ] && [ "$output" = unpublished ]
+  run "$root/scripts/mac-publish.sh" --is-published mac-20261226
+  [ "$status" -eq 0 ] && [ "$output" = unpublished ]
+  run "$root/scripts/mac-publish.sh" --is-published nope
+  [ "$status" -eq 2 ]
+}
+
+@test "is-published: gh failure is an error, not 'unpublished'" {
+  printf '#!/bin/sh\nexit 1\n' >"$BATS_TEST_TMPDIR/bin/gh"
+  run "$root/scripts/mac-publish.sh" --is-published mac-20261212
+  [ "$status" -ne 0 ]
+  [[ $output != *unpublished* ]]
 }
 
 # ---- --check-site (before every Pages deploy) -------------------------------
