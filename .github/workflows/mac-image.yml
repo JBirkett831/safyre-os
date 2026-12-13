@@ -108,9 +108,9 @@ jobs:
           SAFYRE_PACKAGE_URL: ${{ steps.name.outputs.url }}
         run: |
           mkdir -p "$RUNNER_TEMP/work" out
-          rc=0
+          rc=0 # sudo drops the environment: docker -e gets values, not names
           sudo docker run --rm --privileged -v /dev:/dev \
-            -e SAFYRE_BUILD_DATE -e SAFYRE_PACKAGE_URL \
+            -e "SAFYRE_BUILD_DATE=$SAFYRE_BUILD_DATE" -e "SAFYRE_PACKAGE_URL=$SAFYRE_PACKAGE_URL" \
             -v "$PWD":/src -v "$RUNNER_TEMP/work":/work \
             registry.fedoraproject.org/fedora:45 \
             /src/images/mac/build.sh /src/out --copr-only || rc=$?
