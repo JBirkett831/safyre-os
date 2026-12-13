@@ -6,7 +6,8 @@
 # Reads the zip with unzip, boot.img (ext4) with debugfs, root.img (btrfs) with
 # `btrfs restore` (only the files the checks need) and the initramfs with
 # lsinitrd. The package list comes from the image's own rpm database.
-# Needs: unzip, jq, btrfs-progs, e2fsprogs, rpm, dracut (lsinitrd).
+# Needs: unzip, jq, btrfs-progs, e2fsprogs, rpm, dracut (lsinitrd),
+# grub2-tools-extra (grub2-fstest: file contents from root.img).
 # Work files go to TMPDIR (root.img is extracted sparse: ~2 GB real).
 # Prints PASS/FAIL per check; exits 1 if anything failed.
 set -euo pipefail
@@ -15,8 +16,8 @@ zip=${1:?usage: check-image.sh ZIP JSON}
 json=${2:?usage: check-image.sh ZIP JSON}
 for f in "$zip" "$json"; do [ -f "$f" ] || { echo "check-image.sh: no such file: $f" >&2; exit 2; }; done
 missing=()
-for t in unzip jq btrfs debugfs dumpe2fs rpm lsinitrd; do command -v "$t" >/dev/null || missing+=("$t"); done
-[ ${#missing[@]} -eq 0 ] || { echo "check-image.sh: missing tools: ${missing[*]} (dnf install unzip jq btrfs-progs e2fsprogs rpm dracut)" >&2; exit 2; }
+for t in unzip jq btrfs debugfs dumpe2fs rpm lsinitrd grub2-fstest; do command -v "$t" >/dev/null || missing+=("$t"); done
+[ ${#missing[@]} -eq 0 ] || { echo "check-image.sh: missing tools: ${missing[*]} (dnf install unzip jq btrfs-progs e2fsprogs rpm dracut grub2-tools-extra)" >&2; exit 2; }
 
 max=2147483648
 fails=0
@@ -107,17 +108,25 @@ check "BLS root=UUID= is the root fsid (${bls_root:-none})" test -n "$fsid" -a "
 r=$tmp/r
 want='/etc(/.*)?|/usr(/lib(/os-release|/sysimage(/rpm(/rpmdb\.sqlite)?)?|/dracut(/modules\.d(/90safyre-root-uuid(/.*)?)?)?|/systemd(/system(/safyre-root-uuid\.service)?)?)?|/libexec(/safyre-root-uuid)?|/local(/share(/applications(/.*)?)?)?|/share(/dnf5(/repos\.d(/.*)?)?|/flatpak(/remotes\.d(/.*)?)?)?)?|/var(/lib(/flatpak(/repo(/config)?)?)?)?'
 mkdir -p "$r"
-btrfs restore -S -i -v --path-regex "^(/@)?(/root)?(|$want)\$" "$tmp/root.img" "$r" >"$tmp/restore.log" 2>&1 || :
-for c in "$r/root" "$r/@/root" "$r/@" "$r"; do [ -f "$c/usr/lib/os-release" ] && { r=$c; break; }; done
+btrfs restore -S -m -i -v --path-regex "^(/@)?(/root)?(|$want)\$" "$tmp/root.img" "$r" >"$tmp/restore.log" 2>&1 || :
+sub=""
+for c in /root /@/root /@ ""; do [ -d "$r$c/usr/lib" ] && { sub=$c; break; }; done
+r=$r$sub
 has() { [ -e "$r$1" ] || [ -L "$r$1" ]; }
-cat_() { cat "$r$1" 2>/dev/null; }
+# File contents via GRUB's btrfs reader: btrfs restore can't decompress the
+# kernel's zstd inline extents ("zstd frame incomplete": small files come out
+# empty). restore still gives the tree, symlinks and big files (rpmdb).
+cat_() { # PATH (symlinks inside the image are followed by hand)
+  local p=$1 t
+  for _ in 1 2 3 4 5 6 7 8; do
+    [ -L "$r$p" ] || break
+    t=$(readlink "$r$p"); case $t in /*) p=$t ;; *) p=$(dirname "$p")/$t ;; esac
+  done
+  [ -f "$r$p" ] || return 1
+  grub2-fstest "$tmp/root.img" cat "$sub$p" 2>/dev/null
+}
 link() { readlink "$r$1" 2>/dev/null || :; }
 check "read the root subvolume (usr/lib/os-release)" has /usr/lib/os-release
-if [ ! -s "$r/etc/fstab" ] || [ -n "${CHECK_IMAGE_DEBUG:-}" ]; then
-  echo "--- debug: btrfs restore (tail), etc/, os-release"
-  tail -n 30 "$tmp/restore.log"; grep -ciE 'error|warn' "$tmp/restore.log" || :
-  find "$r/etc" -maxdepth 1 -printf "%M %s %p -> %l\n" | head -n 40; ls -la "$r/usr/lib/os-release" "$r/etc/fstab" "$r/etc/shadow" || :
-fi
 
 fstab=$(cat_ /etc/fstab || :)
 fst() { awk -v m="$1" '$2 == m { print $1 }' <<<"$fstab"; }
@@ -172,12 +181,12 @@ check "machine-id is uninitialized (first boot makes one)" test "$(cat_ /etc/mac
 # asahi, the Fedora Asahi Remix hotfixes) and the Safyre COPR; nothing else.
 repo_files=()
 for dd_ in /etc/yum.repos.d /etc/distro.repos.d /usr/share/dnf5/repos.d; do
-  for f in "$r$dd_"/*.repo; do [ -f "$f" ] && repo_files+=("$f"); done
+  for f in "$r$dd_"/*.repo; do [ -f "$f" ] && repo_files+=("${f#"$r"}"); done
 done
 overrides=()
-for f in "$r"/etc/dnf/repos.override.d/*.repo; do [ -f "$f" ] && overrides+=("$f"); done
-enabled=$( { for f in "${repo_files[@]}"; do echo "#FILE repo"; cat "$f"; echo; done
-  for f in "${overrides[@]}"; do echo "#FILE override"; cat "$f"; echo; done; } | awk '
+for f in "$r"/etc/dnf/repos.override.d/*.repo; do [ -f "$f" ] && overrides+=("${f#"$r"}"); done
+enabled=$( { for f in "${repo_files[@]}"; do echo "#FILE repo"; cat_ "$f"; echo; done
+  for f in "${overrides[@]}"; do echo "#FILE override"; cat_ "$f"; echo; done; } | awk '
   /^#FILE/ { kind = $2; id = ""; next }
   /^\[/ { id = substr($0, 2, length($0) - 2); if (kind == "repo") { defined[id] = 1; en[id] = 1 } next }
   /^enabled[[:space:]]*=/ && id != "" && (id in defined) {
@@ -211,7 +220,7 @@ check "kernel updates default to kernel-16k" grep -qx 'DEFAULTKERNEL=kernel-16k-
 # Root UUID scramble (README "Root UUID scramble"): initrd step + finish unit.
 check "safyre-root-uuid helper is executable" test -x "$r/usr/libexec/safyre-root-uuid"
 check "safyre-root-uuid dracut module present" has /usr/lib/dracut/modules.d/90safyre-root-uuid/module-setup.sh
-check "dracut always adds safyre-root-uuid" grep -q 'safyre-root-uuid' <<<"$(cat "$r"/etc/dracut.conf.d/*.conf 2>/dev/null)"
+check "dracut always adds safyre-root-uuid" grep -q 'safyre-root-uuid' <<<"$(cat_ /etc/dracut.conf.d/90-safyre-root-uuid.conf)"
 initrd=/initramfs-$kver.img
 d "dump $initrd $tmp/initrd.img" >/dev/null
 lsi=$(lsinitrd "$tmp/initrd.img" 2>/dev/null || :)

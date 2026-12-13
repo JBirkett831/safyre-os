@@ -62,7 +62,7 @@ jobs:
         run: |
           jq '{os_list: [.]}' spike/safyre.json >spike/spike.json
           sudo docker run --rm -v "$PWD":/src -v "$RUNNER_TEMP":/tmpw -e TMPDIR=/tmpw registry.fedoraproject.org/fedora:45 bash -c '
-            dnf -y -q install unzip jq btrfs-progs e2fsprogs rpm dracut >/dev/null
+            dnf -y -q install unzip jq btrfs-progs e2fsprogs rpm dracut grub2-tools-extra >/dev/null
             cd /src/spike && mv safyre.zip Safyre-OS-20261212-mac.zip
             /src/images/mac/check-image.sh Safyre-OS-20261212-mac.zip spike.json' && rc=0 || rc=$?
           echo "check-image exit: $rc"
@@ -97,7 +97,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/check"
           sudo docker run --rm -v "$PWD":/src -v "$RUNNER_TEMP/check":/tmpw -e TMPDIR=/tmpw \
             registry.fedoraproject.org/fedora:45 bash -c '
-            dnf -y -q install unzip jq btrfs-progs e2fsprogs rpm dracut >/dev/null
+            dnf -y -q install unzip jq btrfs-progs e2fsprogs rpm dracut grub2-tools-extra >/dev/null
             cd /src/out && /src/images/mac/check-image.sh Safyre-OS-*-mac.zip installer_data.json' | tee out/check-image.txt
 
       - uses: actions/upload-artifact@v4

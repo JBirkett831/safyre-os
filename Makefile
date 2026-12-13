@@ -114,7 +114,7 @@ check-mac-image:
 	podman run --rm --pull=missing -v "$(abspath $(dir $(ZIP)))":/zip:ro,z -v "$(abspath $(dir $(JSON)))":/json:ro,z \
 	  -v "$(CURDIR)/images":/images:ro,z -v "$(CURDIR)/build":/tmpw:z -e TMPDIR=/tmpw \
 	  registry.fedoraproject.org/fedora:45 bash -c \
-	  'dnf -y -q install unzip jq btrfs-progs e2fsprogs rpm dracut >/dev/null && /images/mac/check-image.sh "/zip/$(notdir $(ZIP))" "/json/$(notdir $(JSON))"'
+	  'dnf -y -q install unzip jq btrfs-progs e2fsprogs rpm dracut grub2-tools-extra >/dev/null && /images/mac/check-image.sh "/zip/$(notdir $(ZIP))" "/json/$(notdir $(JSON))"'
 
 # Each Safyre package gets a tarball named <name>-<version>.tar.gz holding
 # everything the specs install from (art, config, session script, licenses).
