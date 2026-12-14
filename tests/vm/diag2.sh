@@ -44,7 +44,11 @@ q shot "$out/a-60s.png"
 for xy in "100 100" "600 400" "1200 700" "640 400"; do q click $xy >/dev/null 2>&1 || :; sleep 2; done
 sleep 15
 q shot "$out/b-moved.png"
+q key print; sleep 8
+q shot "$out/c-after-print.png"
 q key ctrl+alt+f9; sleep 3
+q type "clear; f=\$(find /home/liveuser -name '*.png' -mmin -10 | head -1); echo \"@@b64 \$f\" > /dev/ttyS0; base64 -w0 \"\$f\" > /dev/ttyS0; echo > /dev/ttyS0; echo @@b64end > /dev/ttyS0"$'\n'
+sleep 8
 q type "clear; grep -v 'extensions\|Extensions' /home/liveuser/.local/state/meniscus/meniscus.log | cut -c1-240 > /dev/ttyS0; echo @@end > /dev/ttyS0"$'\n'
 sleep 5
 kill $pid
