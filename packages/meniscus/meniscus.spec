@@ -5,7 +5,7 @@
 
 Name:           meniscus
 Version:        0.1.0
-Release:        0.37.20261212git%{shortcommit}%{?dist}
+Release:        0.38.20261212git%{shortcommit}%{?dist}
 Summary:        The drop desktop: Safyre's Wayland compositor
 
 # meniscus itself is MIT. The rest comes from the bundled Rust libraries
@@ -48,6 +48,8 @@ Recommends:     safyre-voice
 Recommends:     saf-store
 # Safyre Notes: write things down.
 Recommends:     safyre-notes
+# Safyre Code: write code, here or on a server.
+Recommends:     safyre-code
 Provides:       bundled(crate(meniscus)) = %{version}
 
 %description
@@ -82,6 +84,9 @@ install -Dpm 0755 target/rpm/safyre-setup-helper %{buildroot}%{_libexecdir}/safy
 %{_libexecdir}/safyre-setup-helper
 
 %changelog
+* Sun Dec 13 2026 Safyre OS contributors - 0.1.0-0.38.20261212git7b54a37
+- Recommends safyre-code (Safyre Code).
+
 * Sun Dec 13 2026 Safyre OS contributors - 0.1.0-0.37.20261212git7b54a37
 - Recommends safyre-notes (Safyre Notes).
 
