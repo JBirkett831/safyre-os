@@ -1,6 +1,4 @@
-# TEMPORARY (branch vbox): boots the released x86_64 ISO in QEMU/KVM with
-# other graphics cards, to reproduce the VirtualBox black screen. Remove
-# before merging.
+# TEMPORARY (branch vbox): VirtualBox black-screen experiments. Remove before merging.
 name: vbox-repro
 on:
   push:
@@ -8,37 +6,56 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  MENISCUS_REF: exp-fullredraw
 jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container: registry.fedoraproject.org/fedora:45
+    steps:
+      - name: Build meniscus ${{ env.MENISCUS_REF }}
+        run: |
+          dnf -y -q install git cargo rust gcc 'pkgconfig(libseat)' 'pkgconfig(libinput)' 'pkgconfig(libudev)' 'pkgconfig(gbm)' 'pkgconfig(egl)' 'pkgconfig(xkbcommon)' >/dev/null
+          git clone -q --depth 1 -b "$MENISCUS_REF" https://github.com/JBirkett831/meniscus
+          cd meniscus && cargo build --release -q && strip target/release/meniscus && ls -l target/release/meniscus
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meniscus
+          path: meniscus/target/release/meniscus
   boot:
-    name: gpu ${{ matrix.gpu }}
+    needs: build
+    name: ${{ matrix.gpu }} ${{ matrix.mode }}
     strategy:
       fail-fast: false
       matrix:
-        gpu: [vmware, std, virtio]
+        gpu: [std]
+        mode: [off, full]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: meniscus
+          path: bin
       - name: Fetch ISO
         env:
           GH_TOKEN: ${{ github.token }}
-          ISO: ${{ vars.VBOX_ISO_TAG || 'iso-20261212' }}
-        run: gh release download "$ISO" -p '*x86_64.iso' -D out
+        run: gh release download iso-20261212 -p '*x86_64.iso' -D out
       - name: Install QEMU
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends qemu-utils xorriso qemu-system-x86 ovmf
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
-            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Diagnose
-        run: tests/vm/diag.sh out/*.iso ${{ matrix.gpu }} vm-check
+        run: tests/vm/diag2.sh out/*.iso ${{ matrix.gpu }} bin/meniscus ${{ matrix.mode }} vm
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: vm-${{ matrix.gpu }}
+          name: vm-${{ matrix.gpu }}-${{ matrix.mode }}
           path: |
-            vm-check/*.png
-            vm-check/*.log
+            vm/*.png
+            vm/*.log
           if-no-files-found: ignore
