@@ -5,7 +5,7 @@
       "default_os_name": "Safyre OS",
       "boot_object": "m1n1.bin",
       "next_object": "m1n1/boot.bin",
-      "package": "https://github.com/JBirkett831/safyre-os/releases/download/mac-20261213/Safyre-OS-20261213-mac.zip",
+      "package": "https://github.com/JBirkett831/safyre-os/releases/download/mac-20261214/Safyre-OS-20261214-mac.zip",
       "icon": "safyre.icns",
       "supported_fw": [
         "12.3",
@@ -20,7 +20,7 @@
           "type": "EFI",
           "size": "524288000B",
           "format": "fat",
-          "volume_id": "0x4276f5e6",
+          "volume_id": "0x4907eccf",
           "copy_firmware": true,
           "copy_installer_data": true,
           "source": "esp"
@@ -34,7 +34,7 @@
         {
           "name": "Root",
           "type": "Linux",
-          "size": "5021630464B",
+          "size": "5228199936B",
           "expand": true,
           "image": "root.img"
         }
