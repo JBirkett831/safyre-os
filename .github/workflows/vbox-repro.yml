@@ -1,0 +1,46 @@
+# TEMPORARY (branch vbox): boots the released x86_64 ISO in QEMU/KVM with
+# other graphics cards, to reproduce the VirtualBox black screen. Remove
+# before merging.
+name: vbox-repro
+on:
+  push:
+    branches: [vbox]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  boot:
+    name: gpu ${{ matrix.gpu }}
+    strategy:
+      fail-fast: false
+      matrix:
+        gpu: [vmware, std]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch ISO
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISO: ${{ vars.VBOX_ISO_TAG || 'iso-20261212' }}
+        run: gh release download "$ISO" -p '*x86_64.iso' -D out
+      - name: Install QEMU
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends qemu-utils xorriso qemu-system-x86 ovmf
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Boot check
+        env:
+          ISO_CHECK_TIMEOUT: 600
+        run: tests/vm/iso-check.sh --iso out/*.iso --arch x86_64 --accel kvm --gpu ${{ matrix.gpu }} --out vm-check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vm-${{ matrix.gpu }}
+          path: |
+            vm-check/*.png
+            vm-check/*.log
+          if-no-files-found: ignore

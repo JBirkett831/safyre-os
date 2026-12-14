@@ -3,6 +3,7 @@
 #
 #   tests/vm/iso-check.sh --iso FILE --arch aarch64|x86_64 [--full | --cdboot]
 #                         [--accel kvm|tcg] [--out DIR] [--mem MB] [--keep]
+#                         [--gpu virtio|vmware|std]
 #
 # Live check (always): boots the ISO's own kernel and initrd with its own
 # "Try Safyre OS" command line plus harness-only arguments (serial console,
@@ -30,6 +31,9 @@
 # Writes to DIR (default build/iso-check): live.png, splash.png, install.png,
 # setup.png, serial-{live,installed,check}.log, guest-checks.txt. The disk and
 # firmware vars go to DIR/work and are deleted at the end unless --keep.
+# --gpu: the VM's graphics card. virtio (default); vmware = VMware SVGA II,
+# the vmwgfx driver as VirtualBox's default VMSVGA card (no 3D); std = plain
+# VGA (bochs-drm).
 # Timeouts per boot: 20 min with kvm, 120 min with tcg. Exit 0 = pass.
 # QEMU options are comma lists, not array separators.
 # shellcheck disable=SC2054
@@ -38,7 +42,7 @@ set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo=$(cd "$here/../.." && pwd)
 
-iso="" arch="" full=0 cdboot=0 accel=kvm out=$repo/build/iso-check mem=4096 keep=0
+iso="" arch="" full=0 cdboot=0 accel=kvm out=$repo/build/iso-check mem=4096 keep=0 gpu=virtio
 usage() { sed -n '2,/^# Timeouts per boot/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 while [ $# -gt 0 ]; do
   case $1 in
@@ -50,6 +54,7 @@ while [ $# -gt 0 ]; do
     --out) out=${2:?}; shift 2 ;;
     --mem) mem=${2:?}; shift 2 ;;
     --keep) keep=1; shift ;;
+    --gpu) gpu=${2:?}; shift 2 ;;
     -h | --help) usage; exit 0 ;;
     *) echo "iso-check.sh: unknown option $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -57,6 +62,12 @@ done
 [ -f "$iso" ] || { echo "iso-check.sh: --iso FILE is required (got '$iso')" >&2; exit 2; }
 case $arch in aarch64 | x86_64) ;; *) echo "iso-check.sh: --arch aarch64|x86_64" >&2; exit 2 ;; esac
 case $accel in kvm | tcg) ;; *) echo "iso-check.sh: --accel kvm|tcg" >&2; exit 2 ;; esac
+case $gpu in
+  virtio) gpu_dev=(-device virtio-gpu-pci) ;;
+  vmware) gpu_dev=(-device vmware-svga,vgamem_mb=128) ;;
+  std) gpu_dev=(-device VGA,vgamem_mb=64) ;;
+  *) echo "iso-check.sh: --gpu virtio|vmware|std" >&2; exit 2 ;;
+esac
 [ "$full$cdboot" != 11 ] || { echo "iso-check.sh: --full or --cdboot, not both" >&2; exit 2; }
 iso=$(realpath "$iso")
 
@@ -156,7 +167,7 @@ vm_start() {
     -drive "if=pflash,format=raw,unit=1,file=$work/vars.fd" \
     -drive "if=virtio,format=qcow2,file=$work/disk.qcow2" \
     -device virtio-scsi-pci \
-    -device virtio-gpu-pci -display none \
+    "${gpu_dev[@]}" -display none \
     -device qemu-xhci -device usb-kbd -device usb-tablet \
     -nic none \
     -serial "file:$out/serial-$name.log" \
