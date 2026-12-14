@@ -14,9 +14,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        gpu: [vmware, std]
+        gpu: [vmware, std, virtio]
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Fetch ISO
@@ -32,10 +32,8 @@ jobs:
             | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Boot check
-        env:
-          ISO_CHECK_TIMEOUT: 600
-        run: tests/vm/iso-check.sh --iso out/*.iso --arch x86_64 --accel kvm --gpu ${{ matrix.gpu }} --out vm-check
+      - name: Diagnose
+        run: tests/vm/diag.sh out/*.iso ${{ matrix.gpu }} vm-check
       - uses: actions/upload-artifact@v4
         if: always()
         with:
